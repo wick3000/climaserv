@@ -150,6 +150,10 @@
 <div id="tab-catalogo" class="tab hidden mx-3 bg-white rounded-2xl p-4">  
 <h2 class="font-black text-lg">📋 Catálogo</h2>  
 <div class="mt-3 bg-blue-50 p-3 rounded-xl"><p id="editandoCat" class="text-xs font-black text-orange-600 hidden">✏️ EDITAR</p><input id="catModelo" placeholder="Modelo" class="w-full border p-3 rounded-xl mb-2 bg-white"><input id="catDesc" placeholder="Descripción" class="w-full border p-3 rounded-xl mb-2 bg-white"><input id="catCap" placeholder="Capacidad Ej: 12000 BTU" class="w-full border p-3 rounded-xl mb-2 bg-white"><input id="catMarca" placeholder="Marca" class="w-full border p-3 rounded-xl mb-2 bg-white"><div class="flex gap-2"><button onclick="agregarCatalogo()" class="flex-1 bg-blue-600 text-white py-3 rounded-xl font-black">➕ Agregar</button><button onclick="guardarEdicionCatalogo()" class="flex-1 bg-yellow-400 py-3 rounded-xl font-black">✏️ Editar</button><button onclick="borrarEditandoCatalogo()" class="flex-1 bg-red-500 text-white py-3 rounded-xl font-black">🗑️ Borrar</button></div><button id="btnCancelarEdit" onclick="cancelarEditarCat()" class="w-full mt-2 bg-gray-200 py-2 rounded-xl text-xs font-black hidden">Cancelar</button></div>  
+<label class="text-xs font-black">🖼️ Imagen fondo PDF (Catálogo)</label>
+<input id="catImagenFondo" type="file" accept="image/*" class="w-full border p-3 rounded-xl mb-2 bg-white">
+<input id="catImagenFondoURL" placeholder="O pegá URL de la imagen" class="w-full border p-3 rounded-xl mb-2 bg-white">
+<button onclick="guardarFondoPDF()" class="w-full bg-purple-600 text-white py-2 rounded-xl font-black text-sm">💾 Guardar fondo PDF</button> 
 <div id="listaCatalogo" class="mt-3 space-y-2"></div>  
 </div>  
 <div id="tab-factura" class="tab hidden mx-3 bg-white rounded-2xl p-4">  
