@@ -77,11 +77,51 @@
 </div>  
 <div id="tab-trabajos" class="tab">  
 <div class="mx-3 bg-white rounded-2xl p-4 shadow">  
-<h2 class="font-black text-lg">👥 Clientes</h2>
-<input id="nuevoClienteNombre" placeholder="Nombre del cliente" class="w-full border p-3 rounded-xl mb-2 bg-white">
-<input id="nuevoClienteTelefono" placeholder="Teléfono" class="w-full border p-3 rounded-xl mb-2 bg-white">
-<input id="nuevoClienteDireccion" placeholder="Dirección" class="w-full border p-3 rounded-xl mb-2 bg-white">
-<button onclick="guardarClienteNuevo()" class="w-full bg-green-600 text-white py-3 rounded-xl font-black mb-3">➕ Guardar Cliente</button>  
+<h2 class="font-black text-lg">Registrar Trabajo - 1 equipo por venta</h2>  
+<p class="text-xs font-bold text-blue-600">Si el cliente compra 2 equipos, guardá 2 ventas con el mismo cliente.</p>  
+<p id="editandoTrabajoAviso" class="hidden mt-2 bg-yellow-100 border border-yellow-400 rounded-xl p-2 text-xs font-black">✏️ Estás EDITANDO un equipo. <button onclick="cancelarEdicionTrabajo()" class="bg-gray-200 px-2 py-1 rounded-full">Cancelar</button></p>  
+<label class="text-xs font-black mt-2 block">Cliente</label>  
+<div class="relative"><input id="fCliente" placeholder="Cliente" autocomplete="off" class="w-full border p-3 rounded-xl mb-2"><div id="sugCliente" class="sugerencias"></div></div>  
+<label class="text-xs font-black">Teléfono</label>  
+<div class="relative"><input id="fTelefono" placeholder="Ej: 70001234" inputmode="numeric" autocomplete="off" class="w-full border p-3 rounded-xl mb-2"><div id="sugTelefono" class="sugerencias"></div></div>  
+<label class="text-xs font-black">Departamento ▼</label>  
+<select id="fDepartamento" onchange="cargarDistritosForm()" class="w-full border-2 border-blue-400 p-3 rounded-xl mb-2 bg-blue-50 font-black"><option value="">Seleccionar Departamento ▼</option><option>Ahuachapán</option><option>Cabañas</option><option>Chalatenango</option><option>Cuscatlán</option><option>La Libertad</option><option>La Paz</option><option>La Unión</option><option>Morazán</option><option>San Miguel</option><option>San Salvador</option><option>San Vicente</option><option>Santa Ana</option><option>Sonsonate</option><option>Usulután</option></select>  
+<label class="text-xs font-black">Distrito ▼ (Opcional)</label>  
+<select id="fDistrito" class="w-full border p-3 rounded-xl mb-2 bg-white font-black"><option value="">-- Sin distrito --</option></select>  
+<label id="labelFechaTrabajo" class="text-xs font-black">Fecha de cotización</label>  
+<input id="fFechaTrabajo" type="date" class="w-full border p-3 rounded-xl mb-2">  
+<label class="text-xs font-black">Cumpleaños (opcional)</label>  
+<input id="fCumple" type="date" class="w-full border p-3 rounded-xl mb-2">  
+<label class="text-xs font-black">Capacidad ▼ - Solo Inventario</label>  
+<select id="fCapacidadTrabajo" onchange="llenarSeriesTrabajo()" class="w-full border-2 border-blue-400 p-3 rounded-xl mb-2 bg-blue-50 font-black"></select>  
+<label class="text-xs font-black">Sistema ▼</label>  
+<select id="fSistema" class="w-full border-2 border-blue-400 p-3 rounded-xl mb-2 bg-blue-50 font-black"><option value="">Elegir sistema ▼</option><option value="CONVENCIONAL">CONVENCIONAL</option><option value="INVERTER">INVERTER</option></select>  
+<label class="text-xs font-black">Mantenimiento</label>  
+<select id="fFrecuencia" class="w-full border p-3 rounded-xl mb-2"><option value="3" selected>Cada 3 meses</option><option value="2">Cada 2 meses</option><option value="4">Cada 4 meses</option><option value="6">Cada 6 meses</option></select>  
+<label class="text-xs font-black">Estado</label>  
+<select id="fEstado" onchange="toggleSeriesInternas()" class="w-full border p-3 rounded-xl mb-2"><option value="pendiente">⏳ PENDIENTE DE PAGAR</option><option value="pagado">✅ Pagado</option></select>  
+<div id="boxSeriesInternas" class="hidden bg-gray-50 border rounded-xl p-3 mb-2">  
+<p class="text-xs font-black">🔒 Al pagar - Trabajador, Garantía y Series</p>  
+<label class="text-xs font-black">Trabajador</label>  
+<input id="fTrabajador" placeholder="Trabajador" class="w-full border p-3 rounded-xl mb-2 bg-white">  
+<label class="text-xs font-black">Garantía hasta</label>  
+<input id="fGarantiaProv" type="date" class="w-full border p-3 rounded-xl mb-2 bg-white">  
+<label class="text-xs font-black">Serie Manejadora</label>  
+<select id="fSerieManejadora" onchange="calcularCompraAuto()" class="w-full border p-3 rounded-xl mb-2 font-mono bg-white"></select>  
+<label class="text-xs font-black">Serie Condensadora</label>  
+<select id="fSerieCondensadora" onchange="calcularCompraAuto()" class="w-full border p-3 rounded-xl mb-2 font-mono bg-white"></select>  
+<p id="errorSeries" class="text-xs text-red-600 font-black hidden"></p>  
+<div class="bg-yellow-50 border rounded-xl p-3 mt-2 text-sm">  
+<p class="font-black">Compra (auto): <b id="txtCompraAuto">$0</b></p>  
+<label class="text-xs font-black mt-2 block">Precio de venta final</label>  
+<input id="fMonto" type="number" placeholder="Precio venta final $" class="w-full border p-3 rounded-xl mt-1">  
+<p class="font-black">Ganancia: <b id="txtGananciaAuto">$0</b></p>  
+</div>  
+</div>  
+<div id="boxVentaPendiente"><label class="text-xs font-black">Precio de venta final</label><input id="fMontoPendiente" type="number" placeholder="Precio venta final $" class="w-full border p-3 rounded-xl mb-2"></div>  
+<button onclick="generarVista()" class="w-full bg-blue-600 text-white py-3 rounded-xl font-black">👁️ Generar Vista Previa</button>  
+<div id="vistaPrevia" class="hidden mt-3 border-2 border-blue-400 bg-blue-50 rounded-2xl p-4"></div>  
+</div>  
 <div id="lista" class="p-3 space-y-3"></div>  
 </div>  
 <div id="tab-ruta" class="tab hidden mx-3 bg-white rounded-2xl p-4">  
@@ -110,10 +150,6 @@
 <div id="tab-catalogo" class="tab hidden mx-3 bg-white rounded-2xl p-4">  
 <h2 class="font-black text-lg">📋 Catálogo</h2>  
 <div class="mt-3 bg-blue-50 p-3 rounded-xl"><p id="editandoCat" class="text-xs font-black text-orange-600 hidden">✏️ EDITAR</p><input id="catModelo" placeholder="Modelo" class="w-full border p-3 rounded-xl mb-2 bg-white"><input id="catDesc" placeholder="Descripción" class="w-full border p-3 rounded-xl mb-2 bg-white"><input id="catCap" placeholder="Capacidad Ej: 12000 BTU" class="w-full border p-3 rounded-xl mb-2 bg-white"><input id="catMarca" placeholder="Marca" class="w-full border p-3 rounded-xl mb-2 bg-white"><div class="flex gap-2"><button onclick="agregarCatalogo()" class="flex-1 bg-blue-600 text-white py-3 rounded-xl font-black">➕ Agregar</button><button onclick="guardarEdicionCatalogo()" class="flex-1 bg-yellow-400 py-3 rounded-xl font-black">✏️ Editar</button><button onclick="borrarEditandoCatalogo()" class="flex-1 bg-red-500 text-white py-3 rounded-xl font-black">🗑️ Borrar</button></div><button id="btnCancelarEdit" onclick="cancelarEditarCat()" class="w-full mt-2 bg-gray-200 py-2 rounded-xl text-xs font-black hidden">Cancelar</button></div>  
-<label class="text-xs font-black">🖼️ Imagen fondo PDF (Catálogo)</label>
-<input id="catImagenFondo" type="file" accept="image/*" class="w-full border p-3 rounded-xl mb-2 bg-white">
-<input id="catImagenFondoURL" placeholder="O pegá URL de la imagen" class="w-full border p-3 rounded-xl mb-2 bg-white">
-<button onclick="guardarFondoPDF()" class="w-full bg-purple-600 text-white py-2 rounded-xl font-black text-sm">💾 Guardar fondo PDF</button> 
 <div id="listaCatalogo" class="mt-3 space-y-2"></div>  
 </div>  
 <div id="tab-factura" class="tab hidden mx-3 bg-white rounded-2xl p-4">  
@@ -175,52 +211,6 @@
 <div id="reporteBox" class="hidden"></div>  
 </div>  
 <div id="tab-precios" class="tab hidden mx-3 bg-white rounded-2xl p-4"><h2 class="font-black text-lg">🧾 Cotización + PDF</h2><p class="text-xs font-bold">Mantenimiento $25 • Instalación $80 • Reparación $40 • Gas $60</p><input id="cCliente" placeholder="Cliente cotización" class="w-full border p-3 rounded-xl my-2"><input id="cDetalle" placeholder="Detalle" class="w-full border p-3 rounded-xl mb-2"><input id="cMonto" type="number" placeholder="Monto $" class="w-full border p-3 rounded-xl mb-2"><button onclick="cotizar()" class="w-full bg-green-600 text-white py-3 rounded-xl font-black">Cotización por WhatsApp</button><button onclick="factura()" class="w-full mt-2 bg-blue-600 text-white py-3 rounded-xl font-black">Generar Factura / Garantía</button><button onclick="window.print()" class="w-full mt-2 bg-black text-white py-3 rounded-xl font-black">Imprimir PDF</button></div>  
-<h2 class="font-black text-lg">Registrar Trabajo - 1 equipo por venta</h2>  
-<p class="text-xs font-bold text-blue-600">Si el cliente compra 2 equipos, guardá 2 ventas con el mismo cliente.</p>  
-<p id="editandoTrabajoAviso" class="hidden mt-2 bg-yellow-100 border border-yellow-400 rounded-xl p-2 text-xs font-black">✏️ Estás EDITANDO un equipo. <button onclick="cancelarEdicionTrabajo()" class="bg-gray-200 px-2 py-1 rounded-full">Cancelar</button></p>  
-<label class="text-xs font-black mt-2 block">Cliente</label>  
-<div class="relative"><input id="fCliente" placeholder="Cliente" autocomplete="off" class="w-full border p-3 rounded-xl mb-2"><div id="sugCliente" class="sugerencias"></div></div>  
-<label class="text-xs font-black">Teléfono</label>  
-<div class="relative"><input id="fTelefono" placeholder="Ej: 70001234" inputmode="numeric" autocomplete="off" class="w-full border p-3 rounded-xl mb-2"><div id="sugTelefono" class="sugerencias"></div></div>  
-<label class="text-xs font-black">Departamento ▼</label>  
-<select id="fDepartamento" onchange="cargarDistritosForm()" class="w-full border-2 border-blue-400 p-3 rounded-xl mb-2 bg-blue-50 font-black"><option value="">Seleccionar Departamento ▼</option><option>Ahuachapán</option><option>Cabañas</option><option>Chalatenango</option><option>Cuscatlán</option><option>La Libertad</option><option>La Paz</option><option>La Unión</option><option>Morazán</option><option>San Miguel</option><option>San Salvador</option><option>San Vicente</option><option>Santa Ana</option><option>Sonsonate</option><option>Usulután</option></select>  
-<label class="text-xs font-black">Distrito ▼ (Opcional)</label>  
-<select id="fDistrito" class="w-full border p-3 rounded-xl mb-2 bg-white font-black"><option value="">-- Sin distrito --</option></select>  
-<label id="labelFechaTrabajo" class="text-xs font-black">Fecha de cotización</label>  
-<input id="fFechaTrabajo" type="date" class="w-full border p-3 rounded-xl mb-2">  
-<label class="text-xs font-black">Cumpleaños (opcional)</label>  
-<input id="fCumple" type="date" class="w-full border p-3 rounded-xl mb-2">  
-<label class="text-xs font-black">Capacidad ▼ - Solo Inventario</label>  
-<select id="fCapacidadTrabajo" onchange="llenarSeriesTrabajo()" class="w-full border-2 border-blue-400 p-3 rounded-xl mb-2 bg-blue-50 font-black"></select>  
-<label class="text-xs font-black">Sistema ▼</label>  
-<select id="fSistema" class="w-full border-2 border-blue-400 p-3 rounded-xl mb-2 bg-blue-50 font-black"><option value="">Elegir sistema ▼</option><option value="CONVENCIONAL">CONVENCIONAL</option><option value="INVERTER">INVERTER</option></select>  
-<label class="text-xs font-black">Mantenimiento</label>  
-<select id="fFrecuencia" class="w-full border p-3 rounded-xl mb-2"><option value="3" selected>Cada 3 meses</option><option value="2">Cada 2 meses</option><option value="4">Cada 4 meses</option><option value="6">Cada 6 meses</option></select>  
-<label class="text-xs font-black">Estado</label>  
-<select id="fEstado" onchange="toggleSeriesInternas()" class="w-full border p-3 rounded-xl mb-2"><option value="pendiente">⏳ PENDIENTE DE PAGAR</option><option value="pagado">✅ Pagado</option></select>  
-<div id="boxSeriesInternas" class="hidden bg-gray-50 border rounded-xl p-3 mb-2">  
-<p class="text-xs font-black">🔒 Al pagar - Trabajador, Garantía y Series</p>  
-<label class="text-xs font-black">Trabajador</label>  
-<input id="fTrabajador" placeholder="Trabajador" class="w-full border p-3 rounded-xl mb-2 bg-white">  
-<label class="text-xs font-black">Garantía hasta</label>  
-<input id="fGarantiaProv" type="date" class="w-full border p-3 rounded-xl mb-2 bg-white">  
-<label class="text-xs font-black">Serie Manejadora</label>  
-<select id="fSerieManejadora" onchange="calcularCompraAuto()" class="w-full border p-3 rounded-xl mb-2 font-mono bg-white"></select>  
-<label class="text-xs font-black">Serie Condensadora</label>  
-<select id="fSerieCondensadora" onchange="calcularCompraAuto()" class="w-full border p-3 rounded-xl mb-2 font-mono bg-white"></select>  
-<p id="errorSeries" class="text-xs text-red-600 font-black hidden"></p>  
-<div class="bg-yellow-50 border rounded-xl p-3 mt-2 text-sm">  
-<p class="font-black">Compra (auto): <b id="txtCompraAuto">$0</b></p>  
-<label class="text-xs font-black mt-2 block">Precio de venta final</label>  
-<input id="fMonto" type="number" placeholder="Precio venta final $" class="w-full border p-3 rounded-xl mt-1">  
-<p class="font-black">Ganancia: <b id="txtGananciaAuto">$0</b></p>  
-</div>  
-</div>  
-<div id="boxVentaPendiente"><label class="text-xs font-black">Precio de venta final</label><input id="fMontoPendiente" type="number" placeholder="Precio venta final $" class="w-full border p-3 rounded-xl mb-2"></div>  
-<button onclick="generarVista()" class="w-full bg-blue-600 text-white py-3 rounded-xl font-black">👁️ Generar Vista Previa</button>  
-<div id="vistaPrevia" class="hidden mt-3 border-2 border-blue-400 bg-blue-50 rounded-2xl p-4"></div>  
-</div> 
-</div>
 <div id="tab-trabajadores" class="tab hidden mx-3 bg-white rounded-2xl p-4"><h2 class="font-black text-lg">👷 Trabajadores</h2><input id="tNombre" placeholder="Nombre" class="w-full border p-3 rounded-xl my-2"><input id="tClave" placeholder="Clave Ej: juan123" class="w-full border p-3 rounded-xl mb-2"><button onclick="guardarTrabajador()" class="w-full bg-blue-600 text-white py-3 rounded-xl font-black">Agregar Trabajador</button><div id="listaTrab" class="mt-3 space-y-2"></div></div>  
 </div>  
 <nav class="fixed bottom-0 left-0 right-0 bg-white border-t flex justify-around py-3 text-xs font-black"><button onclick="showTab('trabajos')">👥 Clientes</button><button onclick="showTab('ruta')">🚗 Ruta</button><button onclick="showTab('garantias')">🛡️ Gar.</button><button onclick="showTab('mantenimientos')">🔧 Mant.</button></nav>  
@@ -552,30 +542,6 @@ function analizarPeriodoClimaserv(actual, anterior){
   } catch (err) { console.log('Compartir cancelado, descargando...', err); }
   doc.save(nombreArchivo);
 }
-  function guardarClienteNuevo(){
-  let nombre = document.getElementById('nuevoClienteNombre').value.trim();
-  let tel = document.getElementById('nuevoClienteTelefono').value.trim();
-  let dir = document.getElementById('nuevoClienteDireccion').value.trim();
-  if(!nombre){ alert('Escribí el nombre del cliente'); return; }
-  let clientes = JSON.parse(localStorage.getItem('clientes') || '[]');
-  clientes.push({nombre:nombre, telefono:tel, direccion:dir});
-  localStorage.setItem('clientes', JSON.stringify(clientes));
-  document.getElementById('nuevoClienteNombre').value='';
-  document.getElementById('nuevoClienteTelefono').value='';
-  document.getElementById('nuevoClienteDireccion').value='';
-  mostrarClientes();
-  alert('Cliente guardado ✅');
-}
-function mostrarClientes(){
-  let clientes = JSON.parse(localStorage.getItem('clientes') || '[]');
-  let lista = document.getElementById('lista');
-  if(!lista) return;
-  lista.innerHTML = clientes.map((c,i)=>`<div class="border p-3 rounded-xl mb-2 bg-white"><b>${c.nombre}</b><br>📞 ${c.telefono || ''}<br>📍 ${c.direccion || ''}</div>`).join('') || '<p class="text-sm text-gray-500">Aún no hay clientes</p>';
-  let dl = document.getElementById('listaClientes');
-  if(dl){ dl.innerHTML = clientes.map(c=>`<option value="${c.nombre}">`).join(''); }
-}
-  mostrarClientes();
 </script>  
 </body>  
 </html>
-
