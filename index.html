@@ -409,8 +409,10 @@ function analizarPeriodoClimaserv(actual, anterior){
 
   // Clientes nuevos: estan en actual pero no en anterior
   let clientesNuevos=0;
-  actual.clientesSet.forEach(c=>{ if(!anterior.clientesSet.has(c)) clientesNuevos++; });
-
+  let nombresNuevos=[];
+  actual.clientesSet.forEach(c=>{ if(!anterior.clientesSet.has(c)){ clientesNuevos++; nombresNuevos.push(c); } });
+  let textoNombres = nombresNuevos.length>0 ? ' ('+nombresNuevos.join(', ')+')' : '';
+ 
   // REGLA MAL - 25%
   let bajoMas25 = porcIngresos <= -25;
   let quedamosEnRojo = totalActual < 0;
@@ -422,7 +424,7 @@ function analizarPeriodoClimaserv(actual, anterior){
   if(porcTrabajos>=10) dialogos.push({tipo:'exito',titulo:'Aumento en volumen de trabajo',texto:`Se observo un aumento en la cantidad de servicios realizados de ${porcTrabajos.toFixed(1)}%, lo que evidencia una mayor demanda y capacidad operativa.`});
   if(porcPromedio>=10) dialogos.push({tipo:'exito',titulo:'Mejora en el valor promedio',texto:`El valor promedio por servicio presento una mejora de ${porcPromedio.toFixed(1)}%, lo que indica una optimizacion en la estrategia de precios.`});
   if(actual.diasSinVentas===0) dialogos.push({tipo:'exito',titulo:'Constancia operativa',texto:`El periodo mantuvo una actividad constante, con operaciones registradas de manera continua.`});
-  if(clientesNuevos>0) dialogos.push({tipo:'exito',titulo:'Expansion de clientela',texto:`Se incorporaron ${clientesNuevos} nuevos clientes durante el periodo, fortaleciendo la base comercial de la empresa.`});
+  if(clientesNuevos>0) dialogos.push({tipo:'exito',titulo:'Expansion de clientela',texto:`Se incorporaron ${clientesNuevos} nuevos clientes durante el periodo${textoNombres}, fortaleciendo la base comercial de la empresa.`});
   if(totalActual>totalAnterior && totalAnterior>0 && porcTotal>=30) dialogos.push({tipo:'exito',titulo:'Periodo destacado',texto:`El presente periodo se posiciona como uno de los mejores desempenos registrados hasta la fecha.`});
   if(porcIngresos<=-25) dialogos.push({tipo:'alerta',titulo:'Disminucion en ingresos',texto:`Se presento una disminucion en los ingresos de ${Math.abs(porcIngresos).toFixed(1)}% en comparacion con el periodo anterior. Se recomienda analizar las causas y aplicar acciones correctivas.`});
   if(porcTrabajos<=-15) dialogos.push({tipo:'alerta',titulo:'Reduccion en servicios',texto:`Se evidencio una reduccion en la cantidad de servicios realizados de ${Math.abs(porcTrabajos).toFixed(1)}%, lo que sugiere una menor demanda durante el periodo.`});
