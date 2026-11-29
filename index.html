@@ -76,7 +76,12 @@
 <button onclick="showTab('trabajadores')" class="bg-white px-4 py-2 rounded-full text-xs font-black">Trabajadores</button>  
 </div>  
 <div id="tab-trabajos" class="tab">  
-<div class="mx-3 bg-white rounded-2xl p-4 shadow">   
+<div class="mx-3 bg-white rounded-2xl p-4 shadow">  
+<h2 class="font-black text-lg">👥 Clientes</h2>
+<input id="nuevoClienteNombre" placeholder="Nombre del cliente" class="w-full border p-3 rounded-xl mb-2 bg-white">
+<input id="nuevoClienteTelefono" placeholder="Teléfono" class="w-full border p-3 rounded-xl mb-2 bg-white">
+<input id="nuevoClienteDireccion" placeholder="Dirección" class="w-full border p-3 rounded-xl mb-2 bg-white">
+<button onclick="guardarClienteNuevo()" class="w-full bg-green-600 text-white py-3 rounded-xl font-black mb-3">➕ Guardar Cliente</button>  
 <div id="lista" class="p-3 space-y-3"></div>  
 </div>  
 <div id="tab-ruta" class="tab hidden mx-3 bg-white rounded-2xl p-4">  
@@ -547,6 +552,29 @@ function analizarPeriodoClimaserv(actual, anterior){
   } catch (err) { console.log('Compartir cancelado, descargando...', err); }
   doc.save(nombreArchivo);
 }
+  function guardarClienteNuevo(){
+  let nombre = document.getElementById('nuevoClienteNombre').value.trim();
+  let tel = document.getElementById('nuevoClienteTelefono').value.trim();
+  let dir = document.getElementById('nuevoClienteDireccion').value.trim();
+  if(!nombre){ alert('Escribí el nombre del cliente'); return; }
+  let clientes = JSON.parse(localStorage.getItem('clientes') || '[]');
+  clientes.push({nombre:nombre, telefono:tel, direccion:dir});
+  localStorage.setItem('clientes', JSON.stringify(clientes));
+  document.getElementById('nuevoClienteNombre').value='';
+  document.getElementById('nuevoClienteTelefono').value='';
+  document.getElementById('nuevoClienteDireccion').value='';
+  mostrarClientes();
+  alert('Cliente guardado ✅');
+}
+function mostrarClientes(){
+  let clientes = JSON.parse(localStorage.getItem('clientes') || '[]');
+  let lista = document.getElementById('lista');
+  if(!lista) return;
+  lista.innerHTML = clientes.map((c,i)=>`<div class="border p-3 rounded-xl mb-2 bg-white"><b>${c.nombre}</b><br>📞 ${c.telefono || ''}<br>📍 ${c.direccion || ''}</div>`).join('') || '<p class="text-sm text-gray-500">Aún no hay clientes</p>';
+  let dl = document.getElementById('listaClientes');
+  if(dl){ dl.innerHTML = clientes.map(c=>`<option value="${c.nombre}">`).join(''); }
+}
+  mostrarClientes();
 </script>  
 </body>  
 </html>
