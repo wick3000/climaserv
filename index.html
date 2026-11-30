@@ -212,10 +212,42 @@
 <button onclick="pdfReportes()" class="w-full mt-3 bg-red-600 text-white py-3 rounded-xl font-black">📄 Generar PDF de esta tabla para WhatsApp</button>
 <div id="reporteBox" class="hidden"></div>  
 </div>  
-<div id="tab-precios" class="tab hidden mx-3 bg-white rounded-2xl p-4"><h2 class="font-black text-lg">🧾 Cotización + PDF</h2><p class="text-xs font-bold">Mantenimiento $25 • Instalación $80 • Reparación $40 • Gas $60</p><input id="cCliente" placeholder="Cliente cotización" class="w-full border p-3 rounded-xl my-2"><input id="cDetalle" placeholder="Detalle" class="w-full border p-3 rounded-xl mb-2"><input id="cMonto" type="number" placeholder="Monto $" class="w-full border p-3 rounded-xl mb-2"><button onclick="cotizar()" class="w-full bg-green-600 text-white py-3 rounded-xl font-black">Cotización por WhatsApp</button><button onclick="factura()" class="w-full mt-2 bg-blue-600 text-white py-3 rounded-xl font-black">Generar Factura / Garantía</button><button onclick="window.print()" class="w-full mt-2 bg-black text-white py-3 rounded-xl font-black">Imprimir PDF</button></div>  
+<div id="tab-precios" class="tab hidden mx-3 bg-white rounded-2xl p-4">
+  <h2 class="font-black text-lg">🧾 Cotización + PDF</h2>
+  <p class="text-xs font-bold">Mantenimiento $25 • Instalación $80 • Reparación $40 • Gas $60</p>
+  <label class="text-xs font-black">Cliente</label>
+  <input id="fCliente" placeholder="Cliente" class="w-full border p-3 rounded-xl mb-2">
+  <label class="text-xs font-black">Teléfono</label>
+  <input id="fTelefono" placeholder="Ej: 70001234" class="w-full border p-3 rounded-xl mb-2">
+  <label class="text-xs font-black">Departamento ▼</label>
+  <select id="fDepartamento" onchange="cargarDistritosForm()" class="w-full border-2 border-blue-400 p-3 rounded-xl mb-2 bg-blue-50 font-black"><option value="">Seleccionar Departamento ▼</option><option>Ahuachapán</option><option>Cabañas</option><option>Chalatenango</option><option>Cuscatlán</option><option>La Libertad</option><option>La Paz</option><option>La Unión</option><option>Morazán</option><option>San Miguel</option><option>San Salvador</option><option>San Vicente</option><option>Santa Ana</option><option>Sonsonate</option><option>Usulután</option></select>
+  <label class="text-xs font-black">Distrito ▼ (Opcional)</label>
+  <select id="fDistrito" class="w-full border p-3 rounded-xl mb-2 bg-white font-black"><option value="">-- Sin distrito --</option></select>
+  <label class="text-xs font-black">Fecha de cotización</label>
+  <input id="fFechaTrabajo" type="date" class="w-full border p-3 rounded-xl mb-2">
+  <label class="text-xs font-black">Cumpleaños (opcional)</label>
+  <input id="fCumple" type="date" class="w-full border p-3 rounded-xl mb-2">
+  <label class="text-xs font-black">Capacidad ▼ - Solo Inventario</label>
+  <select id="fCapacidadTrabajo" onchange="llenarSeriesTrabajo()" class="w-full border-2 border-blue-400 p-3 rounded-xl mb-2 bg-blue-50 font-black"></select>
+  <label class="text-xs font-black">Sistema ▼</label>
+  <select id="fSistema" class="w-full border-2 border-blue-400 p-3 rounded-xl mb-2 bg-blue-50 font-black"><option value="">Elegir sistema ▼</option><option value="CONVENCIONAL">CONVENCIONAL</option><option value="INVERTER">INVERTER</option></select>
+  <label class="text-xs font-black">Mantenimiento</label>
+  <select id="fFrecuencia" class="w-full border p-3 rounded-xl mb-2"></select>
+  <label class="text-xs font-black">Estado</label>
+  <select id="fEstado" class="w-full border p-3 rounded-xl mb-2"><option value="pendiente">Pendiente</option><option value="pagado">Pagado</option></select>
+  <label class="text-xs font-black">Precio de venta final</label>
+  <input id="fMontoPendiente" type="number" placeholder="Precio venta final $" class="w-full border p-3 rounded-xl mb-2">
+  <input id="fMonto" type="number" placeholder="Precio venta final $" class="w-full border p-3 rounded-xl mb-2">
+  <button onclick="generarVista()" class="w-full bg-blue-600 text-white py-3 rounded-xl font-black">👁️ Generar Vista Previa</button>
+  <div id="vistaPrevia" class="hidden mt-3 border-2 border-blue-400 bg-blue-50 rounded-2xl p-4"></div>
+  <button onclick="cotizar()" class="w-full mt-3 bg-green-600 text-white py-3 rounded-xl font-black">Cotización por WhatsApp</button>
+  <button onclick="factura()" class="w-full mt-2 bg-blue-600 text-white py-3 rounded-xl font-black">Generar Factura / Garantía</button>
+  <button onclick="window.print()" class="w-full mt-2 bg-black text-white py-3 rounded-xl font-black">Imprimir PDF</button>
+</div>
 <div id="tab-trabajadores" class="tab hidden mx-3 bg-white rounded-2xl p-4"><h2 class="font-black text-lg">👷 Trabajadores</h2><input id="tNombre" placeholder="Nombre" class="w-full border p-3 rounded-xl my-2"><input id="tClave" placeholder="Clave Ej: juan123" class="w-full border p-3 rounded-xl mb-2"><button onclick="guardarTrabajador()" class="w-full bg-blue-600 text-white py-3 rounded-xl font-black">Agregar Trabajador</button><div id="listaTrab" class="mt-3 space-y-2"></div></div>  
 </div>  
-<nav class="fixed bottom-0 left-0 right-0 bg-white border-t flex justify-around py-3 text-xs font-black"><button onclick="showTab('trabajos')">👥 Clientes</button><button onclick="showTab('ruta')">🚗 Ruta</button><button onclick="showTab('garantias')">🛡️ Gar.</button><button onclick="showTab('mantenimientos')">🔧 Mant.</button></nav>  
+<nav class="fixed bottom-0 left-0 right-0 bg-white border-t flex justify-around py-3 text-xs font-black"><button onclick="showTab('trabajos')">👥 Clientes</button><button onclick="showTab('ruta')">🚗 Ruta</button><button onclick="showTab('garantias')">🛡️ Gar.</button><button onclick="showTab('mantenimientos')">🔧 Mant.</button></nav> 
+<button onclick="showTab('precios')" class="bg-white px-4 py-2 rounded-full text-xs font-black">Precios / PDF</button> 
 <div id="modalSerie" class="hidden fixed inset-0 bg-black bg-opacity-60 z-50 flex items-center justify-center p-2"><div class="bg-white rounded-2xl w-full max-w-sm modal-compacto">  
 <div class="modal-compacto-head"><h3 id="modalTitulo" class="font-black text-base leading-tight">Instalación AC - Realizado</h3><p id="modalSerieTexto" class="text-xs text-gray-500 mt-1 font-bold"></p></div>  
 <div class="modal-compacto-body">  
