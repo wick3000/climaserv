@@ -185,14 +185,19 @@
   <label class="text-xs font-black">Capacidad ▼ - Solo Inventario</label>
   <select id="fCapacidadTrabajo" onchange="llenarSeriesTrabajo()" class="w-full border-2 border-blue-400 p-3 rounded-xl mb-2 bg-blue-50 font-black"></select>
   <label class="text-xs font-black">Sistema ▼</label>
-  <select id="fSistema" class="w-full border-2 border-blue-400 p-3 rounded-xl mb-2 bg-blue-50 font-black"><option value="">Elegir sistema ▼</option><option value="CONVENCIONAL">CONVENCIONAL</option><option value="INVERTER">INVERTER</option></select>
-  <label class="text-xs font-black">Mantenimiento</label>
-  <select id="fFrecuencia" class="w-full border p-3 rounded-xl mb-2"></select>
-  <label class="text-xs font-black">Estado</label>
-  <select id="fEstado" class="w-full border p-3 rounded-xl mb-2"><option value="pendiente">Pendiente</option><option value="pagado">Pagado</option></select>
-  <label class="text-xs font-black">Precio de venta final</label>
-  <input id="fMontoPendiente" type="number" placeholder="Precio venta final $" class="w-full border p-3 rounded-xl mb-2">
-  <input id="fMonto" type="number" placeholder="Precio venta final $" class="w-full border p-3 rounded-xl mb-2">
+  <select id="fSistema"  onchange="llenarFrecuencia()" class="w-full border-2 border-blue-400 p-3 rounded-xl mb-2 bg-blue-50 font-black"><option value="">Elegir sistema ▼</option><option value="CONVENCIONAL">CONVENCIONAL</option><option value="INVERTER">INVERTER</option></select>
+ <label class="text-xs font-black">Mantenimiento ▼</label>
+<select id="fFrecuencia" class="w-full border-2 border-black rounded-xl p-2 bg-white"></select>
+<label class="text-xs font-black">Estado</label>
+<select id="fEstado" class="w-full border p-3 rounded-xl">
+  <option>Pendiente</option>
+  <option>Completado</option>
+  <option>Cancelado</option>
+</select>
+<label class="text-xs font-black">Monto Pendiente $</label>
+<input id="fMontoPendiente" type="number" placeholder="0.00" class="w-full border p-3 rounded-xl">
+<label class="text-xs font-black">Precio de venta final $</label>
+<input id="fMonto" type="number" placeholder="0.00" class="w-full border p-3 rounded-xl">
   <button onclick="generarVista()" class="w-full bg-blue-600 text-white py-3 rounded-xl font-black">👁️ Generar Vista Previa</button>
   <div id="vistaPrevia" class="hidden mt-3 border-2 border-blue-400 bg-blue-50 rounded-2xl p-4"></div>
   <button onclick="cotizar()" class="w-full mt-3 bg-green-600 text-white py-3 rounded-xl font-black">Cotización por WhatsApp</button>
