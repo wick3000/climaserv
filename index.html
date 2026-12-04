@@ -350,24 +350,35 @@ function generarPDFCotizacion(){
     var cliente = document.getElementById('modalCotTexto') ? document.getElementById('modalCotTexto').innerText : 'Cliente';
     var tipo = document.getElementById('cotTipoDoc') ? document.getElementById('cotTipoDoc').value : '';
     var garantia = document.getElementById('cotGarantia') ? document.getElementById('cotGarantia').value : '';
-    var items = document.getElementById('cotItems') ? document.getElementById('cotItems').innerHTML : '';
     var total = document.getElementById('cotTotal') ? document.getElementById('cotTotal').innerText : '';
-    var html = '<html><head><title>Cotizacion</title></head><body style="font-family:sans-serif;padding:20px"><h2>CLIMASERV - Cotizacion</h2><p>' + cliente + '</p><p>Tipo: ' + tipo + ' | Garantia: ' + garantia + '</p><hr>' + items + '<h3>' + total + '</h3></body></html>';
-    var iframe = document.getElementById('iframeCot');
-    if(!iframe){
-      iframe = document.createElement('iframe');
-      iframe.id = 'iframeCot';
-      iframe.style.display = 'none';
-      document.body.appendChild(iframe);
+    var filas = '';
+    var cont = document.getElementById('cotItems');
+    if(cont){
+      var divs = cont.children;
+      for(var i=0;i<divs.length;i++){
+        var inputs = divs[i].querySelectorAll('input, select');
+        var desc = inputs[0] ? inputs[0].value : '';
+        var cant = inputs[1] ? inputs[1].value : '';
+        var precio = inputs[2] ? inputs[2].value : '';
+        var sub = (parseFloat(cant)||0) * (parseFloat(precio)||0);
+        if(desc) filas += '<tr><td style="padding:12px 10px;border-bottom:1px solid #e5e7eb;font-weight:600">' + desc + '</td><td style="padding:12px 10px;border-bottom:1px solid #e5e7eb;text-align:center">' + cant + '</td><td style="padding:12px 10px;border-bottom:1px solid #e5e7eb;text-align:right">$' + precio + '</td><td style="padding:12px 10px;border-bottom:1px solid #e5e7eb;text-align:right;font-weight:700">$' + sub.toFixed(2) + '</td></tr>';
+      }
     }
-    var doc = iframe.contentWindow.document;
-    doc.open();
-    doc.write(html);
-    doc.close();
+    var fecha = new Date().toLocaleDateString('es-SV', {day:'2-digit', month:'long', year:'numeric'});
+    var html = '<html><head><title>Cotizacion CLIMASERV</title><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="font-family:Arial,sans-serif;margin:0;padding:0;background:#fff;color:#111">'
+    + '<div style="max-width:700px;margin:0 auto;padding:24px">'
+    + '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:4px solid #dc2626;padding-bottom:16px"><div><div style="font-size:32px;font-weight:900;color:#1e40af;letter-spacing:-1px">❄️ CLIMA<span style="color:#dc2626">SERV</span></div><div style="font-size:11px;letter-spacing:2px;color:#6b7280;font-weight:700">AIRE ACONDICIONADO • INSTALACIÓN • MANTENIMIENTO</div></div><div style="text-align:right"><div style="background:#dc2626;color:#fff;padding:8px 14px;border-radius:10px;font-weight:900;font-size:18px">COTIZACIÓN</div><div style="font-size:12px;color:#6b7280;margin-top:6px">' + fecha + '</div></div></div>'
+    + '<div style="background:#eff6ff;border:1px solid #dbeafe;border-radius:14px;padding:16px;margin-top:18px"><div style="font-size:11px;letter-spacing:1px;color:#1e40af;font-weight:900">CLIENTE</div><div style="font-size:18px;font-weight:800;margin-top:4px">' + cliente + '</div><div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><span style="background:#fff;border:1px solid #dbeafe;padding:6px 10px;border-radius:999px;font-size:12px;font-weight:700">📄 ' + tipo + '</span><span style="background:#fff;border:1px solid #dbeafe;padding:6px 10px;border-radius:999px;font-size:12px;font-weight:700">🛡️ Garantía: ' + garantia + '</span><span style="background:#fef3c7;border:1px solid #fde68a;padding:6px 10px;border-radius:999px;font-size:12px;font-weight:700">⏰ Válida 15 días</span></div></div>'
+    + '<table style="width:100%;border-collapse:collapse;margin-top:18px"><tr><th style="text-align:left;padding:10px;background:#111827;color:#fff;border-radius:10px 0 0 0;font-size:12px">DESCRIPCIÓN</th><th style="padding:10px;background:#111827;color:#fff;font-size:12px">CANT</th><th style="padding:10px;background:#111827;color:#fff;text-align:right;font-size:12px">PRECIO</th><th style="padding:10px;background:#111827;color:#fff;text-align:right;border-radius:0 10px 0 0;font-size:12px">SUBTOTAL</th></tr>' + filas + '</table>'
+    + '<div style="display:flex;justify-content:flex-end;margin-top:14px"><div style="background:#111827;color:#fff;padding:14px 20px;border-radius:14px;min-width:220px;text-align:right"><div style="font-size:11px;letter-spacing:1px;color:#9ca3af">TOTAL A PAGAR</div><div style="font-size:26px;font-weight:900">' + total.replace('Total: ','') + '</div></div></div>'
+    + '<div style="margin-top:18px;background:#f9fafb;border-radius:12px;padding:14px;font-size:12px;color:#4b5563;line-height:1.6"><b style="color:#111">Notas:</b> Precios incluyen mano de obra. No incluye materiales extras no detallados. Cotización válida por 15 días. Se requiere 50% de anticipo para programar instalación.</div>'
+    + '<div style="margin-top:20px;text-align:center;border-top:1px solid #e5e7eb;padding-top:14px"><div style="font-weight:900;font-size:16px">¡Gracias por confiar en CLIMASERV! 🙏</div><div style="font-size:12px;color:#6b7280;margin-top:4px">WhatsApp • El Paraíso, Chalatenango • Servicio a domicilio</div></div>'
+    + '</div></body></html>';
+    var iframe = document.getElementById('iframeCot');
+    if(!iframe){ iframe = document.createElement('iframe'); iframe.id='iframeCot'; iframe.style.display='none'; document.body.appendChild(iframe); }
+    var doc = iframe.contentWindow.document; doc.open(); doc.write(html); doc.close();
     setTimeout(function(){ iframe.contentWindow.focus(); iframe.contentWindow.print(); }, 500);
-  }catch(e){
-    alert('Error: ' + e.message);
-  }
+  }catch(e){ alert('Error: ' + e.message); }
 }
 function cerrarModalCot(){document.getElementById('modalCot').classList.add('hidden');}
 function render(){let buscadorEl=document.getElementById('buscador');let qGuardada=buscadorEl?buscadorEl.value:'';cargarCatalogo();cargarCapacidades();if(buscadorEl&&buscadorEl.value!==qGuardada)buscadorEl.value=qGuardada;if(!document.getElementById('rutaFecha').value)document.getElementById('rutaFecha').value=new Date().toISOString().slice(0,10);const user=localStorage.getItem('climaserv_user')||'Jefe';const q=normTxt(qGuardada);let lista=datos.filter(d=>{if(!q)return true;let todo=[d.cliente||'',d.telefono||'',d.capacidadTrabajo||'',d.sistema||'',d.trabajador||'',d.departamento||'',d.distrito||'',d.fechaTrabajo||'',d.fechaCotizacion||'',d.fechaInstalacion||'',d.garantiaProv||'',String(d.monto||''),d.serieManejadora||'',d.serieCondensadora||'',(d.serieManejadora||'')+(d.serieCondensadora||'')].join(' ').toLowerCase();return todo.includes(q);});if(user!=='Jefe')lista=lista.filter(d=>(d.trabajador||'').toLowerCase()===user.toLowerCase());if(filtro==='pendiente')lista=lista.filter(d=>d.estado==='pendiente');if(filtro==='pagado')lista=lista.filter(d=>d.estado==='pagado');const total=datos.reduce((s,d)=>s+(d.monto||0),0);const pend=datos.filter(d=>d.estado==='pendiente').reduce((s,d)=>s+(d.monto||0),0);document.getElementById('statTotal').innerText='$'+total;document.getElementById('statPend').innerText='$'+pend;document.getElementById('statCob').innerText='$'+(total-pend);let g=calcularGananciaFiltrada();document.getElementById('statGanancia').innerText='$'+g.total;document.getElementById('statGananciaMesLetra').innerText=textoMesGanancia(g.mes,g.anio);document.getElementById('statGananciaDetalle').innerText=g.cant+' equipos';  
