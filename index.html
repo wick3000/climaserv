@@ -345,35 +345,24 @@ document.getElementById('fTelefono').addEventListener('input',e=>{const txt=e.ta
 document.addEventListener('click',e=>{if(!e.target.closest('#fCliente')&&!e.target.closest('#sugCliente'))document.getElementById('sugCliente').style.display='none';if(!e.target.closest('#fTelefono')&&!e.target.closest('#sugTelefono'))document.getElementById('sugTelefono').style.display='none';});  
 let cotIdx=-1;let cotItems=[];function abrirCotizacion(i){cotIdx=i;let d=datos[i];document.getElementById('modalCotTexto').innerText=d.cliente+' - '+d.telefono+' • '+(d.departamento||'')+' '+(d.distrito||'');document.getElementById('cotGarantia').value='Sin garantía';cotItems=[{desc:'Aire '+(d.capacidadTrabajo||'')+' '+(d.sistema||''),cant:1,precio:d.monto||0}];renderCotItems();document.getElementById('modalCot').classList.remove('hidden');}function renderCotItems(){let h='';cotItems.forEach((it,idx)=>{h+=`<div class="flex gap-1"><input value="${it.desc}" oninput="cotItems[${idx}].desc=this.value" class="flex-1 border p-2 rounded-xl text-xs font-bold" placeholder="Descripción"><input type="number" value="${it.cant}" oninput="cotItems[${idx}].cant=+this.value||0;actualizarTotalCot()" class="w-12 border p-2 rounded-xl text-xs font-bold" placeholder="Cant"><input type="number" value="${it.precio}" oninput="cotItems[${idx}].precio=+this.value||0;actualizarTotalCot()" class="w-20 border p-2 rounded-xl text-xs font-bold" placeholder="$"></div>`;});document.getElementById('cotItems').innerHTML=h;let t=cotItems.reduce((s,x)=>s+x.cant*x.precio,0);document.getElementById('cotTotal').innerText='Total: $'+t;}function actualizarTotalCot(){let t=cotItems.reduce((s,x)=>s+x.cant*x.precio,0);document.getElementById('cotTotal').innerText='Total: $'+t;}function agregarItemCot(){cotItems.push({desc:'',cant:1,precio:0});renderCotItems();}
 function descargarCotizacion(){
-  alert("SI FUNCIONA");
-  generarPDFCotizacion();
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  doc.setFontSize(20);
+  doc.text('CLIMASERV - El Paraiso', 14, 15);
+  doc.setFontSize(12);
+  doc.text('COTIZACION', 14, 25);
+  var cliente = document.getElementById('modalCotTexto') ? document.getElementById('modalCotTexto').innerText : 'Cliente';
+  doc.text('Cliente: ' + cliente, 14, 35);
+  var y = 45;
+  cotItems.forEach(function(it){
+    doc.text(it.desc + ' x ' + it.cant + ' - $' + it.precio, 14, y);
+    y += 8;
+  });
+  doc.text(document.getElementById('cotTotal').innerText, 14, y + 5);
+  doc.save('Cotizacion-Climaserv.pdf');
 }
 function generarPDFCotizacion(){
-  var cliente = document.getElementById('modalCotTexto') ? document.getElementById('modalCotTexto').innerText : 'Cliente';
-  var tipo = document.getElementById('cotTipoDoc') ? document.getElementById('cotTipoDoc').value : '';
-  var garantia = document.getElementById('cotGarantia') ? document.getElementById('cotGarantia').value : '';
-  var total = document.getElementById('cotTotal') ? document.getElementById('cotTotal').innerText : '';
-  var filas = '';
-  var cont = document.getElementById('cotItems');
-  if(cont){
-    var divs = cont.children;
-    for(var i=0;i<divs.length;i++){
-      var inputs = divs[i].querySelectorAll('input, select');
-      var desc = inputs[0] ? inputs[0].value : '';
-      var cant = inputs[1] ? inputs[1].value : '';
-      var precio = inputs[2] ? inputs[2].value : '';
-      if(desc) filas += '<div style="display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #e5e7eb"><span><b>' + desc + '</b> x ' + cant + '</span><b>$' + precio + '</b></div>';
-    }
-  }
-  var vista = document.getElementById('vistaCot');
-  if(!vista){
-    vista = document.createElement('div');
-    vista.id = 'vistaCot';
-    vista.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:#fff;z-index:9999;overflow:auto;padding:20px';
-    document.body.appendChild(vista);
-  }
-  vista.style.display = 'block';
-  vista.innerHTML = '<div style="max-width:600px;margin:0 auto"><div style="font-size:30px;font-weight:900;color:#1e40af">CLIMA<span style="color:#dc2626">SERV</span></div><div style="background:#dc2626;color:#fff;display:inline-block;padding:6px 12px;border-radius:8px;font-weight:900;margin:10px 0">COTIZACIÓN</div><div style="background:#eff6ff;padding:14px;border-radius:12px;margin:10px 0"><b>CLIENTE:</b><br>' + cliente + '<br>' + tipo + ' | Garantía: ' + garantia + '</div>' + filas + '<div style="text-align:right;font-size:24px;font-weight:900;margin-top:14px">' + total + '</div><div style="margin-top:20px;display:flex;gap:10px"><button onclick="window.print()" style="flex:1;background:#dc2626;color:#fff;border:0;padding:14px;border-radius:999px;font-weight:900">🖨️ GUARDAR PDF</button><button onclick="document.getElementById(\'vistaCot\').style.display=\'none\'" style="flex:1;background:#111827;color:#fff;border:0;padding:14px;border-radius:999px;font-weight:900">VOLVER</button></div><p style="text-align:center;font-size:12px;color:#888">Si no te sale, usá menú de Chrome > Compartir > Imprimir</p></div>';
+  descargarCotizacion();
 }
 function cerrarModalCot(){document.getElementById('modalCot').classList.add('hidden');}
 function render(){let buscadorEl=document.getElementById('buscador');let qGuardada=buscadorEl?buscadorEl.value:'';cargarCatalogo();cargarCapacidades();if(buscadorEl&&buscadorEl.value!==qGuardada)buscadorEl.value=qGuardada;if(!document.getElementById('rutaFecha').value)document.getElementById('rutaFecha').value=new Date().toISOString().slice(0,10);const user=localStorage.getItem('climaserv_user')||'Jefe';const q=normTxt(qGuardada);let lista=datos.filter(d=>{if(!q)return true;let todo=[d.cliente||'',d.telefono||'',d.capacidadTrabajo||'',d.sistema||'',d.trabajador||'',d.departamento||'',d.distrito||'',d.fechaTrabajo||'',d.fechaCotizacion||'',d.fechaInstalacion||'',d.garantiaProv||'',String(d.monto||''),d.serieManejadora||'',d.serieCondensadora||'',(d.serieManejadora||'')+(d.serieCondensadora||'')].join(' ').toLowerCase();return todo.includes(q);});if(user!=='Jefe')lista=lista.filter(d=>(d.trabajador||'').toLowerCase()===user.toLowerCase());if(filtro==='pendiente')lista=lista.filter(d=>d.estado==='pendiente');if(filtro==='pagado')lista=lista.filter(d=>d.estado==='pagado');const total=datos.reduce((s,d)=>s+(d.monto||0),0);const pend=datos.filter(d=>d.estado==='pendiente').reduce((s,d)=>s+(d.monto||0),0);document.getElementById('statTotal').innerText='$'+total;document.getElementById('statPend').innerText='$'+pend;document.getElementById('statCob').innerText='$'+(total-pend);let g=calcularGananciaFiltrada();document.getElementById('statGanancia').innerText='$'+g.total;document.getElementById('statGananciaMesLetra').innerText=textoMesGanancia(g.mes,g.anio);document.getElementById('statGananciaDetalle').innerText=g.cant+' equipos';  
