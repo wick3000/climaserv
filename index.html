@@ -347,17 +347,24 @@ document.addEventListener('click',e=>{if(!e.target.closest('#fCliente')&&!e.targ
 let cotIdx=-1;let cotItems=[];function abrirCotizacion(i){cotIdx=i;let d=datos[i];document.getElementById('modalCotTexto').innerText=d.cliente+' - '+d.telefono+' • '+(d.departamento||'')+' '+(d.distrito||'');document.getElementById('cotGarantia').value='Sin garantía';cotItems=[{desc:'Aire '+(d.capacidadTrabajo||'')+' '+(d.sistema||''),cant:1,precio:d.monto||0}];renderCotItems();document.getElementById('modalCot').classList.remove('hidden');}function renderCotItems(){let h='';cotItems.forEach((it,idx)=>{h+=`<div class="flex gap-1"><input value="${it.desc}" oninput="cotItems[${idx}].desc=this.value" class="flex-1 border p-2 rounded-xl text-xs font-bold" placeholder="Descripción"><input type="number" value="${it.cant}" oninput="cotItems[${idx}].cant=+this.value||0;actualizarTotalCot()" class="w-12 border p-2 rounded-xl text-xs font-bold" placeholder="Cant"><input type="number" value="${it.precio}" oninput="cotItems[${idx}].precio=+this.value||0;actualizarTotalCot()" class="w-20 border p-2 rounded-xl text-xs font-bold" placeholder="$"></div>`;});document.getElementById('cotItems').innerHTML=h;let t=cotItems.reduce((s,x)=>s+x.cant*x.precio,0);document.getElementById('cotTotal').innerText='Total: $'+t;}function actualizarTotalCot(){let t=cotItems.reduce((s,x)=>s+x.cant*x.precio,0);document.getElementById('cotTotal').innerText='Total: $'+t;}function agregarItemCot(){cotItems.push({desc:'',cant:1,precio:0});renderCotItems();}
 function generarPDFCotizacion(){
   try{
-    alert('Boton tocado - paso 1');
-    var html = '<html><body style="font-family:sans-serif;padding:20px"><h2>CLIMASERV - Cotizacion</h2><p>Prueba Alex</p></body></html>';
+    var cliente = document.getElementById('modalCotTexto') ? document.getElementById('modalCotTexto').innerText : 'Cliente';
+    var tipo = document.getElementById('cotTipoDoc') ? document.getElementById('cotTipoDoc').value : '';
+    var garantia = document.getElementById('cotGarantia') ? document.getElementById('cotGarantia').value : '';
+    var items = document.getElementById('cotItems') ? document.getElementById('cotItems').innerHTML : '';
+    var total = document.getElementById('cotTotal') ? document.getElementById('cotTotal').innerText : '';
+    var html = '<html><head><title>Cotizacion</title><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="font-family:sans-serif;padding:20px"><h2>CLIMASERV - Cotizacion</h2><p>' + cliente + '</p><p>Tipo: ' + tipo + ' | Garantia: ' + garantia + '</p><hr>' + items + '<h3>' + total + '</h3><br><button onclick="window.print()" style="padding:12px 20px;font-size:16px;background:#dc2626;color:#fff;border:none;border-radius:10px">🖨️ IMPRIMIR / GUARDAR COMO PDF</button></body></html>';
     var blob = new Blob([html], {type: 'text/html'});
     var url = URL.createObjectURL(blob);
-    var a = document.createElement('a');
-    a.href = url;
-    a.download = 'cotizacion.html';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    alert('Paso 2 - Se descargo');
+    var win = window.open(url, '_blank');
+    if(!win){
+      var a = document.createElement('a');
+      a.href = url;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
   }catch(e){
     alert('Error: ' + e.message);
   }
