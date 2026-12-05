@@ -1,3 +1,5 @@
+Cotización botón eliminar 
+
 <!DOCTYPE html>  
 <html lang="es">  
 <head>  
@@ -253,6 +255,7 @@
     <div id="cotItems"></div>
     <datalist id="listaDescripcionCotizacion"></datalist>
     <button onclick="agregarItemCot()" style="width:100%;padding:12px;border:0;border-radius:12px;background:#dbeafe;font-weight:900;margin:10px 0">+ AGREGAR OTRO ITEM</button>
+<button onclick="eliminarItemCot()" style="width:100%;padding:12px;border:0;border-radius:12px;background:#fee2e2;color:#b91c1c;font-weight:900;margin:0 0 10px 0">🗑️ ELIMINAR ÚLTIMA FILA</button>
 
     <div id="cotTotal" style="text-align:right;font-size:22px;font-weight:900;margin:6px 0">Total: $0</div>
 
@@ -575,6 +578,14 @@ function generarListaDescripcionCotizacion(){
 }
 function agregarItemCot(){
   cotItemsTemp.push({desc:'', cant:1, precio:0});
+  pintarItemsCot();
+}
+
+function eliminarItemCot(){
+  if(cotItemsTemp.length <= 1){
+    return alert('No se puede eliminar el equipo principal');
+  }
+  cotItemsTemp.pop();
   pintarItemsCot();
 }
 
