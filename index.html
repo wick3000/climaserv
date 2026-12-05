@@ -234,6 +234,34 @@ Análisis reportes
 <div class="modal-compacto-foot"><button id="btnModalConfirmar" onclick="confirmarPagoConSeries()" class="w-full bg-green-600 text-white rounded-xl font-black text-base">✓ REALIZADO</button><button onclick="cerrarModalSerie()" class="w-full bg-gray-100 rounded-xl font-black text-sm mt-2 text-gray-500">Cancelar</button></div>  
 </div></div>  
 <div id="modalMant" class="hidden fixed inset-0 bg-black bg-opacity-60 z-50 flex items-center justify-center p-4"><div class="bg-white rounded-2xl p-4 w-full max-w-sm"><h3 class="font-black">🔧 Mantenimiento - Realizado</h3><p id="modalMantTexto" class="text-xs text-gray-500 mt-1 font-bold"></p><label class="text-xs font-black mt-2 block">¿Cuánto cobraste?</label><input id="inputMantMonto" type="number" inputmode="numeric" placeholder="Ej: 25 - Si fue gratis poné 0" class="w-full border-2 border-orange-400 p-3 rounded-xl my-2 font-black"><div class="flex gap-2 mt-3"><button onclick="confirmarMantenimientoModal()" class="flex-1 bg-green-600 text-white py-3 rounded-xl font-black">✓ Realizado</button><button onclick="cerrarModalMant()" class="flex-1 bg-gray-200 py-3 rounded-xl font-black">Cancelar</button></div></div></div>  
+<div id="modalCotizacion" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:999;align-items:flex-end;justify-content:center">
+  <div style="background:white;width:100%;max-width:500px;border-radius:20px 20px 0 0;padding:20px;max-height:90vh;overflow:auto">
+    <div style="font-size:22px;font-weight:900">🧾 Cotización</div>
+    <div id="cotInfo" style="color:#666;margin:6px 0 14px;font-weight:600"></div>
+
+    <label><b>Tipo de documento</b></label>
+    <select id="cotTipo" style="width:100%;padding:12px;border-radius:12px;background:#eee;border:0;margin:6px 0 12px;font-size:16px;font-weight:700">
+      <option>Consumidor Final</option>
+      <option>Crédito Fiscal</option>
+    </select>
+
+    <label><b>Garantía</b></label>
+    <select id="cotGarantia" style="width:100%;padding:12px;border-radius:12px;background:#eee;border:0;margin:6px 0 12px;font-size:16px;font-weight:700">
+      <option>2 años</option>
+      <option>1 año</option>
+      <option>Sin garantía</option>
+    </select>
+    <label><b>Items</b></label>
+    <div id="cotItems"></div>
+    <button onclick="agregarItemCot()" style="width:100%;padding:12px;border:0;border-radius:12px;background:#dbeafe;font-weight:900;margin:10px 0">+ AGREGAR OTRO ITEM</button>
+
+    <div id="cotTotal" style="text-align:right;font-size:22px;font-weight:900;margin:6px 0">Total: $0</div>
+
+    <button onclick="generarPDFDesdeModal()" style="width:100%;padding:13px;border:0;border-radius:12px;background:#ef4444;color:white;font-weight:900;margin-top:6px">Generar PDF</button>
+    <button onclick="enviarWhatsAppDesdeModal()" style="width:100%;padding:13px;border:0;border-radius:12px;background:#22c55e;color:white;font-weight:900;margin-top:8px">Enviar por WhatsApp</button>
+    <button onclick="cerrarCotizacion()" style="width:100%;padding:12px;border:0;background:none;font-weight:700;margin-top:6px">Cancelar</button>
+  </div>
+</div>
 <script>  
 const CLAVE="Friosreina";  
 const DISTRITOS={"Ahuachapán":["Ahuachapán","Apaneca","Atiquizaya","Concepción de Ataco","El Refugio","Guaymango","Jujutla","San Francisco Menéndez","San Lorenzo","San Pedro Puxtla","Tacuba","Turín"],"Cabañas":["Cinquera","Dolores","Guacotecti","Ilobasco","Jutiapa","San Isidro","Sensuntepeque","Tejutepeque","Victoria"],"Chalatenango":["Agua Caliente","Arcatao","Azacualpa","Cancasque","Chalatenango","Citalá","Comalapa","Concepción Quezaltepeque","Dulce Nombre de María","El Carrizal","El Paraíso","La Laguna","La Palma","La Reina","Las Vueltas","Nombre de Jesús","Nueva Concepción","Nueva Trinidad","Ojos de Agua","Potonico","San Antonio de la Cruz","San Antonio Los Ranchos","San Fernando","San Francisco Lempa","San Francisco Morazán","San Ignacio","San Isidro Labrador","San José Cancasque","San José Las Flores","San Luis del Carmen","San Miguel de Mercedes","San Rafael","Santa Rita","Tejutla"],"Cuscatlán":["Candelaria","Cojutepeque","El Carmen","El Rosario","Monte San Juan","Oratorio de Concepción","San Bartolomé Perulapía","San Cristóbal","San José Guayabal","San Pedro Perulapán","San Rafael Cedros","San Ramón","Santa Cruz Analquito","Santa Cruz Michapa","Suchitoto","Tenancingo"],"La Libertad":["Antiguo Cuscatlán","Chiltiupán","Ciudad Arce","Colón","Comasagua","Huizúcar","Jayaque","Jicalapa","La Libertad","Nuevo Cuscatlán","Quezaltepeque","Sacacoyo","San José Villanueva","San Juan Opico","San Matías","San Pablo Tacachico","Santa Tecla","Talnique","Tamanique","Tepecoyo","Teotepeque","Zaragoza"],"La Paz":["Cuyultitán","El Rosario","Jerusalén","Mercedes La Ceiba","Olocuilta","Paraíso de Osorio","San Antonio Masahuat","San Emigdio","San Francisco Chinameca","San Juan Nonualco","San Juan Talpa","San Juan Tepezontes","San Luis La Herradura","San Luis Talpa","San Miguel Tepezontes","San Pedro Masahuat","San Pedro Nonualco","San Rafael Obrajuelo","Santa María Ostuma","Santiago Nonualco","Tapalhuaca","Zacatecoluca"],"La Unión":["Anamorós","Bolívar","Concepción de Oriente","Conchagua","El Carmen","El Sauce","Intipucá","La Unión","Lislique","Meanguera del Golfo","Nueva Esparta","Pasaquina","Polorós","San Alejo","San José","Santa Rosa de Lima","Yayantique","Yucuaiquín"],"Morazán":["Arambala","Cacaopera","Chilanga","Corinto","Delicias de Concepción","El Divisadero","El Rosario","Gualococti","Guatajiagua","Joateca","Jocoaitique","Jocoro","Lolotiquillo","Meanguera","Osicala","Perquín","San Carlos","San Fernando","San Francisco Gotera","San Isidro","San Simón","Sensembra","Sociedad","Torola","Yamabal","Yoloaiquín"],"San Miguel":["Carolina","Chapeltique","Chinameca","Chirilagua","Ciudad Barrios","Comacarán","El Tránsito","Lolotique","Moncagua","Nueva Guadalupe","Nuevo Edén de San Juan","Quelepa","San Antonio del Mosco","San Gerardo","San Jorge","San Luis de la Reina","San Miguel","San Rafael Oriente","Sesori","Uluazapa"],"San Salvador":["Aguilares","Apopa","Ayutuxtepeque","Cuscatancingo","Ciudad Delgado","El Paisnal","Guazapa","Ilopango","Mejicanos","Nejapa","Panchimalco","Rosario de Mora","San Marcos","San Martín","San Salvador","Santiago Texacuangos","Santo Tomás","Soyapango","Tonacatepeque"],"San Vicente":["Apastepeque","Guadalupe","San Cayetano Istepeque","San Esteban Catarina","San Ildefonso","San Lorenzo","San Sebastián","San Vicente","Santa Clara","Santo Domingo","Tecoluca","Tepetitán","Verapaz"],"Santa Ana":["Candelaria de la Frontera","Chalchuapa","Coatepeque","El Congo","El Porvenir","Masahuat","Metapán","San Antonio Pajonal","San Sebastián Salitrillo","Santa Ana","Santa Rosa Guachipilín","Santiago de la Frontera","Texistepeque"],"Sonsonate":["Acajutla","Armenia","Caluco","Cuisnahuat","Izalco","Juayúa","Nahuizalco","Nahulingo","Salcoatitán","San Antonio del Monte","San Julián","Santa Catarina Masahuat","Santa Isabel Ishuatán","Santo Domingo de Guzmán","Sonsonate","Sonzacate"],"Usulután":["Alegría","Berlín","California","Concepción Batres","El Triunfo","Ereguayquín","Estanzuelas","Jiquilisco","Jucuapa","Jucuarán","Mercedes Umaña","Nueva Granada","Ozatlán","Puerto El Triunfo","San Agustín","San Buenaventura","San Dionisio","San Francisco Javier","Santa Elena","Santa María","Santiago de María","Tecapán","Usulután"]};  
@@ -472,6 +500,7 @@ function analizarPeriodoClimaserv(actual, anterior){
   doc.setFontSize(14);
   doc.text('Total: $' + (d.monto||0), 14, 68);
 
+    
   // MISMA LÓGICA DE TU REPORTE BUENO, ALEX - COPIADA TAL CUAL
   const nombreArchivo = `Cotizacion-Climaserv-${new Date().toISOString().slice(0,10)}.pdf`;
   try {
@@ -483,6 +512,59 @@ function analizarPeriodoClimaserv(actual, anterior){
     }
   } catch (err) { console.log('Compartir cancelado, descargando...', err); }
   doc.save(nombreArchivo);
+}
+  let cotIdx = -1;
+let cotItemsTemp = [];
+
+function abrirCotizacion(idx){
+  cotIdx = idx;
+  const d = datos[idx];
+  document.getElementById('cotInfo').textContent = d.cliente + ' - ' + d.telefono + ' • ' + d.departamento + ' ' + d.distrito;
+  // Primer item = el equipo
+  cotItemsTemp = [{desc: (d.capacidadTrabajo||'') + ' ' + (d.sistema||''), cant: 1, precio: parseFloat(d.monto)||0}];
+  // Si ya tenía extras, los sumamos
+  if(d.extras) d.extras.forEach(e=>cotItemsTemp.push({...e}));
+  document.getElementById('modalCotizacion').style.display='flex';
+  pintarItemsCot();
+}
+
+function pintarItemsCot(){
+  const div = document.getElementById('cotItems');
+  div.innerHTML = '';
+  let total = 0;
+  cotItemsTemp.forEach((it,i)=>{
+    total += (it.cant * it.precio);
+    div.innerHTML += `<div style="display:flex;gap:8px;margin-bottom:8px">
+      <input value="${it.desc}" oninput="cotItemsTemp[${i}].desc=this.value" style="flex:1;padding:10px;border:1px solid #ddd;border-radius:12px;font-weight:700">
+      <input type="number" value="${it.cant}" oninput="cotItemsTemp[${i}].cant=parseFloat(this.value)||0;pintarItemsCot()" style="width:60px;padding:10px;border:1px solid #ddd;border-radius:12px;text-align:center;font-weight:700">
+      <input type="number" value="${it.precio}" oninput="cotItemsTemp[${i}].precio=parseFloat(this.value)||0;pintarItemsCot()" style="width:80px;padding:10px;border:1px solid #ddd;border-radius:12px;text-align:center;font-weight:700">
+    </div>`;
+  });
+  document.getElementById('cotTotal').textContent = 'Total: $' + total;
+}
+
+function agregarItemCot(){
+  cotItemsTemp.push({desc:'', cant:1, precio:0});
+  pintarItemsCot();
+}
+
+function cerrarCotizacion(){
+  document.getElementById('modalCotizacion').style.display='none';
+}
+
+function generarPDFDesdeModal(){
+  const d = datos[cotIdx];
+  // Guardamos los extras (todo menos el primer item)
+  d.extras = cotItemsTemp.slice(1);
+  d.monto = cotItemsTemp.reduce((a,it)=>a + (it.cant*it.precio),0);
+  d.tipoDoc = document.getElementById('cotTipo').value;
+  d.garantia = document.getElementById('cotGarantia').value;
+  guardar(); render(); cerrarCotizacion();
+  compartirCotizacionPDF(cotIdx);
+}
+
+function enviarWhatsAppDesdeModal(){
+  generarPDFDesdeModal();
 }
   async function pdfReportes() {
   const tabla = document.querySelector('#repTabla table');
