@@ -568,7 +568,7 @@ function generarListaDescripcionCotizacion(){
   for(let k in grupos){
     let g = grupos[k];
     if(g.tieneManejadora && g.tieneCondensadora){
-      opciones.push(`Manejadora/Condensadora gas ${g.gas} ${g.voltaje} ${g.cap} - ${g.marca}`);
+      opciones.push(`${g.cap} - ${g.marca} - ${g.gas} ${g.voltaje} - Manejadora/Condensadora`);
     }
   }
   dl.innerHTML = opciones.map(o => `<option value="${o}"></option>`).join('');
