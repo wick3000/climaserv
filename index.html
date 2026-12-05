@@ -549,18 +549,49 @@ function agregarItemCot(){
 function cerrarCotizacion(){
   document.getElementById('modalCotizacion').style.display='none';
 }
-
 function generarPDFDesdeModal(){
-  const d = datos[cotIdx];
-  // Guardamos los extras (todo menos el primer item)
-  d.extras = cotItemsTemp.slice(1);
-  d.monto = cotItemsTemp.reduce((a,it)=>a + (it.cant*it.precio),0);
-  d.tipoDoc = document.getElementById('cotTipo').value;
-  d.garantia = document.getElementById('cotGarantia').value;
-  guardar(); render(); cerrarCotizacion();
-  compartirCotizacionPDF(cotIdx);
+  try{
+    const d = datos[cotIdx];
+    if(!d) return alert('No hay datos');
+    d.extras = cotItemsTemp.slice(1);
+    d.monto = cotItemsTemp.reduce((a,it)=>a + (it.cant*it.precio),0);
+    d.tipoDoc = document.getElementById('cotTipo').value;
+    d.garantia = document.getElementById('cotGarantia').value;
+    guardar();
+    cerrarCotizacion();
+    // MISMA LOGICA DE TU REPORTE BUENO, ALEX - COPIADA TAL CUAL
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF();
+    doc.setFontSize(16); doc.text('CLIMASERV - El Paraiso', 14, 15);
+    doc.setFontSize(10);
+    doc.text('Cotizacion - ' + (d.tipoDoc||''), 14, 22);
+    doc.text('Cliente: ' + (d.cliente||''), 14, 30);
+    doc.text('Telefono: ' + (d.telefono||''), 14, 37);
+    doc.text('Ubicacion: ' + (d.departamento||'') + ' - ' + (d.distrito||''), 14, 44);
+    doc.text('Garantia: ' + (d.garantia||''), 14, 51);
+    let y = 60;
+    cotItemsTemp.forEach((it)=>{
+      doc.text((it.cant||'') + ' x ' + (it.desc||'') + ' - $' + (it.cant*it.precio), 14, y);
+      y += 7;
+    });
+    doc.setFontSize(14); doc.text('Total: $' + d.monto, 14, y+5);
+    // MISMA LOGICA DE COMPARTIR DEL REPORTE, ALEX
+    const nombreArchivo = 'Cotizacion-Climaserv-' + (d.cliente||'') + '.pdf';
+    (async ()=>{
+      try{
+        const pdfBlob = doc.output('blob');
+        const file = new File([pdfBlob], nombreArchivo, { type: 'application/pdf' });
+        if(navigator.canShare && navigator.canShare({ files: [file] })){
+          await navigator.share({ files: [file] });
+          render();
+          return;
+        }
+      }catch(err){ console.log('Compartir cancelado, descargando...', err); }
+      doc.save(nombreArchivo);
+      render();
+    })();
+  }catch(e){ alert('Error PDF: ' + e.message); }
 }
-
 function enviarWhatsAppDesdeModal(){
   generarPDFDesdeModal();
 }
