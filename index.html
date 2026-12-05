@@ -611,12 +611,32 @@ function generarPDFDesdeModal(){
     doc.text('Telefono: ' + (d.telefono||''), 14, 37);
     doc.text('Ubicacion: ' + (d.departamento||'') + ' - ' + (d.distrito||''), 14, 44);
     doc.text('Garantia: ' + (d.garantia||''), 14, 51);
-    let y = 60;
-    cotItemsTemp.forEach((it)=>{
-      doc.text((it.cant||'') + ' x ' + (it.desc||'') + ' - $' + (it.cant*it.precio), 14, y);
-      y += 7;
+    const head = [['Cant', 'Descripcion', 'Precio Unit.', 'Total']];
+    const body = cotItemsTemp.map((it)=>[
+      String(it.cant||''),
+      String(it.desc||''),
+      '$' + Number(it.precio||0).toFixed(2),
+      '$' + Number((it.cant||0)*(it.precio||0)).toFixed(2)
+    ]);
+    doc.autoTable({
+      head: head,
+      body: body,
+      startY: 60,
+      styles: { fontSize: 10, cellPadding: 3 },
+      headStyles: { fillColor: [51, 65, 85], textColor: 255, fontStyle: 'bold' },
+      alternateRowStyles: { fillColor: [241, 245, 249] },
+      didParseCell: function(data){
+        if(data.section === 'body'){
+          if(data.row.index % 2 === 1){
+            data.cell.styles.fillColor = [241, 245, 249];
+          } else {
+            data.cell.styles.fillColor = [255, 255, 255];
+          }
+        }
+      }
     });
-    doc.setFontSize(14); doc.text('Total: $' + d.monto, 14, y+5);
+    let y = doc.lastAutoTable.finalY + 8;
+    doc.setFontSize(14); doc.text('Total: $' + d.monto, 14, y);
     // MISMA LOGICA DE COMPARTIR DEL REPORTE, ALEX
     const nombreArchivo = 'Cotizacion-Climaserv-' + (d.cliente||'') + '.pdf';
     (async ()=>{
