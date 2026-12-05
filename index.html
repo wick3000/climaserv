@@ -252,7 +252,12 @@ Cotización botón eliminar
       <option>Sin garantía</option>
     </select>
     <label><b>Items</b></label>
-    <div id="cotItems"></div>
+<div style="display:flex;font-weight:900;background:#64748B;color:white;padding:10px;border-radius:8px 8px 0 0;font-size:13px">
+  <div style="width:50px">Cant.</div>
+  <div style="flex:1">Descripción</div>
+  <div style="width:80px;text-align:right">Precio</div>
+</div>
+<div id="cotItems"></div>
     <datalist id="listaDescripcionCotizacion"></datalist>
     <button onclick="agregarItemCot()" style="width:100%;padding:12px;border:0;border-radius:12px;background:#dbeafe;font-weight:900;margin:10px 0">+ AGREGAR OTRO ITEM</button>
 <button onclick="eliminarItemCot()" style="width:100%;padding:12px;border:0;border-radius:12px;background:#fee2e2;color:#b91c1c;font-weight:900;margin:0 0 10px 0">🗑️ ELIMINAR ÚLTIMA FILA</button>
@@ -536,7 +541,7 @@ function pintarItemsCot(){
   let total = 0;
   cotItemsTemp.forEach((it,i)=>{
     total += (it.cant * it.precio);
-    div.innerHTML += `<div style="display:flex;gap:8px;margin-bottom:8px">
+    div.innerHTML += `<div style="display:flex;gap:6px;align-items:center;padding:9px 10px;border-bottom:1px solid #E2E8F0;background:${i % 2 === 0 ? '#F1F5F9' : '#FFFFFF'}">
       <input value="${(it.desc||'').replace(/"/g,'&quot;')}" list="listaDescripcionCotizacion" placeholder="Descripción del item..." class="item-desc" oninput="cotItemsTemp[${i}].desc=this.value" style="flex:1;padding:10px;border:1px solid #ddd;border-radius:12px;font-weight:700">
       <input type="number" value="${it.cant}" oninput="cotItemsTemp[${i}].cant=parseFloat(this.value)||0;pintarItemsCot()" style="width:60px;padding:10px;border:1px solid #ddd;border-radius:12px;text-align:center;font-weight:700">
       <input type="number" value="${it.precio}" oninput="cotItemsTemp[${i}].precio=parseFloat(this.value)||0;pintarItemsCot()" style="width:80px;padding:10px;border:1px solid #ddd;border-radius:12px;text-align:center;font-weight:700">
