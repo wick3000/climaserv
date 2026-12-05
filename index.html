@@ -568,13 +568,7 @@ function generarListaDescripcionCotizacion(){
   for(let k in grupos){
     let g = grupos[k];
     if(g.tieneManejadora && g.tieneCondensadora){
-      let partes = [];
-if (g.cap && !String(g.cap).toUpperCase().includes("SIN")) partes.push(g.cap);
-if (g.marca && !String(g.marca).toUpperCase().includes("SIN")) partes.push(g.marca);
-if (g.gas && !String(g.gas).toUpperCase().includes("SIN GAS")) partes.push(g.gas);
-if (g.voltaje && !String(g.voltaje).toUpperCase().includes("SIN")) partes.push(g.voltaje);
-partes.push("Manejadora/Condensadora");
-opciones.push(partes.join(" - "));
+      opciones.push(`${g.cap} - ${g.marca} - ${g.gas} ${g.voltaje} - Manejadora/Condensadora`);
     }
   }
   dl.innerHTML = opciones.map(o => `<option value="${o}"></option>`).join('');
