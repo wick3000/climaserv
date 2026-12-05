@@ -557,7 +557,6 @@ function generarPDFDesdeModal(){
     d.monto = cotItemsTemp.reduce((a,it)=>a + (it.cant*it.precio),0);
     d.tipoDoc = document.getElementById('cotTipo').value;
     d.garantia = document.getElementById('cotGarantia').value;
-    guardar();
     cerrarCotizacion();
     // MISMA LOGICA DE TU REPORTE BUENO, ALEX - COPIADA TAL CUAL
     const { jsPDF } = window.jspdf;
