@@ -251,6 +251,7 @@
     </select>
     <label><b>Items</b></label>
     <div id="cotItems"></div>
+    <datalist id="listaDescripcionCotizacion"></datalist>
     <button onclick="agregarItemCot()" style="width:100%;padding:12px;border:0;border-radius:12px;background:#dbeafe;font-weight:900;margin:10px 0">+ AGREGAR OTRO ITEM</button>
 
     <div id="cotTotal" style="text-align:right;font-size:22px;font-weight:900;margin:6px 0">Total: $0</div>
@@ -533,14 +534,45 @@ function pintarItemsCot(){
   cotItemsTemp.forEach((it,i)=>{
     total += (it.cant * it.precio);
     div.innerHTML += `<div style="display:flex;gap:8px;margin-bottom:8px">
-      <input value="${it.desc}" oninput="cotItemsTemp[${i}].desc=this.value" style="flex:1;padding:10px;border:1px solid #ddd;border-radius:12px;font-weight:700">
+      <input value="${(it.desc||'').replace(/"/g,'&quot;')}" list="listaDescripcionCotizacion" placeholder="Descripción del item..." class="item-desc" oninput="cotItemsTemp[${i}].desc=this.value" style="flex:1;padding:10px;border:1px solid #ddd;border-radius:12px;font-weight:700">
       <input type="number" value="${it.cant}" oninput="cotItemsTemp[${i}].cant=parseFloat(this.value)||0;pintarItemsCot()" style="width:60px;padding:10px;border:1px solid #ddd;border-radius:12px;text-align:center;font-weight:700">
       <input type="number" value="${it.precio}" oninput="cotItemsTemp[${i}].precio=parseFloat(this.value)||0;pintarItemsCot()" style="width:80px;padding:10px;border:1px solid #ddd;border-radius:12px;text-align:center;font-weight:700">
     </div>`;
   });
+     generarListaDescripcionCotizacion();
   document.getElementById('cotTotal').textContent = 'Total: $' + total;
 }
-
+function generarListaDescripcionCotizacion(){
+  let dl = document.getElementById('listaDescripcionCotizacion');
+  if(!dl) return;
+  let grupos = {};
+  (CATALOGO||[]).forEach(c => {
+    let desc = (c.desc || '').toUpperCase();
+    let esManejadora = desc.includes('MANEJADORA');
+    let esCondensadora = desc.includes('CONDENSADOR') || desc.includes('CONDENSADORA');
+    if(!esManejadora && !esCondensadora) return;
+    let gas = '';
+    if(desc.includes('R410')) gas = 'R410A';
+    else if(desc.includes('R32')) gas = 'R32';
+    else if(desc.includes('R22')) gas = 'R22';
+    else gas = 'SIN-GAS';
+    let voltaje = (desc.match(/230\/1\/60|220\/1\/60|110\/1\/60|208\/1\/60/) || [''])[0];
+    let capLimpia = (c.cap || '').trim();
+    let marca = (c.marca || '').trim().toUpperCase();
+    let llave = normCap(capLimpia) + '|' + marca + '|' + gas + '|' + voltaje;
+    if(!grupos[llave]) grupos[llave] = { cap: capLimpia, marca, gas, voltaje };
+    if(esManejadora) grupos[llave].tieneManejadora = true;
+    if(esCondensadora) grupos[llave].tieneCondensadora = true;
+  });
+  let opciones = [];
+  for(let k in grupos){
+    let g = grupos[k];
+    if(g.tieneManejadora && g.tieneCondensadora){
+      opciones.push(`Manejadora/Condensadora gas ${g.gas} ${g.voltaje} ${g.cap} - ${g.marca}`);
+    }
+  }
+  dl.innerHTML = opciones.map(o => `<option value="${o}"></option>`).join('');
+}
 function agregarItemCot(){
   cotItemsTemp.push({desc:'', cant:1, precio:0});
   pintarItemsCot();
