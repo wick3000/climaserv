@@ -441,7 +441,7 @@ function imprimirGarantiaPDF(){
 
     let y = 0;
     function salto(espacio){
-      if(y + espacio > 275){
+      if(y + espacio > 285){
         doc.addPage();
         y = 15;
       }
@@ -466,10 +466,19 @@ function imprimirGarantiaPDF(){
     doc.text('CERTIFICADO DE GARANTÍA DE SUMINISTRO', 105, 23, {align:'center'});
     doc.setTextColor(0,0,0);
 
+    // ===== FECHA AL COSTADO SUPERIOR DERECHO DE LA PRIMERA TABLA =====
+    let hoy = new Date();
+    let dias = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+    let meses = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+    let diaNum = String(hoy.getDate()).padStart(2,'0');
+    let fechaGenerado = dias[hoy.getDay()] + ' ' + diaNum + ' de ' + meses[hoy.getMonth()] + ' de ' + hoy.getFullYear();
+    doc.setFontSize(9);
+    doc.setFont(undefined, 'normal');
+    doc.text('Fecha: ' + fechaGenerado, 196, 38, {align:'right'});
+
     // ===== TABLA DE ARRIBA EN HORIZONTAL =====
-    y = 40;
+    y = 46;
     let hTop = 8;
-    // Encabezados: Cliente | Telefono | Instalado | Garantia hasta | Estado
     let cols = [14, 52, 88, 122, 158];
     let anchos = [38, 36, 34, 36, 38];
 
@@ -554,10 +563,11 @@ function imprimirGarantiaPDF(){
     escribir('Estamos para servirle.', 12, true, 6);
     y += 6;
 
-    if(y > 260){
+    if(y > 272){
       doc.addPage();
       y = 20;
     }
+    y -= 2;
     doc.setFontSize(11);
     doc.setFont(undefined, 'normal');
     doc.text('Firma de conformidad cliente :________________', 14, y);
