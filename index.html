@@ -373,11 +373,9 @@ function generarGarantia(serie){
   if(!equipos.length) equipos = [d0];
 
   let filasEquipos = equipos.map(d => {
-    let info = infoGarantia(d);
-    return `<tr><td style="padding:6px;border:1px solid #ddd">${d.departamento||'-'} ${d.distrito?'- '+d.distrito:''}</td><td style="padding:6px;border:1px solid #ddd">${d.capacidadTrabajo||'-'} ${d.sistema||''}</td><td style="padding:6px;border:1px solid #ddd">M: ${d.serieManejadora||'-'} / C: ${d.serieCondensadora||'-'}</td><td style="padding:6px;border:1px solid #ddd;text-align:center">$${d.monto||0}</td></tr>`;
+    return `<tr><td style="padding:6px;border:1px solid #ddd">${d.departamento||'-'} ${d.distrito?'- '+d.distrito:''}</td><td style="padding:6px;border:1px solid #ddd">${d.capacidadTrabajo||'-'} ${d.sistema||''}</td><td style="padding:6px;border:1px solid #ddd">M: ${d.serieManejadora||'-'} / C: ${d.serieCondensadora||'-'}</td></tr>`;
   }).join('');
 
-  let total = equipos.reduce((s,d)=>s+(d.monto||0),0);
   let info0 = infoGarantia(d0);
   let estadoTxt = info0 ? (info0.dias<0?'Vencida hace '+Math.abs(info0.dias)+' días':info0.dias===0?'HOY vence':'Quedan '+info0.dias+' días') : '-';
 
@@ -407,10 +405,8 @@ function generarGarantia(serie){
           <th style="padding:6px;border:1px solid #ddd;background:#f3f3f3;text-align:left">Ubicación</th>
           <th style="padding:6px;border:1px solid #ddd;background:#f3f3f3;text-align:left">Equipo</th>
           <th style="padding:6px;border:1px solid #ddd;background:#f3f3f3;text-align:left">Serie</th>
-          <th style="padding:6px;border:1px solid #ddd;background:#f3f3f3">Precio</th>
         </tr>
         ${filasEquipos}
-        <tr><td colspan="3" style="font-weight:900;padding:6px;border:1px solid #ddd;text-align:right">Total</td><td style="font-weight:900;padding:6px;border:1px solid #ddd;text-align:center">$${total}</td></tr>
       </table>
       <button onclick="window.print()" style="width:100%;margin-top:12px;background:black;color:white;padding:10px;border-radius:12px;font-weight:900">🖨️ Imprimir / Guardar PDF</button>
       <button onclick="document.getElementById('modalGarantia').remove()" style="width:100%;margin-top:8px;background:#eee;padding:10px;border-radius:12px;font-weight:900">Cerrar</button>
