@@ -419,46 +419,118 @@ let garantiaHTML = '';
 function imprimirGarantiaPDF(){
   try{
     if(!garantiaHTML){ alert('No hay garantía abierta'); return; }
-let tmp = document.createElement('div');
-tmp.innerHTML = garantiaHTML;
-let celdas = [...tmp.querySelectorAll('td')].map(td=>td.innerText.trim());
-let d = {
-  cliente: celdas[0]||'',
-  telefono: celdas[1]||'',
-  instalado: celdas[2]||'',
-  hasta: celdas[3]||'',
-  estado: celdas[4]||'',
-  equipos: []
-};
-// equipos: el resto de la tabla
-let tablas = tmp.querySelectorAll('table');
-let tablaEquipos = tablas[1] || tablas[0];
-d.equipos = [...tablaEquipos.querySelectorAll('tr')].slice(1).map(tr=>{
-  let c = [...tr.querySelectorAll('td')].map(td=>td.innerText.trim().replace(/\n/g,' '));
-  return {ubicacion:c[0]||'', equipo:c[1]||'', serie:c[2]||''};
-});
+    let tmp = document.createElement('div');
+    tmp.innerHTML = garantiaHTML;
+    let celdas = [...tmp.querySelectorAll('td')].map(td=>td.innerText.trim());
+    let d = {
+      cliente: celdas[0]||'',
+      telefono: celdas[1]||'',
+      instalado: celdas[2]||'',
+      hasta: celdas[3]||'',
+      estado: celdas[4]||'',
+      equipos: []
+    };
+    let tablas = tmp.querySelectorAll('table');
+    let tablaEquipos = tablas[1] || tablas[0];
+    d.equipos = [...tablaEquipos.querySelectorAll('tr')].slice(1).map(tr=>{
+      let c = [...tr.querySelectorAll('td')].map(td=>td.innerText.trim().replace(/\n/g,' '));
+      return {ubicacion:c[0]||'', equipo:c[1]||'', serie:c[2]||''};
+    });
     const nombreArchivo = 'Garantia-Climaserv-' + (d.cliente||'') + '.pdf';
     const doc = new jspdf.jsPDF();
 
+    let y = 0;
+    function salto(espacio){
+      if(y + espacio > 275){
+        doc.addPage();
+        y = 15;
+      }
+    }
+    function escribir(texto, size, bold, espacio){
+      doc.setFontSize(size);
+      doc.setFont(undefined, bold ? 'bold' : 'normal');
+      let lineas = doc.splitTextToSize(texto, 182);
+      salto(lineas.length * (espacio || 5) + 2);
+      doc.text(lineas, 14, y);
+      y += lineas.length * (espacio || 5) + 2;
+    }
+
+    // ===== ENCABEZADO - ASI TAL CUAL =====
+    doc.setFontSize(13);
+    doc.setFont(undefined, 'bold');
+    doc.text('CLIMASERV EL PARAÍSO - CHALATENANGO', 105, 15, {align:'center'});
     doc.setFontSize(16);
-    doc.text('CERTIFICADO DE GARANTIA', 105, 15, {align:'center'});
+    doc.text('CERTIFICADO DE GARANTÍA DE SUMINISTRO', 105, 23, {align:'center'});
+
+    // ===== LO QUE YA SE MUESTRA EN LA HOJA =====
+    y = 35;
     doc.setFontSize(11);
-    doc.text('Cliente: ' + (d.cliente||''), 14, 30);
-    doc.text('Telefono: ' + (d.telefono||''), 14, 38);
-    doc.text('Instalado: ' + (d.instalado||''), 14, 46);
-    doc.text('Garantia hasta: ' + (d.hasta||''), 14, 54);
-    doc.text('Estado: ' + (d.estado||''), 14, 62);
+    doc.setFont(undefined, 'normal');
+    doc.text('Cliente: ' + (d.cliente||''), 14, y); y += 8;
+    doc.text('Telefono: ' + (d.telefono||''), 14, y); y += 8;
+    doc.text('Instalado: ' + (d.instalado||''), 14, y); y += 8;
+    doc.text('Garantia hasta: ' + (d.hasta||''), 14, y); y += 8;
+    doc.text('Estado: ' + (d.estado||''), 14, y); y += 10;
 
-    doc.text('Equipos incluidos:', 14, 75);
-    let y = 83;
+    // ===== TABLA EQUIPOS =====
+    doc.setFont(undefined, 'bold');
+    doc.text('Equipos incluidos:', 14, y); y += 8;
+
+    let hFila = 8;
+    function dibujarFila(c1, c2, c3, esEncabezado){
+      salto(hFila + 2);
+      if(esEncabezado) doc.setFillColor(230,230,230);
+      else doc.setFillColor(255,255,255);
+      doc.rect(14, y-5, 182, hFila, 'FD');
+      doc.line(64, y-5, 64, y+3);
+      doc.line(134, y-5, 134, y+3);
+      doc.setFont(undefined, esEncabezado ? 'bold' : 'normal');
+      doc.setFontSize(9);
+      doc.text((doc.splitTextToSize(c1||'', 46)[0]||''), 16, y);
+      doc.text((doc.splitTextToSize(c2||'', 66)[0]||''), 66, y);
+      doc.text((doc.splitTextToSize(c3||'', 58)[0]||''), 136, y);
+      y += hFila;
+    }
+
+    dibujarFila('Ubicación', 'Equipo', 'Serie', true);
     (d.equipos||[]).forEach(eq=>{
-  let linea = '- ' + (eq.ubicacion||'') + ' | ' + (eq.equipo||'') + ' | Serie: ' + (eq.serie||'');
-  let lineas = doc.splitTextToSize(linea, 182);
-  doc.text(lineas, 14, y);
-  y += lineas.length * 7 + 2;
-});
+      dibujarFila(eq.ubicacion, eq.equipo, eq.serie, false);
+    });
+    y += 6;
 
-    // MISMA LOGICA DE COMPARTIR DEL REPORTE, ALEX
+    // ===== GARANTÍA - ASI TAL CUAL =====
+    escribir('GARANTÍA', 12, true, 6);
+    y += 2;
+    escribir('ClimaServ garantiza que los equipos descritos anteriormente están amparados contra defectos de fabricación y contra defectos en la instalación realizada por nuestro personal, por un período de 12 o 24 MESES a partir de la fecha de instalación.', 10, false, 5);
+    y += 2;
+    escribir('Si el equipo presentara algún defecto cubierto por esta garantía, ClimaServ se compromete a proporcionar los servicios técnicos necesarios para resolverlo, como también a proveer los repuestos necesarios, siempre que estos sean parte de la unidad.', 10, false, 5);
+    y += 3;
+
+    escribir('ESTA GARANTÍA NO CUBRE:', 11, true, 6);
+    y += 1;
+    escribir('1. Daños causados por mala manipulación, mal uso, negligencia o instalación no autorizada.', 10, false, 5);
+    escribir('2. Daños causados por voltajes incorrectos, variaciones de voltaje o falta de protección eléctrica.', 10, false, 5);
+    escribir('3. Daños causados por falta de mantenimiento, por agentes externos, humedad, polvo excesivo, o desastres naturales.', 10, false, 5);
+    escribir('4. Intervención de terceros no autorizados por ClimaServ.', 10, false, 5);
+    escribir('5. Daños físicos en el equipo, controles remotos, o accesorios.', 10, false, 5);
+    y += 3;
+
+    escribir('PARA HACER USO DE LA GARANTÍA:', 11, true, 6);
+    y += 1;
+    escribir('1. Presentar este certificado junto con la factura de compra.', 10, false, 5);
+    escribir('2. El equipo deberá ser revisado únicamente por personal autorizado de ClimaServ.', 10, false, 5);
+    escribir('3. La garantía es válida solo para el cliente y equipo indicado en este certificado.', 10, false, 5);
+    y += 4;
+
+    escribir('Gracias por confiar en ClimaServ El Paraíso - Chalatenango.', 10, false, 5);
+    escribir('Estamos para servirle.', 10, false, 5);
+    y += 10;
+
+    salto(20);
+    doc.setFontSize(11);
+    doc.setFont(undefined, 'normal');
+    doc.text('Firma de conformidad cliente :________________', 14, y);
+
     (async ()=>{
       try{
         const pdfBlob = doc.output('blob');
