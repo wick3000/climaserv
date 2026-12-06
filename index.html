@@ -604,13 +604,45 @@ function generarPDFDesdeModal(){
     // MISMA LOGICA DE TU REPORTE BUENO, ALEX - COPIADA TAL CUAL
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF();
-    doc.setFontSize(16); doc.text('CLIMASERV - El Paraiso', 14, 15);
-    doc.setFontSize(10);
-    doc.text('Cotizacion - ' + (d.tipoDoc||''), 14, 22);
-    doc.text('Cliente: ' + (d.cliente||''), 14, 30);
-    doc.text('Telefono: ' + (d.telefono||''), 14, 37);
-    doc.text('Ubicacion: ' + (d.departamento||'') + ' - ' + (d.distrito||''), 14, 44);
-    doc.text('Garantia: ' + (d.garantia||''), 14, 51);
+        // ===== ENCABEZADO CON DISEÑO =====
+    doc.setFillColor(37, 99, 235);
+    doc.rect(0, 0, 210, 24, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(18); doc.setFont(undefined, 'bold');
+    doc.text('CLIMASERV', 14, 16);
+    doc.setFontSize(10); doc.setFont(undefined, 'normal');
+    doc.text('El Paraiso - Chalatenango', 80, 16);
+    doc.setTextColor(0, 0, 0);
+    doc.setFontSize(12); doc.setFont(undefined, 'bold');
+    doc.text('Cotizacion - ' + (d.tipoDoc||''), 14, 32);
+
+    // ===== DATOS DEL CLIENTE =====
+    let y = 42;
+    doc.setFontSize(11);
+    doc.setFont(undefined, 'bold');
+    doc.text('Cliente:', 14, y);
+    doc.setFont(undefined, 'normal');
+    doc.text((d.cliente||''), 36, y);
+    y += 7;
+    doc.setFont(undefined, 'bold');
+    doc.text('Telefono:', 14, y);
+    doc.setFont(undefined, 'normal');
+    doc.text((d.telefono||''), 36, y);
+    y += 7;
+    doc.setFont(undefined, 'bold');
+    doc.text('Ubicacion:', 14, y);
+    doc.setFont(undefined, 'normal');
+    doc.text((d.departamento||d.ubicacion||''), 36, y);
+    y += 7;
+    doc.setFont(undefined, 'bold');
+    doc.text('Garantia:', 14, y);
+    doc.setFont(undefined, 'normal');
+    doc.text((d.garantia||''), 36, y);
+    y += 7;
+    doc.setFontSize(10); doc.setTextColor(100,100,100);
+    doc.text('Fecha: ' + new Date().toLocaleDateString(), 14, y);
+    doc.setTextColor(0,0,0);
+    const startY = y + 8;
     const head = [['Cant', 'Descripcion', 'Precio Unit.', 'Total']];
     const body = cotItemsTemp.map((it)=>[
       String(it.cant||''),
@@ -621,7 +653,7 @@ function generarPDFDesdeModal(){
     doc.autoTable({
       head: head,
       body: body,
-      startY: 60,
+      startY: startY,
       styles: { fontSize: 10, cellPadding: 3 },
       headStyles: { fillColor: [51, 65, 85], textColor: 255, fontStyle: 'bold' },
       alternateRowStyles: { fillColor: [241, 245, 249] },
