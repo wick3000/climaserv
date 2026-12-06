@@ -418,8 +418,21 @@ let garantiaHTML = '';
 }
 function imprimirGarantiaPDF(){
   try{
-    if(!garantiaActual){ alert('No hay garantía abierta'); return; }
-    const d = garantiaActual;
+    if(!garantiaHTML){ alert('No hay garantía abierta'); return; }
+let tmp = document.createElement('div');
+tmp.innerHTML = garantiaHTML;
+let celdas = [...tmp.querySelectorAll('td')].map(td=>td.innerText.trim());
+let d = {
+  cliente: celdas[0]||'',
+  telefono: celdas[1]||'',
+  instalado: celdas[2]||'',
+  hasta: celdas[3]||'',
+  estado: celdas[4]||'',
+  equipos: []
+};
+// equipos: el resto de la tabla
+let texto = tmp.innerText;
+d.equipos = [{ubicacion:'', equipo:texto.split('\n').join(' | '), serie:''}];
     const nombreArchivo = 'Garantia-Climaserv-' + (d.cliente||'') + '.pdf';
     const doc = new jspdf.jsPDF();
 
