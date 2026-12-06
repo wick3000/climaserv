@@ -416,23 +416,42 @@ let garantiaHTML = '';
   garantiaHTML = html;
   document.body.insertAdjacentHTML('beforeend', html);
 }
-async function imprimirGarantiaPDF(){
-  if(!garantiaHTML){ alert('No hay garantía abierta'); return; }
-  const nombreArchivo = 'Garantia-Climaserv.html';
+function imprimirGarantiaPDF(){
   try{
-    const blob = new Blob([garantiaHTML], {type:'text/html'});
-    const file = new File([blob], nombreArchivo, {type:'text/html'});
-    if(navigator.canShare && navigator.canShare({files:[file]})){
-      await navigator.share({files:[file]});
-      return;
-    }
-  }catch(err){ console.log('Compartir cancelado', err); }
-  let a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([garantiaHTML], {type:'text/html'}));
-  a.download = nombreArchivo;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
+    if(!garantiaActual){ alert('No hay garantía abierta'); return; }
+    const d = garantiaActual;
+    const nombreArchivo = 'Garantia-Climaserv-' + (d.cliente||'') + '.pdf';
+    const doc = new jspdf.jsPDF();
+
+    doc.setFontSize(16);
+    doc.text('CERTIFICADO DE GARANTIA', 105, 15, {align:'center'});
+    doc.setFontSize(11);
+    doc.text('Cliente: ' + (d.cliente||''), 14, 30);
+    doc.text('Telefono: ' + (d.telefono||''), 14, 38);
+    doc.text('Instalado: ' + (d.instalado||''), 14, 46);
+    doc.text('Garantia hasta: ' + (d.hasta||''), 14, 54);
+    doc.text('Estado: ' + (d.estado||''), 14, 62);
+
+    doc.text('Equipos incluidos:', 14, 75);
+    let y = 83;
+    (d.equipos||[]).forEach(eq=>{
+      doc.text('- ' + (eq.ubicacion||'') + ' | ' + (eq.equipo||'') + ' | Serie: ' + (eq.serie||''), 14, y);
+      y += 8;
+    });
+
+    // MISMA LOGICA DE COMPARTIR DEL REPORTE, ALEX
+    (async ()=>{
+      try{
+        const pdfBlob = doc.output('blob');
+        const file = new File([pdfBlob], nombreArchivo, { type: 'application/pdf' });
+        if(navigator.canShare && navigator.canShare({ files: [file] })){
+          await navigator.share({ files: [file] });
+          return;
+        }
+      }catch(err){ console.log('Compartir cancelado, descargando...', err); }
+      doc.save(nombreArchivo);
+    })();
+  }catch(e){ alert('Error PDF: ' + e.message); }
 }
 render();renderCal();mostrarModoAgregar();toggleSeriesInternas();cargarDistritosRuta();  
 // ===== REPORTES NUEVO - INTEGRADO =====  
