@@ -455,8 +455,8 @@ function imprimirGarantiaPDF(){
       y += lineas.length * (espacio || 5) + 2;
     }
 
-    // ===== ENCABEZADO NEGRO CON LETRAS BLANCAS =====
-    doc.setFillColor(0,0,0);
+    // ===== ENCABEZADO GRIS CON LETRAS BLANCAS =====
+    doc.setFillColor(80,80,80);
     doc.rect(0, 0, 210, 32, 'F');
     doc.setTextColor(255,255,255);
     doc.setFontSize(13);
@@ -466,33 +466,36 @@ function imprimirGarantiaPDF(){
     doc.text('CERTIFICADO DE GARANTÍA DE SUMINISTRO', 105, 23, {align:'center'});
     doc.setTextColor(0,0,0);
 
-    // ===== INFO DE ARRIBA EN TABLA =====
+    // ===== TABLA DE ARRIBA EN HORIZONTAL =====
     y = 40;
-    function dibujarFilaInfo(campo, valor){
-      let h = 8;
-      salto(h + 2);
-      // columna campo gris
-      doc.setFillColor(230,230,230);
-      doc.rect(14, y-5, 50, h, 'FD');
-      // columna valor blanca
-      doc.setFillColor(255,255,255);
-      doc.rect(64, y-5, 132, h, 'FD');
-      doc.setFont(undefined, 'bold');
-      doc.setFontSize(10);
-      doc.text(campo, 16, y);
-      doc.setFont(undefined, 'normal');
-      doc.text(doc.splitTextToSize(valor||'', 125)[0]||'', 66, y);
-      y += h;
+    let hTop = 8;
+    // Encabezados: Cliente | Telefono | Instalado | Garantia hasta | Estado
+    let cols = [14, 52, 88, 122, 158];
+    let anchos = [38, 36, 34, 36, 38];
+
+    function dibujarFilaTop(valores, esEncabezado){
+      salto(hTop + 2);
+      if(esEncabezado) doc.setFillColor(230,230,230);
+      else doc.setFillColor(255,255,255);
+      doc.rect(14, y-5, 182, hTop, 'FD');
+      for(let i=1;i<cols.length;i++){
+        doc.line(cols[i], y-5, cols[i], y+3);
+      }
+      doc.setTextColor(0,0,0);
+      doc.setFont(undefined, esEncabezado ? 'bold' : 'normal');
+      doc.setFontSize(8);
+      valores.forEach((v,i)=>{
+        let txt = doc.splitTextToSize(v||'', anchos[i]-4)[0]||'';
+        doc.text(txt, cols[i]+2, y);
+      });
+      y += hTop;
     }
 
-    dibujarFilaInfo('Cliente:', d.cliente);
-    dibujarFilaInfo('Telefono:', d.telefono);
-    dibujarFilaInfo('Instalado:', d.instalado);
-    dibujarFilaInfo('Garantia hasta:', d.hasta);
-    dibujarFilaInfo('Estado:', d.estado);
+    dibujarFilaTop(['Cliente', 'Telefono', 'Instalado', 'Garantia hasta', 'Estado'], true);
+    dibujarFilaTop([d.cliente, d.telefono, d.instalado, d.hasta, d.estado], false);
     y += 6;
 
-    // ===== TABLA EQUIPOS =====
+    // ===== TABLA EQUIPOS - ENCABEZADO GRIS =====
     doc.setFont(undefined, 'bold');
     doc.setFontSize(11);
     doc.text('Equipos incluidos:', 14, y); y += 8;
@@ -500,7 +503,7 @@ function imprimirGarantiaPDF(){
     let hFila = 8;
     function dibujarFila(c1, c2, c3, esEncabezado){
       salto(hFila + 2);
-      if(esEncabezado) doc.setFillColor(0,0,0);
+      if(esEncabezado) doc.setFillColor(80,80,80);
       else doc.setFillColor(255,255,255);
       doc.rect(14, y-5, 182, hFila, 'FD');
       doc.line(64, y-5, 64, y+3);
