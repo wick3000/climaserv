@@ -749,7 +749,7 @@ function enviarWhatsAppDesdeModal(){
         startY: 34, styles:{fontSize:9, cellPadding:3}, headStyles:{fillColor:[37,99,235], textColor:255}
       });
 
-      let y = doc.lastAutoTable.finalY + 8;
+     y = doc.lastAutoTable.finalY + 8;
       doc.setFontSize(12); doc.setFont(undefined,'bold'); doc.text('Analisis del periodo', 14, y); y+=7;
       res.dialogos.forEach(d=>{
         let color = d.tipo==='exito' ? [22,163,74] : d.tipo==='alerta' ? [220,38,38] : [37,99,235];
