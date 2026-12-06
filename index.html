@@ -543,6 +543,7 @@ function analizarPeriodoClimaserv(actual, anterior){
   doc.text('Aceptado Cliente', 14, y);
     
   // MISMA LÓGICA DE TU REPORTE BUENO, ALEX - COPIADA TAL CUAL
+  
   const nombreArchivo = `Cotizacion-Climaserv-${new Date().toISOString().slice(0,10)}.pdf`;
   try {
     const pdfBlob = doc.output('blob');
