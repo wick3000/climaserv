@@ -414,6 +414,21 @@ function generarGarantia(serie){
   </div>`;
   document.body.insertAdjacentHTML('beforeend', html);
 }
+function imprimirGarantiaPDF(){
+  let contenido = document.getElementById('contenidoGarantia');
+  if(!contenido){ alert('No hay garantía abierta'); return; }
+  // Quitamos los botones para que no salgan en el PDF
+  let copia = contenido.cloneNode(true);
+  copia.querySelectorAll('button').forEach(b=>b.remove());
+  let win = window.open('', '_blank');
+  win.document.write(`
+    <html><head><title>Garantía</title>
+    <style>body{font-family:Arial,sans-serif;padding:20px} table{width:100%;border-collapse:collapse} th,td{border:1px solid #000;padding:8px;font-size:13px;text-align:left}</style>
+    </head><body>${copia.innerHTML}</body></html>`);
+  win.document.close();
+  win.focus();
+  setTimeout(()=>{ win.print(); win.close(); }, 300);
+}
 render();renderCal();mostrarModoAgregar();toggleSeriesInternas();cargarDistritosRuta();  
 // ===== REPORTES NUEVO - INTEGRADO =====  
 function cargarDistritosRep(){let dep=document.getElementById('repDepto').value;let sel=document.getElementById('repDist');if(!dep){sel.innerHTML='<option value="">Todo Distrito</option>';return;}let l=DISTRITOS[dep]||[];sel.innerHTML='<option value="">Todo Distrito</option>'+l.map(m=>`<option value="${m}">${m}</option>`).join('');}  
