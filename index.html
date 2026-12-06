@@ -417,6 +417,7 @@ let garantiaHTML = '';
   document.body.insertAdjacentHTML('beforeend', html);
 }
 function imprimirGarantiaPDF(){
+  alert('si entro al boton');
   if(!garantiaHTML){ alert('No hay garantía abierta'); return; }
   let blob = new Blob([garantiaHTML], {type:'text/html'});
   let a = document.createElement('a');
