@@ -668,7 +668,7 @@ function generarPDFDesdeModal(){
       }
     });
     y = doc.lastAutoTable.finalY + 8;
-    doc.setFontSize(14); doc.text('Total: $' + d.monto, 14, y);
+    doc.setFontSize(14); doc.text('Total: $' + d.monto, 196, y, {align:'right'});
     // MISMA LOGICA DE COMPARTIR DEL REPORTE, ALEX
     const nombreArchivo = 'Cotizacion-Climaserv-' + (d.cliente||'') + '.pdf';
     (async ()=>{
