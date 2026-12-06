@@ -692,22 +692,33 @@ doc.text('* 1 o 2 años de garantia en equipos de A/C, valido unicamente por des
 y += 5;
 doc.text('  de fabrica, ver condiciones en certificado de garantia.', 14, y);
 y += 5;
+doc.setFontSize(11);
 doc.text('Agradeciendo su atencion y esperando nuestra cotizacion sea conveniente', 14, y);
-y += 5;
-doc.text('a los intereses de su vivienda o empresa, aprovechamos la ocasion,', 14, y);
-y += 5;
-doc.text('para saludarles y suscribirnos.', 14, y);
-y += 12;
-doc.setFontSize(10);
-doc.text('Atentamente,', 14, y);
-y += 12;
-doc.text('____________________', 14, y);
 y += 6;
-doc.text('Asesor ClimaServ', 14, y);
+doc.text('a los intereses de su vivienda o empresa, aprovechamos la ocasion para saludarles y suscribirnos.', 14, y);
+  // FIRMAS CENTRADAS - ADAPTADO CLIMASERV
 y += 14;
-doc.text('____________________', 14, y);
+doc.setFontSize(10);
+doc.text('Atentamente,', 105, y, {align:'center'});
+y += 14;
+// Lineas
+doc.text('____________________', 52, y, {align:'center'});
+doc.text('____________________', 158, y, {align:'center'});
 y += 6;
-doc.text('Aceptado Cliente', 14, y);
+doc.setFont(undefined, 'bold');
+doc.setFontSize(10);
+doc.text('Alex Serrano', 52, y, {align:'center'});
+doc.text('Aceptado Cliente', 158, y, {align:'center'});
+y += 5;
+doc.setFont(undefined, 'normal');
+doc.setFontSize(9);
+doc.text('Asesor ClimaServ', 52, y, {align:'center'});
+y += 5;
+doc.text('El Paraiso - Chalatenango', 52, y, {align:'center'});
+y += 5;
+doc.text('Tel: PONER TU NUMERO AQUI', 52, y, {align:'center'});
+y += 5;
+doc.text('Email: PONER TU EMAIL AQUI', 52, y, {align:'center'});
     // MISMA LOGICA DE COMPARTIR DEL REPORTE, ALEX
     const nombreArchivo = 'Cotizacion-Climaserv-' + (d.cliente||'') + '.pdf';
     (async ()=>{
