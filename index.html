@@ -416,11 +416,23 @@ let garantiaHTML = '';
   garantiaHTML = html;
   document.body.insertAdjacentHTML('beforeend', html);
 }
-function imprimirGarantiaPDF(){
+async function imprimirGarantiaPDF(){
   if(!garantiaHTML){ alert('No hay garantía abierta'); return; }
-  let w = window.open('', '_blank');
-  w.document.write(garantiaHTML);
-  w.document.close();
+  const nombreArchivo = 'Garantia-Climaserv.html';
+  try{
+    const blob = new Blob([garantiaHTML], {type:'text/html'});
+    const file = new File([blob], nombreArchivo, {type:'text/html'});
+    if(navigator.canShare && navigator.canShare({files:[file]})){
+      await navigator.share({files:[file]});
+      return;
+    }
+  }catch(err){ console.log('Compartir cancelado', err); }
+  let a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([garantiaHTML], {type:'text/html'}));
+  a.download = nombreArchivo;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
 }
 render();renderCal();mostrarModoAgregar();toggleSeriesInternas();cargarDistritosRuta();  
 // ===== REPORTES NUEVO - INTEGRADO =====  
