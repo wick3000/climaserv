@@ -417,15 +417,10 @@ let garantiaHTML = '';
   document.body.insertAdjacentHTML('beforeend', html);
 }
 function imprimirGarantiaPDF(){
-  alert('si entro al boton');
   if(!garantiaHTML){ alert('No hay garantía abierta'); return; }
-  let blob = new Blob([garantiaHTML], {type:'text/html'});
-  let a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = 'Garantia.html';
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
+  let w = window.open('', '_blank');
+  w.document.write(garantiaHTML);
+  w.document.close();
 }
 render();renderCal();mostrarModoAgregar();toggleSeriesInternas();cargarDistritosRuta();  
 // ===== REPORTES NUEVO - INTEGRADO =====  
