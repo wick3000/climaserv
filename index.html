@@ -455,40 +455,64 @@ function imprimirGarantiaPDF(){
       y += lineas.length * (espacio || 5) + 2;
     }
 
-    // ===== ENCABEZADO - ASI TAL CUAL =====
+    // ===== ENCABEZADO NEGRO CON LETRAS BLANCAS =====
+    doc.setFillColor(0,0,0);
+    doc.rect(0, 0, 210, 32, 'F');
+    doc.setTextColor(255,255,255);
     doc.setFontSize(13);
     doc.setFont(undefined, 'bold');
-    doc.text('CLIMASERV EL PARAÍSO - CHALATENANGO', 105, 15, {align:'center'});
+    doc.text('CLIMASERV EL PARAÍSO - CHALATENANGO', 105, 13, {align:'center'});
     doc.setFontSize(16);
     doc.text('CERTIFICADO DE GARANTÍA DE SUMINISTRO', 105, 23, {align:'center'});
+    doc.setTextColor(0,0,0);
 
-    // ===== LO QUE YA SE MUESTRA EN LA HOJA =====
-    y = 35;
-    doc.setFontSize(11);
-    doc.setFont(undefined, 'normal');
-    doc.text('Cliente: ' + (d.cliente||''), 14, y); y += 8;
-    doc.text('Telefono: ' + (d.telefono||''), 14, y); y += 8;
-    doc.text('Instalado: ' + (d.instalado||''), 14, y); y += 8;
-    doc.text('Garantia hasta: ' + (d.hasta||''), 14, y); y += 8;
-    doc.text('Estado: ' + (d.estado||''), 14, y); y += 10;
+    // ===== INFO DE ARRIBA EN TABLA =====
+    y = 40;
+    function dibujarFilaInfo(campo, valor){
+      let h = 8;
+      salto(h + 2);
+      // columna campo gris
+      doc.setFillColor(230,230,230);
+      doc.rect(14, y-5, 50, h, 'FD');
+      // columna valor blanca
+      doc.setFillColor(255,255,255);
+      doc.rect(64, y-5, 132, h, 'FD');
+      doc.setFont(undefined, 'bold');
+      doc.setFontSize(10);
+      doc.text(campo, 16, y);
+      doc.setFont(undefined, 'normal');
+      doc.text(doc.splitTextToSize(valor||'', 125)[0]||'', 66, y);
+      y += h;
+    }
+
+    dibujarFilaInfo('Cliente:', d.cliente);
+    dibujarFilaInfo('Telefono:', d.telefono);
+    dibujarFilaInfo('Instalado:', d.instalado);
+    dibujarFilaInfo('Garantia hasta:', d.hasta);
+    dibujarFilaInfo('Estado:', d.estado);
+    y += 6;
 
     // ===== TABLA EQUIPOS =====
     doc.setFont(undefined, 'bold');
+    doc.setFontSize(11);
     doc.text('Equipos incluidos:', 14, y); y += 8;
 
     let hFila = 8;
     function dibujarFila(c1, c2, c3, esEncabezado){
       salto(hFila + 2);
-      if(esEncabezado) doc.setFillColor(230,230,230);
+      if(esEncabezado) doc.setFillColor(0,0,0);
       else doc.setFillColor(255,255,255);
       doc.rect(14, y-5, 182, hFila, 'FD');
       doc.line(64, y-5, 64, y+3);
       doc.line(134, y-5, 134, y+3);
+      if(esEncabezado) doc.setTextColor(255,255,255);
+      else doc.setTextColor(0,0,0);
       doc.setFont(undefined, esEncabezado ? 'bold' : 'normal');
       doc.setFontSize(9);
       doc.text((doc.splitTextToSize(c1||'', 46)[0]||''), 16, y);
       doc.text((doc.splitTextToSize(c2||'', 66)[0]||''), 66, y);
       doc.text((doc.splitTextToSize(c3||'', 58)[0]||''), 136, y);
+      doc.setTextColor(0,0,0);
       y += hFila;
     }
 
@@ -522,11 +546,15 @@ function imprimirGarantiaPDF(){
     escribir('3. La garantía es válida solo para el cliente y equipo indicado en este certificado.', 10, false, 5);
     y += 4;
 
-    escribir('Gracias por confiar en ClimaServ El Paraíso - Chalatenango.', 10, false, 5);
-    escribir('Estamos para servirle.', 10, false, 5);
-    y += 10;
+    // ===== GRACIAS - EN NEGRITA Y MÁS GRANDE =====
+    escribir('Gracias por confiar en ClimaServ El Paraíso - Chalatenango.', 12, true, 6);
+    escribir('Estamos para servirle.', 12, true, 6);
+    y += 6;
 
-    salto(20);
+    if(y > 260){
+      doc.addPage();
+      y = 20;
+    }
     doc.setFontSize(11);
     doc.setFont(undefined, 'normal');
     doc.text('Firma de conformidad cliente :________________', 14, y);
