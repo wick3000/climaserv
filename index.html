@@ -431,8 +431,12 @@ let d = {
   equipos: []
 };
 // equipos: el resto de la tabla
-let texto = tmp.innerText;
-d.equipos = [{ubicacion:'', equipo:texto.split('\n').join(' | '), serie:''}];
+let tablas = tmp.querySelectorAll('table');
+let tablaEquipos = tablas[1] || tablas[0];
+d.equipos = [...tablaEquipos.querySelectorAll('tr')].slice(1).map(tr=>{
+  let c = [...tr.querySelectorAll('td')].map(td=>td.innerText.trim().replace(/\n/g,' '));
+  return {ubicacion:c[0]||'', equipo:c[1]||'', serie:c[2]||''};
+});
     const nombreArchivo = 'Garantia-Climaserv-' + (d.cliente||'') + '.pdf';
     const doc = new jspdf.jsPDF();
 
@@ -448,9 +452,11 @@ d.equipos = [{ubicacion:'', equipo:texto.split('\n').join(' | '), serie:''}];
     doc.text('Equipos incluidos:', 14, 75);
     let y = 83;
     (d.equipos||[]).forEach(eq=>{
-      doc.text('- ' + (eq.ubicacion||'') + ' | ' + (eq.equipo||'') + ' | Serie: ' + (eq.serie||''), 14, y);
-      y += 8;
-    });
+  let linea = '- ' + (eq.ubicacion||'') + ' | ' + (eq.equipo||'') + ' | Serie: ' + (eq.serie||'');
+  let lineas = doc.splitTextToSize(linea, 182);
+  doc.text(lineas, 14, y);
+  y += lineas.length * 7 + 2;
+});
 
     // MISMA LOGICA DE COMPARTIR DEL REPORTE, ALEX
     (async ()=>{
