@@ -417,11 +417,14 @@ let garantiaHTML = '';
   document.body.insertAdjacentHTML('beforeend', html);
 }
 function imprimirGarantiaPDF(){
+  if(!garantiaHTML){ alert('No hay garantía abierta'); return; }
   let blob = new Blob([garantiaHTML], {type:'text/html'});
   let a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = 'Garantia.html';
+  document.body.appendChild(a);
   a.click();
+  a.remove();
 }
 render();renderCal();mostrarModoAgregar();toggleSeriesInternas();cargarDistritosRuta();  
 // ===== REPORTES NUEVO - INTEGRADO =====  
