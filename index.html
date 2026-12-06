@@ -381,7 +381,7 @@ function generarGarantia(serie){
 
   let html = `
   <div id="modalGarantia" style="position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px;overflow:auto" onclick="if(event.target.id==='modalGarantia')document.getElementById('modalGarantia').remove()">
-    <div style="background:white;width:100%;max-width:680px;border-radius:16px;padding:16px;margin:auto;overflow-x:auto">
+    <div id="contenidoGarantia" style="background:white;width:100%;max-width:680px;border-radius:16px;padding:16px;margin:auto;overflow-x:auto">
       <p style="font-weight:900;font-size:18px;text-align:center">CERTIFICADO DE GARANTÍA</p>
       <table style="width:100%;font-size:12px;margin-top:10px;border-collapse:collapse;min-width:620px">
         <tr>
