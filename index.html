@@ -303,8 +303,8 @@ function infoGarantia(d){if(!d.garantiaProv)return null;let vence=parseFecha(d.g
 function botonRealizado(idx,d){let info=infoMant(d);let pendiente=!info||info.dias<=30;let clase=pendiente?'bg-gray-300 text-gray-800':'bg-green-600 text-white';return `<button type="button" onclick="hacerMantenimiento(${idx})" class="${clase} btn-linea px-2 py-1 rounded-full font-black">Realizado<br>Mantenimiento</button>`;}  
 function botonRealizadoInstalacion(idx,d){let hecho=d.estado==='pagado';let clase=hecho?'bg-green-600 text-white':'bg-gray-300 text-gray-800';let texto=hecho?'Realizado<br>Instalación':'Realizado';return `<button type="button" onclick="abrirPago(${idx})" class="${clase} btn-linea px-2 py-1 rounded-full font-black">${texto}</button>`;}  
 function botonFactura(idx,d){
-  if(d.estado!=='pagado') return '';
-  return `<button type="button" onclick="generarFacturaTrabajo(${idx})" class="w-full mt-2 bg-blue-600 text-white py-2 rounded-xl text-xs font-black">🧾 Generar Factura</button>`;
+  if(d.estado !== 'pagado') return '';
+  return `<button type="button" onclick="mostrarFacturaEditor(${idx})" class="bg-blue-600 text-white btn-linea px-2 py-1 rounded-full font-black">🧾 Factura</button>`;
 }
  // --- FACTURA CON TABLA EDITABLE ---
 let facturaFilas = [];
