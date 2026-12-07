@@ -302,7 +302,68 @@ function infoMant(d){let baseStr=d.ultimoMant||fechaInstalacionDe(d)||d.fechaTra
 function infoGarantia(d){if(!d.garantiaProv)return null;let vence=parseFecha(d.garantiaProv.slice(0,10));if(!vence)return null;let hoy=new Date();hoy.setHours(12,0,0,0);let dias=Math.round((vence-hoy)/(1000*60*60*24));return{vence,dias,venceStr:fmtFecha(vence)};}  
 function botonRealizado(idx,d){let info=infoMant(d);let pendiente=!info||info.dias<=30;let clase=pendiente?'bg-gray-300 text-gray-800':'bg-green-600 text-white';return `<button type="button" onclick="hacerMantenimiento(${idx})" class="${clase} btn-linea px-2 py-1 rounded-full font-black">Realizado<br>Mantenimiento</button>`;}  
 function botonRealizadoInstalacion(idx,d){let hecho=d.estado==='pagado';let clase=hecho?'bg-green-600 text-white':'bg-gray-300 text-gray-800';let texto=hecho?'Realizado<br>Instalación':'Realizado';return `<button type="button" onclick="abrirPago(${idx})" class="${clase} btn-linea px-2 py-1 rounded-full font-black">${texto}</button>`;}  
-function botonFactura(idx,d){ if(d.estado!=='pagado') return ''; return `<button type="button" onclick="abrirCotizacion(${idx})" class="w-full mt-2 bg-blue-600 text-white py-2 rounded-xl text-xs font-black">🧾 Generar Factura</button>`;}
+function botonFactura(idx,d){
+  if(d.estado!=='pagado') return '';
+  return `<button type="button" onclick="generarFacturaTrabajo(${idx})" class="w-full mt-2 bg-blue-600 text-white py-2 rounded-xl text-xs font-black">🧾 Generar Factura</button>`;
+}
+ async function generarFacturaTrabajo(idx){
+  const d = datos[idx];
+  if(!d) return alert('No se encontró el trabajo');
+  if(d.estado!=='pagado') return alert('Solo se genera factura si está PAGADO');
+
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+
+  // Encabezado igual a tu diseño
+  doc.setFillColor(37, 99, 235);
+  doc.rect(0, 0, 210, 24, 'F');
+  doc.setTextColor(255,255,255);
+  doc.setFontSize(18); doc.setFont(undefined,'bold');
+  doc.text('CLIMASERV', 14, 16);
+  doc.setFontSize(10); doc.setFont(undefined,'normal');
+  doc.text('El Paraiso - Chalatenango', 80, 16);
+  doc.setTextColor(0,0,0);
+
+  doc.setFontSize(12); doc.setFont(undefined,'bold');
+  doc.text('FACTURA / GARANTIA', 14, 32);
+
+  let y = 42;
+  doc.setFontSize(11);
+  const linea = (titulo, valor) => {
+    doc.setFont(undefined,'bold'); doc.text(titulo, 14, y);
+    doc.setFont(undefined,'normal'); doc.text(String(valor||'-'), 36, y);
+    y += 7;
+  };
+
+  linea('Cliente:', d.cliente);
+  linea('Telefono:', d.telefono);
+  linea('Ubicacion:', (d.departamento||'') + ' ' + (d.distrito||''));
+  linea('Equipo:', (d.capacidadTrabajo||'') + ' - ' + (d.sistema||''));
+  linea('Fecha instalacion:', fechaInstalacionDe(d) || d.fechaTrabajo || '-');
+  linea('Serie Manejadora:', d.serieManejadora || '-');
+  linea('Serie Condensadora:', d.serieCondensadora || '-');
+  linea('Garantia:', d.garantia || d.garantiaProv || '2 años');
+
+  y += 3;
+  doc.setFont(undefined,'bold'); doc.setFontSize(14);
+  doc.text('Total: $' + (d.monto||0), 14, y);
+  y += 10;
+  doc.setFont(undefined,'normal'); doc.setFontSize(10);
+  doc.text('ClimaServ garantiza equipos contra defectos de fabricacion', 14, y);
+  y += 6;
+  doc.text('y defectos de instalacion por el periodo de garantia indicado.', 14, y);
+
+  const nombreArchivo = `Factura-Climaserv-${(d.cliente||'cliente').replace(/\s+/g,'-')}.pdf`;
+  try{
+    const pdfBlob = doc.output('blob');
+    const file = new File([pdfBlob], nombreArchivo, {type:'application/pdf'});
+    if(navigator.canShare && navigator.canShare({files:[file]})){
+      await navigator.share({files:[file]});
+      return;
+    }
+  }catch(e){ console.log('Compartir cancelado', e); }
+  doc.save(nombreArchivo);
+} 
 function botonCancelarInstalacion(idx){return `<button type="button" onclick="cancelarInstalacion(${idx})" class="bg-red-500 text-white btn-linea px-2 py-1 rounded-full font-black">❌ Cancelar</button>`;}  
 function devolverSeriesAInventario(mSerie,cSerie){[mSerie,cSerie].forEach(s=>{if(!s)return;if(inventario.some(x=>x.serie===s))return;let f=facturas.find(x=>x.serie===s);if(f)inventario.unshift({...f});});}  
 function cancelarInstalacion(idx){let i=parseInt(idx,10);if(isNaN(i)||!datos[i]){alert('No se encontró esa instalación, recargá la página y probá de nuevo.');return;}let d=datos[i];if(!d)return;if(d.estado!=='pendiente')return alert('Solo se puede cancelar una instalación pendiente.');if(!confirm('¿Cancelar SOLO esta instalación?\n\nCliente: '+d.cliente+'\nEquipo: '+(d.capacidadTrabajo||'')+' - '+(d.sistema||'')+'\n\nEl cliente NO se borra, solo este trabajo.'))return;try{devolverSeriesAInventario(d.serieManejadora,d.serieCondensadora);}catch(e){}datos.splice(i,1);save();alert('❌ Instalación cancelada.');}  
