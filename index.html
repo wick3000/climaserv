@@ -303,14 +303,20 @@ function infoMant(d){let baseStr=d.ultimoMant||fechaInstalacionDe(d)||d.fechaTra
 function infoGarantia(d){if(!d.garantiaProv)return null;let vence=parseFecha(d.garantiaProv.slice(0,10));if(!vence)return null;let hoy=new Date();hoy.setHours(12,0,0,0);let dias=Math.round((vence-hoy)/(1000*60*60*24));return{vence,dias,venceStr:fmtFecha(vence)};}  
 function botonRealizado(idx,d){let info=infoMant(d);let pendiente=!info||info.dias<=30;let clase=pendiente?'bg-gray-300 text-gray-800':'bg-green-600 text-white';return `<button type="button" onclick="hacerMantenimiento(${idx})" class="${clase} btn-linea px-2 py-1 rounded-full font-black">Realizado<br>Mantenimiento</button>`;}  
 function botonRealizadoInstalacion(idx,d){let hecho=d.estado==='pagado';let clase=hecho?'bg-green-600 text-white':'bg-gray-300 text-gray-800';let texto=hecho?'Realizado<br>Instalación':'Realizado';return `<button type="button" onclick="abrirPago(${idx})" class="${clase} btn-linea px-2 py-1 rounded-full font-black">${texto}</button>`;}  
+// ============ INTEGRADO - 1 SOLA REGLA PARA LAS 2 FACTURAS ============
 function botonFactura(idx,d){
   if(d.estado !== 'pagado') return '';
   return `<button type="button" onclick="mostrarFacturaEditor(${idx})" class="bg-blue-600 text-white btn-linea px-4 py-1 rounded-full font-black" style="min-width:110px">🧾 Factura</button>`;
 }
- // --- FACTURA CON TABLA EDITABLE ---
 let facturaFilas = [];
+let facturaActual = null;
 
-// Busca en qué se parecen las 2 series para sacar el código
+// --- REGLA COMPARTIDA ---
+// Código: solo lo que se parece -> CSACD12(I)-R y CSACD12(O)-R = CSACD12
+function codigoBase(modelo){
+  if(!modelo) return '';
+  return String(modelo).split('(')[0].trim().toUpperCase();
+}
 function codigoEnComun(serie1, serie2){
   if(!serie1 || !serie2) return '';
   let s1 = String(serie1).trim().toUpperCase();
@@ -322,57 +328,72 @@ function codigoEnComun(serie1, serie2){
   }
   return comun.replace(/[^A-Z0-9]/g,'');
 }
-
+// Descripción: MANEJADORA / CONDENSADORA + lo que se parece
+function combinarDescripcion(descM, descC){
+  descM = (descM || '').trim().toUpperCase();
+  descC = (descC || '').trim().toUpperCase();
+  let palabraM = descM.split(' ')[0] || 'MANEJADORA';
+  let palabraC = descC.split(' ')[0] || 'CONDENSADORA';
+  let restoM = descM.replace(palabraM, '').trim();
+  let restoC = descC.replace(palabraC, '').trim();
+  let resto = restoM || restoC;
+  if(restoM && restoC && restoM !== restoC) return descM + ' / ' + descC;
+  return palabraM + ' / ' + palabraC + ' ' + resto;
+}
+function descripcionDe(item){
+  if(item.descripcion) return item.descripcion.toUpperCase();
+  let btu = (item.capacidad || item.aire || '12000 BTU').replace(/[^0-9]/g, '') || '12000';
+  let btuF = Number(btu).toLocaleString('en-US');
+  let tipo = (item.tipo || 'Manejadora').toUpperCase();
+  return tipo + ' ' + btuF + ' BTU GAS FREON R-410A';
+}
 function btuDeEquipo(e){
-  let campos = [e.btu, e.capacidad, e.toneladas, e.ton, e.modelo, e.codigo, e.nombre, e.descripcion, e.tipo];
+  let campos = [e.btu, e.capacidad, e.aire, e.toneladas, e.ton, e.modelo, e.codigo, e.nombre, e.descripcion, e.tipo];
   for(let c of campos){
     if(c === undefined || c === null || c === '') continue;
     let t = String(c).toUpperCase().replace(/,/g,'').replace(/\./g,'');
-    // 12000, 24000, 18000 directo
     let m5 = t.match(/(12000|18000|24000|9000)/);
     if(m5) return Number(m5[1]);
-    // 12K, 24K, 12 BTU, 24 BTU
     let m2 = t.match(/\b(9|12|18|24)\s*K?\s*(BTU)?\b/);
     if(m2) return Number(m2[1]) * 1000;
-    // 1 TON = 12000, 2 TON = 24000, 1.5 TON = 18000
     let mTon = t.match(/(1\.5|1|2)\s*TON/);
     if(mTon){
       if(mTon[1]==='1') return 12000;
       if(mTon[1]==='1.5') return 18000;
       if(mTon[1]==='2') return 24000;
     }
-    // Solo número 9, 12, 18, 24
     if(['9','12','18','24'].includes(t.trim())) return Number(t.trim()) * 1000;
   }
   return 18000;
 }
-
 function codigoDeEquipo(e){
+  let m1 = e.modelo1 || e.modeloManejadora || e.modeloI || e.modeloM || (e.modelos && e.modelos[0]) || '';
+  let m2 = e.modelo2 || e.modeloCondensadora || e.modeloO || e.modeloC || (e.modelos && e.modelos[1]) || '';
   let s1 = e.serie1 || e.serieManejadora || e.serieI || e.serieM || (e.series && e.series[0]) || '';
   let s2 = e.serie2 || e.serieCondensadora || e.serieO || e.serieC || (e.series && e.series[1]) || '';
-  let comun = codigoEnComun(s1, s2);
-  // Solo vale si parece modelo CSA, no si son solo números de serie como 546481 / 259713
+  // Si hay 2 modelos, el código es lo que se parece: CSACD12
+  let comun = codigoEnComun(m1, m2);
   if(comun && comun.includes('CSA')) return comun;
-
-  // Si el modelo ya trae el código, úsalo
-  let modelo = String(e.modelo || e.codigo || '');
+  comun = codigoEnComun(s1, s2);
+  if(comun && comun.includes('CSA')) return comun;
+  // Si hay 1 solo modelo, quitamos el (I) / (O)
+  let modelo = String(e.modelo || e.codigo || m1 || s1 || '');
+  if(modelo.toUpperCase().includes('CSA')) return codigoBase(modelo).replace('-R','').replace('-','');
   let mMod = modelo.toUpperCase().match(/CSA\s*(9|12|18|24)\s*CD/);
   if(mMod) return 'CSA' + mMod[1] + 'CD';
-
-  // Si no, ármalo según el BTU real de ese equipo
   let btu = btuDeEquipo(e);
   if(btu === 9000) return 'CSA09CD';
   if(btu === 12000) return 'CSA12CD';
   if(btu === 18000) return 'CSA18CD';
   if(btu === 24000) return 'CSA24CD';
-  return modelo.replace('(I)-R','').replace('(O)-R','').replace('-','') || 'CSA18CD';
+  return 'CSA18CD';
 }
-
 function precioQueSePago(e, d){
   return e.precioVenta || e.pagado || e.precio || e.monto || e.total || e.costoVenta || e.valor ||
          d.precioVenta || d.pagado || d.precio || d.monto || d.total || 0;
 }
 
+// --- ARCHIVO 1: FACTURA EDITABLE (datos / equipos) ---
 function construirFilasFactura(d){
   let filas = [];
   (d.equipos || []).forEach(e => {
@@ -380,28 +401,22 @@ function construirFilasFactura(d){
     let btu = btuDeEquipo(e);
     let btuF = Number(String(btu).replace(',','')).toLocaleString('en-US');
     // 2 series = 1 sola fila
-    // Precio = lo que se pagó por ESE aire
     filas.push({
       codigo: base,
-      desc: 'MANEJADORA/CONDENSADOR ' + btuF + ' BTU GAS FREON R-410A - COMFORTSTAR',
+      desc: 'MANEJADORA / CONDENSADORA ' + btuF + ' BTU GAS FREON R-410A - COMFORTSTAR',
       cant: 1,
       precio: precioQueSePago(e, d)
     });
   });
   if(filas.length===0){
-    filas = [
-      { codigo: 'CSA18CD', desc: 'MANEJADORA/CONDENSADOR 18,000 BTU GAS FREON R-410A - COMFORTSTAR', cant: 1, precio: precioQueSePago({}, d) }
-    ];
+    filas = [{ codigo: 'CSA18CD', desc: 'MANEJADORA / CONDENSADORA 18,000 BTU GAS FREON R-410A - COMFORTSTAR', cant: 1, precio: precioQueSePago({}, d) }];
   }
   return filas;
 }
-
 function mostrarFacturaEditor(idx){
   const d = datos[idx];
   facturaActual = idx;
   let filas = construirFilasFactura(d);
-
-  // Si el mismo cliente tiene otras instalaciones el mismo día, las carga automático
   datos.forEach((otro, j) => {
     if(j === idx) return;
     if(otro.cliente !== d.cliente) return;
@@ -411,7 +426,6 @@ function mostrarFacturaEditor(idx){
       filas = filas.concat(construirFilasFactura(otro));
     }
   });
-
   let htmlFilas = filas.map((f,i)=>`
     <div class="flex gap-1 mb-2 items-start">
       <input value="${f.codigo}" data-f="codigo" data-i="${i}" class="w-[95px] shrink-0 border rounded-lg px-1 py-1 text-[11px] font-bold text-center">
@@ -419,9 +433,7 @@ function mostrarFacturaEditor(idx){
       <input type="number" value="${f.cant}" data-f="cant" data-i="${i}" class="w-[40px] border rounded-lg px-1 py-1 text-xs text-center">
       <input type="number" value="${f.precio}" data-f="precio" data-i="${i}" class="w-[70px] border rounded-lg px-1 py-1 text-xs text-right font-bold">
     </div>`).join('');
-
   let total = filas.reduce((a,f)=>a+f.cant*f.precio,0);
-
   document.getElementById('modalFactura').innerHTML = `
   <div class="bg-white rounded-3xl p-4 w-[95%] max-w-[460px] mx-auto shadow-2xl">
     <div class="flex justify-between items-start">
@@ -433,26 +445,21 @@ function mostrarFacturaEditor(idx){
       </div>
       <button onclick="cerrarFactura()" class="text-xl">✕</button>
     </div>
-
     <div class="grid grid-cols-[95px_1fr_40px_70px] gap-1 mt-3 mb-1 text-[10px] font-black text-white bg-blue-600 rounded-lg py-1.5 text-center">
       <span>Código</span><span>Descripción</span><span>Cant.</span><span>Precio</span>
     </div>
     <div id="filasFactura">${htmlFilas}</div>
-
     <button onclick="agregarFilaFactura()" class="text-blue-600 text-xs font-black mt-1">+ Agregar fila</button>
-
     <div class="flex justify-between items-center mt-4 border-t pt-3">
       <span class="font-black text-gray-500 text-sm">Total</span>
       <span id="totalFactura" class="font-black text-xl">$${total.toFixed(2)}</span>
     </div>
-
     <div class="flex gap-2 mt-4">
       <button onclick="cerrarFactura()" class="flex-1 py-2 rounded-xl font-black bg-gray-100">Cancelar</button>
       <button onclick="enviarFacturaWhatsApp(${idx})" class="flex-1 py-2 rounded-xl font-black bg-green-500 text-white shadow">📤 Enviar Factura</button>
     </div>
   </div>`;
   document.getElementById('modalFactura').classList.remove('hidden');
-
   document.querySelectorAll('#filasFactura input').forEach(inp=>{
     inp.oninput = ()=>{
       let t = 0;
@@ -463,7 +470,6 @@ function mostrarFacturaEditor(idx){
     }
   });
 }
-
 function cerrarFactura(){
   document.getElementById('modalFactura').classList.add('hidden');
   document.getElementById('modalFactura').innerHTML = '';
@@ -484,12 +490,12 @@ function enviarFacturaWhatsApp(idx){
   window.open('https://wa.me/' + (d.telefono||'').replace(/\D/g,'') + '?text=' + encodeURIComponent(msg));
   cerrarFactura();
 }
-
 function agregarFilaFactura(){
   facturaFilas.push({codigo:'',descripcion:'',cantidad:1,unitario:0});
   const tbody = document.getElementById('tbodyFactura');
   const i = facturaFilas.length-1;
   const f = facturaFilas[i];
+  if(!tbody) return;
   tbody.insertAdjacentHTML('beforeend', `<tr>
     <td><input value="${f.codigo}" onchange="facturaFilas[${i}].codigo=this.value" style="width:80px"></td>
     <td><input value="${f.descripcion}" onchange="facturaFilas[${i}].descripcion=this.value" style="width:100%"></td>
@@ -499,10 +505,10 @@ function agregarFilaFactura(){
     <td><button onclick="quitarFilaFactura(${i})">X</button></td></tr>`);
   actualizarTotalFactura();
 }
-
 function quitarFilaFactura(i){
   facturaFilas.splice(i,1);
   const tbody = document.getElementById('tbodyFactura');
+  if(!tbody) return;
   tbody.innerHTML = facturaFilas.map((f,j)=>`
     <tr>
       <td><input value="${f.codigo}" onchange="facturaFilas[${j}].codigo=this.value" style="width:80px"></td>
@@ -514,7 +520,6 @@ function quitarFilaFactura(i){
     </tr>`).join('');
   actualizarTotalFactura();
 }
-
 function actualizarTotalFactura(){
   let total = 0;
   facturaFilas.forEach((f,i)=>{
@@ -527,31 +532,26 @@ function actualizarTotalFactura(){
   if(t) t.textContent = '$'+total.toFixed(2);
   return total;
 }
-
 async function enviarFacturaPDF(idx){
   const d = datos[idx];
   const total = actualizarTotalFactura();
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF();
-
   doc.setFillColor(37,99,235); doc.rect(0,0,210,24,'F');
   doc.setTextColor(255,255,255); doc.setFontSize(18); doc.setFont(undefined,'bold');
   doc.text('CLIMASERV',14,16);
   doc.setFontSize(10); doc.setFont(undefined,'normal');
   doc.text('El Paraiso - Chalatenango',80,16);
   doc.setTextColor(0,0,0);
-
   doc.setFontSize(12); doc.setFont(undefined,'bold');
   doc.text('FACTURA',14,32);
   doc.setFontSize(10); doc.setFont(undefined,'normal');
   doc.text(`Cliente: ${d.cliente}  |  Tel: ${d.telefono||''}`,14,38);
   doc.text(`Fecha: ${d.fechaTrabajo||''}  |  Garantia: ${d.garantia||'2 años'} hasta ${d.garantiaProv||''}`,14,44);
-
   let y = 54;
   doc.setFontSize(9); doc.setFont(undefined,'bold');
   doc.text('Codigo',14,y); doc.text('Descripcion',35,y); doc.text('Cant.',125,y); doc.text('Unitario',140,y); doc.text('Importe',165,y);
   y += 2; doc.line(14,y,196,y); y += 6;
-
   doc.setFont(undefined,'normal');
   facturaFilas.forEach(f=>{
     const imp = (Number(f.cantidad)||0)*(Number(f.unitario)||0);
@@ -566,7 +566,6 @@ async function enviarFacturaPDF(idx){
   y += 4;
   doc.setFont(undefined,'bold'); doc.setFontSize(13);
   doc.text(`Total: $${total.toFixed(2)}`,14,y);
-
   const nombre = `Factura-Climaserv-${(d.cliente||'cliente').replace(/\s+/g,'-')}.pdf`;
   try{
     const blob = doc.output('blob');
@@ -578,6 +577,79 @@ async function enviarFacturaPDF(idx){
     }
   }catch(e){}
   doc.save(nombre);
+}
+
+// --- ARCHIVO 2: FACTURA PDF (garantias / registros) - MISMA REGLA ---
+function generarFacturaPDF(){
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  let cliente = document.getElementById('cliente') ? document.getElementById('cliente').value : '';
+  cliente = cliente || (typeof ventas !== 'undefined' && ventas.length ? ventas[0].cliente : 'Cliente');
+  let fecha = new Date().toLocaleDateString('es-ES',{day:'2-digit',month:'long',year:'numeric'});
+  let facturaNum = document.getElementById('notas') ? document.getElementById('notas').value : '';
+  facturaNum = facturaNum || '20240103-C0001638';
+  let items = (typeof garantias !== 'undefined' && garantias.length ? garantias : (typeof registros !== 'undefined' ? registros.map(r=>({serie:r.serie,tipo:r.tipo||'Manejadora',voltaje:r.voltaje||'220v',capacidad:r.aire||'Mini Split 12000 BTU',modelo:r.tipo==='Condensador'?'CSA12CD(O)-R':'CSA12CD(I)-R',precioVenta:r.precio||''})) : []));
+  let manejadoras = items.filter(x=> (x.tipo||'Manejadora')==='Manejadora');
+  let condensadores = items.filter(x=> (x.tipo||'')==='Condensador');
+  let usadosC = new Set();
+  let pares = [];
+  let sueltas = [];
+  manejadoras.forEach(m=>{
+    let baseM = codigoBase(m.modelo);
+    let idx = condensadores.findIndex((c,i)=> !usadosC.has(i) && codigoBase(c.modelo)===baseM && (c.voltaje||'220v')===(m.voltaje||'220v') && (c.capacidad||c.aire||'')===(m.capacidad||m.aire||''));
+    if(idx !== -1){ usadosC.add(idx); pares.push({m:m, c:condensadores[idx]}); }
+    else sueltas.push(m);
+  });
+  condensadores.forEach((c,i)=>{ if(!usadosC.has(i)) sueltas.push(c); });
+  doc.setFillColor(37,99,235); doc.rect(0,0,210,32,'F');
+  doc.setTextColor(255,255,255); doc.setFontSize(20); doc.setFont(undefined,'bold');
+  doc.text('CLIMASERV - El Paraiso', 14, 14);
+  doc.setFontSize(10); doc.setFont(undefined,'normal'); doc.text('Control A/C - Factura', 14, 22);
+  doc.text('Tel: 7745-9590', 150, 14);
+  doc.setTextColor(0,0,0);
+  doc.setFontSize(11); doc.text('Cliente: '+cliente, 14, 42);
+  doc.text('Fecha: '+fecha, 14, 49);
+  doc.text('Factura / Garantia: '+facturaNum, 14, 56);
+  let y = 66;
+  if(pares.length){
+    doc.setFillColor(219,234,254); doc.rect(14, y, 182, 10, 'F');
+    doc.setFont(undefined,'bold'); doc.setFontSize(12); doc.text('EQUIPOS COMPLETOS (Manejadora + Condensador)', 16, y+7);
+    y+=16; doc.setFont(undefined,'normal'); doc.setFontSize(10);
+    pares.forEach((p,i)=>{
+      let codigo = codigoBase(p.m.modelo);
+      let desc = combinarDescripcion(descripcionDe(p.m), descripcionDe(p.c));
+      doc.setFont(undefined,'bold');
+      doc.text((i+1)+'. '+codigo+' - '+desc, 16, y);
+      doc.setFont(undefined,'normal');
+      y+=6; doc.setFontSize(9); doc.setTextColor(80,80,80);
+      doc.text('   Serie M: '+p.m.serie+'  /  Serie C: '+p.c.serie+'  - Voltaje: '+(p.m.voltaje||'220v'), 16, y);
+      doc.setTextColor(0,0,0); doc.setFontSize(10); y+=9;
+      if(y>260){doc.addPage(); y=20;}
+    });
+    y+=4;
+  }
+  if(sueltas.length){
+    doc.setFillColor(254,243,199); doc.rect(14, y, 182, 10, 'F');
+    doc.setFont(undefined,'bold'); doc.setFontSize(12); doc.text('EQUIPOS SUELTOS', 16, y+7);
+    y+=16; doc.setFont(undefined,'normal'); doc.setFontSize(10);
+    sueltas.forEach((s,i)=>{
+      doc.text((i+1)+'. '+s.modelo+' - '+descripcionDe(s)+' - Voltaje: '+(s.voltaje||'220v'), 16, y);
+      y+=6; doc.setFontSize(9); doc.setTextColor(80,80,80); doc.text('   Serie: '+s.serie, 16, y); doc.setTextColor(0,0,0); doc.setFontSize(10); y+=9;
+      if(y>260){doc.addPage(); y=20;}
+    });
+    y+=4;
+  }
+  doc.setFont(undefined,'bold'); doc.text('Resumen: '+pares.length+' equipo(s) completo(s)  +  '+sueltas.length+' suelto(s)', 14, y);
+  y+=10; doc.setFont(undefined,'normal'); doc.setFontSize(10);
+  let fleteEl = document.getElementById('flete');
+  let precioEl = document.getElementById('precio');
+  doc.text('Total Flete: $'+(fleteEl ? fleteEl.value||'0' : '0'), 14, y);
+  y+=7; doc.text('Precio Venta: $'+(precioEl ? precioEl.value||'0' : '0'), 14, y);
+  y+=14; doc.text('___________________________', 14, y); y+=7; doc.text('Firma Climaserv', 14, y);
+  doc.text('___________________________', 120, y-7); doc.text('Firma Cliente', 120, y);
+  doc.save('Factura-Climaserv-'+cliente.replace(/\s/g,'_')+'.pdf');
+  let prev = document.getElementById('previewFactura');
+  if(prev) prev.innerHTML='<div style="background:#f0fdf4;border:1px solid #16a34a;border-radius:10px;padding:10px;margin-top:10px">✅ Factura generada: <b>'+pares.length+' par(es) en 1 fila</b> + '+sueltas.length+' suelto(s).</div>';
 }
 function botonCancelarInstalacion(idx){return `<button type="button" onclick="cancelarInstalacion(${idx})" class="bg-red-500 text-white btn-linea px-2 py-1 rounded-full font-black">❌ Cancelar</button>`;}  
 function devolverSeriesAInventario(mSerie,cSerie){[mSerie,cSerie].forEach(s=>{if(!s)return;if(inventario.some(x=>x.serie===s))return;let f=facturas.find(x=>x.serie===s);if(f)inventario.unshift({...f});});}  
