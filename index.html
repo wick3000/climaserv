@@ -232,7 +232,8 @@ Cotización botón eliminar
 <p id="modalError" class="text-xs text-red-600 font-black hidden mt-2"></p>  
 </div>  
 <div class="modal-compacto-foot"><button id="btnModalConfirmar" onclick="confirmarPagoConSeries()" class="w-full bg-green-600 text-white rounded-xl font-black text-base">✓ REALIZADO</button><button onclick="cerrarModalSerie()" class="w-full bg-gray-100 rounded-xl font-black text-sm mt-2 text-gray-500">Cancelar</button></div>  
-</div></div>  
+</div></div>
+<div id="modalFactura" class="hidden fixed inset-0 bg-black bg-opacity-60 z-50 flex items-center justify-center p-2 overflow-y-auto"></div>
 <div id="modalMant" class="hidden fixed inset-0 bg-black bg-opacity-60 z-50 flex items-center justify-center p-4"><div class="bg-white rounded-2xl p-4 w-full max-w-sm"><h3 class="font-black">🔧 Mantenimiento - Realizado</h3><p id="modalMantTexto" class="text-xs text-gray-500 mt-1 font-bold"></p><label class="text-xs font-black mt-2 block">¿Cuánto cobraste?</label><input id="inputMantMonto" type="number" inputmode="numeric" placeholder="Ej: 25 - Si fue gratis poné 0" class="w-full border-2 border-orange-400 p-3 rounded-xl my-2 font-black"><div class="flex gap-2 mt-3"><button onclick="confirmarMantenimientoModal()" class="flex-1 bg-green-600 text-white py-3 rounded-xl font-black">✓ Realizado</button><button onclick="cerrarModalMant()" class="flex-1 bg-gray-200 py-3 rounded-xl font-black">Cancelar</button></div></div></div>  
 <div id="modalCotizacion" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:999;align-items:flex-end;justify-content:center">
   <div style="background:white;width:100%;max-width:500px;border-radius:20px 20px 0 0;padding:20px;max-height:90vh;overflow:auto">
@@ -383,6 +384,28 @@ function mostrarFacturaEditor(idx){
     }
   });
 }
+
+function cerrarFactura(){
+  document.getElementById('modalFactura').classList.add('hidden');
+  document.getElementById('modalFactura').innerHTML = '';
+}
+function enviarFacturaWhatsApp(idx){
+  const d = datos[idx];
+  let lineas = [];
+  let total = 0;
+  document.querySelectorAll('#filasFactura > div').forEach(row=>{
+    let codigo = row.querySelector('[data-f="codigo"]').value;
+    let desc = row.querySelector('[data-f="desc"]').value;
+    let cant = Number(row.querySelector('[data-f="cant"]').value||0);
+    let precio = Number(row.querySelector('[data-f="precio"]').value||0);
+    total += cant * precio;
+    lineas.push(`• ${codigo} - ${desc} - Cant: ${cant} - $${precio.toFixed(2)}`);
+  });
+  let msg = `🧾 FACTURA CLIMASERV - El Paraíso\nCliente: ${d.cliente}\nTel: ${d.telefono||''}\n\n${lineas.join('\n')}\n\nTotal: $${total.toFixed(2)}\nGarantía 2 años`;
+  window.open('https://wa.me/' + (d.telefono||'').replace(/\D/g,'') + '?text=' + encodeURIComponent(msg));
+  cerrarFactura();
+}
+
 function agregarFilaFactura(){
   facturaFilas.push({codigo:'',descripcion:'',cantidad:1,unitario:0});
   // recarga el editor sin perder datos: re-render tbody
