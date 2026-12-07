@@ -325,13 +325,6 @@ function codigoEnComun(s1, s2){
   return comun.replace(/[-_\(\)\s]+$/, '');
 }
 
-function codigoDeEquipo(e){
-  let m1 = e.modelo1 || e.modeloManejadora || e.modeloI || e.modeloM || (e.modelos && e.modelos[0]) || '';
-  let m2 = e.modelo2 || e.modeloCondensadora || e.modeloO || e.modeloC || (e.modelos && e.modelos[1]) || '';
-  if(m1 && m2) return codigoEnComun(m1, m2);
-  return String(m1 || m2 || e.modelo || e.codigo || '').trim().toUpperCase();
-}
-
 // Descripción fija
 function armarDescripcion(btu){
   let n = Number(String(btu).replace(/[^0-9]/g,'') || '12000');
@@ -339,8 +332,21 @@ function armarDescripcion(btu){
   return 'MANEJADORA/CONDENSADORA ' + btuF + ' BTU GAS FREON R-410A • COMFORTSTAR';
 }
 
-function btuDeEquipo(e){
-  let campos = [e.btu, e.capacidad, e.aire, e.toneladas, e.ton, e.modelo, e.codigo, e.nombre, e.descripcion, e.tipo];
+// TU TRABAJO NO TIENE d.equipos, tiene serieManejadora / serieCondensadora
+function modeloPorSerie(serie){
+  if(!serie) return '';
+  let x = null;
+  if(typeof inventario !== 'undefined' && inventario){
+    x = inventario.find(v => v.serie === serie || v.serieM === serie || v.serieManejadora === serie || v.serieC === serie || v.serieCondensadora === serie);
+  }
+  if(!x && typeof facturas !== 'undefined' && facturas){
+    x = facturas.find(v => v.serie === serie);
+  }
+  return x ? (x.modelo || x.codigo || '') : '';
+}
+
+function btuDeEquipo(d){
+  let campos = [d.capacidadTrabajo, d.capacidad, d.aire, d.btu, d.toneladas, d.ton, d.modelo, d.codigo, d.nombre, d.descripcion, d.tipo];
   for(let c of campos){
     if(c === undefined || c === null || c === '') continue;
     let t = String(c).toUpperCase().replace(/,/g,'').replace(/\./g,'');
@@ -359,29 +365,35 @@ function btuDeEquipo(e){
   return 18000;
 }
 
+function codigoDeEquipo(d){
+  let m1 = modeloPorSerie(d.serieManejadora || d.serieM || d.serie1 || d.modelo1 || d.modeloManejadora || d.modeloM);
+  let m2 = modeloPorSerie(d.serieCondensadora || d.serieC || d.serie2 || d.modelo2 || d.modeloCondensadora || d.modeloC);
+  // Si hay 2 modelos: CSACD24(I)-R y CSACD24(O)-R = CSACD24
+  if(m1 && m2) return codigoEnComun(m1, m2);
+  if(m1 || m2) return String(m1 || m2).trim().toUpperCase();
+  // Si no hay modelo en inventario, por BTU
+  let btu = btuDeEquipo(d);
+  if(btu === 9000) return 'CSA09CD';
+  if(btu === 12000) return 'CSA12CD';
+  if(btu === 18000) return 'CSA18CD';
+  if(btu === 24000) return 'CSA24CD';
+  return '';
+}
+
 function precioQueSePago(e, d){
-  return e.precioVenta || e.pagado || e.precio || e.monto || e.total || e.costoVenta || e.valor ||
-         d.precioVenta || d.pagado || d.precio || d.monto || d.total || 0;
+  return d.monto || d.precioVenta || d.pagado || d.precio || d.total || d.valor ||
+         e.precioVenta || e.pagado || e.precio || e.monto || e.total || e.costoVenta || e.valor || 0;
 }
 
 // --- ARCHIVO 1: FACTURA EDITABLE ---
 function construirFilasFactura(d){
-  let filas = [];
-  (d.equipos || []).forEach(e => {
-    let base = codigoDeEquipo(e);
-    let btu = btuDeEquipo(e);
-    // 2 series = 1 sola fila, series ya vienen de Trabajos Realizados
-    filas.push({
-      codigo: base,
-      desc: armarDescripcion(btu),
-      cant: 1,
-      precio: precioQueSePago(e, d)
-    });
-  });
-  if(filas.length===0){
-    filas = [{ codigo: '', desc: armarDescripcion(18000), cant: 1, precio: precioQueSePago({}, d) }];
-  }
-  return filas;
+  // 1 trabajo = 1 fila. 2 series = 1 sola fila.
+  return [{
+    codigo: codigoDeEquipo(d),
+    desc: armarDescripcion(btuDeEquipo(d)),
+    cant: 1,
+    precio: precioQueSePago({}, d)
+  }];
 }
 
 function mostrarFacturaEditor(idx){
