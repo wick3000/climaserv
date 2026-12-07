@@ -309,29 +309,68 @@ function botonFactura(idx,d){
 }
  // --- FACTURA CON TABLA EDITABLE ---
 let facturaFilas = [];
+
+// Busca en qué se parecen las 2 series para sacar el código
+function codigoEnComun(serie1, serie2){
+  if(!serie1 || !serie2) return '';
+  let s1 = String(serie1).trim().toUpperCase();
+  let s2 = String(serie2).trim().toUpperCase();
+  let comun = '';
+  for(let i = 0; i < Math.min(s1.length, s2.length); i++){
+    if(s1[i] === s2[i]) comun += s1[i];
+    else break;
+  }
+  // Quita guiones / letras de más al final, deja solo el modelo ej: CSA18CD
+  return comun.replace(/[^A-Z0-9]/g,'');
+}
+
+function codigoDeEquipo(e){
+  // Si el equipo tiene 2 series, el código sale de lo que se parecen
+  let s1 = e.serie1 || e.serieManejadora || e.serieI || (e.series && e.series[0]) || '';
+  let s2 = e.serie2 || e.serieCondensadora || e.serieO || (e.series && e.series[1]) || '';
+  let comun = codigoEnComun(s1, s2);
+  if(comun) return comun;
+  // Si no hay 2 series, usa modelo/código como antes
+  return (e.modelo || e.codigo || 'CSA18CD').replace('(I)-R','').replace('(O)-R','').replace('-','');
+}
+
 function construirFilasFactura(d){
   let filas = [];
   (d.equipos || []).forEach(e => {
-    let base = (e.modelo || e.codigo || 'CSA18CD').replace('(I)-R','').replace('(O)-R','').replace('-','');
+    let base = codigoDeEquipo(e);
     let btuF = Number(String(e.btu||18000).replace(',','')).toLocaleString('en-US');
-    let comun = btuF + ' BTU GAS FREON R-410A ' + btuF + ' BTU - COMFORTSTAR';
-    filas.push(
-      { codigo: base + '(I)-R', desc: 'MANEJADORA MINI SPLIT ' + comun, cant: 1, precio: 0 },
-      { codigo: base + '(O)-R', desc: 'CONDENSADORA ' + comun, cant: 1, precio: e.precioVenta || d.precioVenta || 0 }
-    );
+    // 2 series = 1 sola fila
+    // Precio = lo que se pagó
+    filas.push({
+      codigo: base,
+      desc: 'MANEJADORA/CONDENSADOR ' + btuF + ' BTU GAS FREON R-410A - COMFORTSTAR',
+      cant: 1,
+      precio: e.precioVenta || e.pagado || d.precioVenta || d.total || 0
+    });
   });
   if(filas.length===0){
     filas = [
-      { codigo: 'CSA18CD(I)-R', desc: 'MANEJADORA MINI SPLIT 18,000 BTU GAS FREON R-410A 18,000 BTU - COMFORTSTAR', cant: 1, precio: 0 },
-      { codigo: 'CSA18CD(O)-R', desc: 'CONDENSADORA 18,000 BTU GAS FREON R-410A 18,000 BTU - COMFORTSTAR', cant: 1, precio: d.precioVenta || d.total || 0 }
+      { codigo: 'CSA18CD', desc: 'MANEJADORA/CONDENSADOR 18,000 BTU GAS FREON R-410A - COMFORTSTAR', cant: 1, precio: d.precioVenta || d.total || 0 }
     ];
   }
   return filas;
 }
+
 function mostrarFacturaEditor(idx){
   const d = datos[idx];
   facturaActual = idx;
   let filas = construirFilasFactura(d);
+
+  // Si el mismo cliente tiene otras instalaciones el mismo día, las carga automático
+  datos.forEach((otro, j) => {
+    if(j === idx) return;
+    if(otro.cliente !== d.cliente) return;
+    let fechaActual = d.fechaInstalacion || d.fechaTrabajo || d.fecha;
+    let fechaOtro = otro.fechaInstalacion || otro.fechaTrabajo || otro.fecha;
+    if(fechaActual && fechaOtro && fechaActual === fechaOtro){
+      filas = filas.concat(construirFilasFactura(otro));
+    }
+  });
 
   let htmlFilas = filas.map((f,i)=>`
     <div class="flex gap-1 mb-2 items-start">
@@ -408,7 +447,6 @@ function enviarFacturaWhatsApp(idx){
 
 function agregarFilaFactura(){
   facturaFilas.push({codigo:'',descripcion:'',cantidad:1,unitario:0});
-  // recarga el editor sin perder datos: re-render tbody
   const tbody = document.getElementById('tbodyFactura');
   const i = facturaFilas.length-1;
   const f = facturaFilas[i];
@@ -424,7 +462,6 @@ function agregarFilaFactura(){
 
 function quitarFilaFactura(i){
   facturaFilas.splice(i,1);
-  // vuelve a dibujar todo para que los indices no se rompan
   const tbody = document.getElementById('tbodyFactura');
   tbody.innerHTML = facturaFilas.map((f,j)=>`
     <tr>
