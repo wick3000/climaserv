@@ -311,42 +311,34 @@ function botonFactura(idx,d){
 let facturaFilas = [];
 let facturaActual = null;
 
-// --- REGLA COMPARTIDA ---
-// Código: solo lo que se parece -> CSACD12(I)-R y CSACD12(O)-R = CSACD12
-function codigoBase(modelo){
-  if(!modelo) return '';
-  return String(modelo).split('(')[0].trim().toUpperCase();
-}
-function codigoEnComun(serie1, serie2){
-  if(!serie1 || !serie2) return '';
-  let s1 = String(serie1).trim().toUpperCase();
-  let s2 = String(serie2).trim().toUpperCase();
+// --- REGLA COMPARTIDA - CORREGIDA ---
+// Modelo: cortar hasta donde ya no se parecen, sin buscar I, O, -R, CSA, ni nada más
+function codigoEnComun(s1, s2){
+  if(!s1 || !s2) return String(s1 || s2 || '').trim().toUpperCase();
+  s1 = String(s1).trim().toUpperCase();
+  s2 = String(s2).trim().toUpperCase();
   let comun = '';
   for(let i = 0; i < Math.min(s1.length, s2.length); i++){
     if(s1[i] === s2[i]) comun += s1[i];
     else break;
   }
-  return comun.replace(/[^A-Z0-9]/g,'');
+  return comun.replace(/[-_\(\)\s]+$/, '');
 }
-// Descripción: MANEJADORA / CONDENSADORA + lo que se parece
-function combinarDescripcion(descM, descC){
-  descM = (descM || '').trim().toUpperCase();
-  descC = (descC || '').trim().toUpperCase();
-  let palabraM = descM.split(' ')[0] || 'MANEJADORA';
-  let palabraC = descC.split(' ')[0] || 'CONDENSADORA';
-  let restoM = descM.replace(palabraM, '').trim();
-  let restoC = descC.replace(palabraC, '').trim();
-  let resto = restoM || restoC;
-  if(restoM && restoC && restoM !== restoC) return descM + ' / ' + descC;
-  return palabraM + ' / ' + palabraC + ' ' + resto;
+
+function codigoDeEquipo(e){
+  let m1 = e.modelo1 || e.modeloManejadora || e.modeloI || e.modeloM || (e.modelos && e.modelos[0]) || '';
+  let m2 = e.modelo2 || e.modeloCondensadora || e.modeloO || e.modeloC || (e.modelos && e.modelos[1]) || '';
+  if(m1 && m2) return codigoEnComun(m1, m2);
+  return String(m1 || m2 || e.modelo || e.codigo || '').trim().toUpperCase();
 }
-function descripcionDe(item){
-  if(item.descripcion) return item.descripcion.toUpperCase();
-  let btu = (item.capacidad || item.aire || '12000 BTU').replace(/[^0-9]/g, '') || '12000';
-  let btuF = Number(btu).toLocaleString('en-US');
-  let tipo = (item.tipo || 'Manejadora').toUpperCase();
-  return tipo + ' ' + btuF + ' BTU GAS FREON R-410A';
+
+// Descripción fija
+function armarDescripcion(btu){
+  let n = Number(String(btu).replace(/[^0-9]/g,'') || '12000');
+  let btuF = n.toLocaleString('en-US');
+  return 'MANEJADORA/CONDENSADORA ' + btuF + ' BTU GAS FREON R-410A • COMFORTSTAR';
 }
+
 function btuDeEquipo(e){
   let campos = [e.btu, e.capacidad, e.aire, e.toneladas, e.ton, e.modelo, e.codigo, e.nombre, e.descripcion, e.tipo];
   for(let c of campos){
@@ -366,57 +358,37 @@ function btuDeEquipo(e){
   }
   return 18000;
 }
-function codigoDeEquipo(e){
-  let m1 = e.modelo1 || e.modeloManejadora || e.modeloI || e.modeloM || (e.modelos && e.modelos[0]) || '';
-  let m2 = e.modelo2 || e.modeloCondensadora || e.modeloO || e.modeloC || (e.modelos && e.modelos[1]) || '';
-  let s1 = e.serie1 || e.serieManejadora || e.serieI || e.serieM || (e.series && e.series[0]) || '';
-  let s2 = e.serie2 || e.serieCondensadora || e.serieO || e.serieC || (e.series && e.series[1]) || '';
-  // Si hay 2 modelos, el código es lo que se parece: CSACD12
-  let comun = codigoEnComun(m1, m2);
-  if(comun && comun.includes('CSA')) return comun;
-  comun = codigoEnComun(s1, s2);
-  if(comun && comun.includes('CSA')) return comun;
-  // Si hay 1 solo modelo, quitamos el (I) / (O)
-  let modelo = String(e.modelo || e.codigo || m1 || s1 || '');
-  if(modelo.toUpperCase().includes('CSA')) return codigoBase(modelo).replace('-R','').replace('-','');
-  let mMod = modelo.toUpperCase().match(/CSA\s*(9|12|18|24)\s*CD/);
-  if(mMod) return 'CSA' + mMod[1] + 'CD';
-  let btu = btuDeEquipo(e);
-  if(btu === 9000) return 'CSA09CD';
-  if(btu === 12000) return 'CSA12CD';
-  if(btu === 18000) return 'CSA18CD';
-  if(btu === 24000) return 'CSA24CD';
-  return 'CSA18CD';
-}
+
 function precioQueSePago(e, d){
   return e.precioVenta || e.pagado || e.precio || e.monto || e.total || e.costoVenta || e.valor ||
          d.precioVenta || d.pagado || d.precio || d.monto || d.total || 0;
 }
 
-// --- ARCHIVO 1: FACTURA EDITABLE (datos / equipos) ---
+// --- ARCHIVO 1: FACTURA EDITABLE ---
 function construirFilasFactura(d){
   let filas = [];
   (d.equipos || []).forEach(e => {
     let base = codigoDeEquipo(e);
     let btu = btuDeEquipo(e);
-    let btuF = Number(String(btu).replace(',','')).toLocaleString('en-US');
-    // 2 series = 1 sola fila
+    // 2 series = 1 sola fila, series ya vienen de Trabajos Realizados
     filas.push({
       codigo: base,
-      desc: 'MANEJADORA / CONDENSADORA ' + btuF + ' BTU GAS FREON R-410A - COMFORTSTAR',
+      desc: armarDescripcion(btu),
       cant: 1,
       precio: precioQueSePago(e, d)
     });
   });
   if(filas.length===0){
-    filas = [{ codigo: 'CSA18CD', desc: 'MANEJADORA / CONDENSADORA 18,000 BTU GAS FREON R-410A - COMFORTSTAR', cant: 1, precio: precioQueSePago({}, d) }];
+    filas = [{ codigo: '', desc: armarDescripcion(18000), cant: 1, precio: precioQueSePago({}, d) }];
   }
   return filas;
 }
+
 function mostrarFacturaEditor(idx){
   const d = datos[idx];
   facturaActual = idx;
   let filas = construirFilasFactura(d);
+  // Mismo cliente, mismo día -> se agregan todos en automático
   datos.forEach((otro, j) => {
     if(j === idx) return;
     if(otro.cliente !== d.cliente) return;
@@ -588,15 +560,14 @@ function generarFacturaPDF(){
   let fecha = new Date().toLocaleDateString('es-ES',{day:'2-digit',month:'long',year:'numeric'});
   let facturaNum = document.getElementById('notas') ? document.getElementById('notas').value : '';
   facturaNum = facturaNum || '20240103-C0001638';
-  let items = (typeof garantias !== 'undefined' && garantias.length ? garantias : (typeof registros !== 'undefined' ? registros.map(r=>({serie:r.serie,tipo:r.tipo||'Manejadora',voltaje:r.voltaje||'220v',capacidad:r.aire||'Mini Split 12000 BTU',modelo:r.tipo==='Condensador'?'CSA12CD(O)-R':'CSA12CD(I)-R',precioVenta:r.precio||''})) : []));
+  let items = (typeof garantias !== 'undefined' && garantias.length ? garantias : (typeof registros !== 'undefined' ? registros.map(r=>({serie:r.serie,tipo:r.tipo||'Manejadora',voltaje:r.voltaje||'220v',capacidad:r.aire||'Mini Split 12000 BTU',modelo:r.modelo||'',precioVenta:r.precio||''})) : []));
   let manejadoras = items.filter(x=> (x.tipo||'Manejadora')==='Manejadora');
   let condensadores = items.filter(x=> (x.tipo||'')==='Condensador');
   let usadosC = new Set();
   let pares = [];
   let sueltas = [];
   manejadoras.forEach(m=>{
-    let baseM = codigoBase(m.modelo);
-    let idx = condensadores.findIndex((c,i)=> !usadosC.has(i) && codigoBase(c.modelo)===baseM && (c.voltaje||'220v')===(m.voltaje||'220v') && (c.capacidad||c.aire||'')===(m.capacidad||m.aire||''));
+    let idx = condensadores.findIndex((c,i)=> !usadosC.has(i) && (c.voltaje||'220v')===(m.voltaje||'220v') && (c.capacidad||c.aire||'')===(m.capacidad||m.aire||''));
     if(idx !== -1){ usadosC.add(idx); pares.push({m:m, c:condensadores[idx]}); }
     else sueltas.push(m);
   });
@@ -616,8 +587,8 @@ function generarFacturaPDF(){
     doc.setFont(undefined,'bold'); doc.setFontSize(12); doc.text('EQUIPOS COMPLETOS (Manejadora + Condensador)', 16, y+7);
     y+=16; doc.setFont(undefined,'normal'); doc.setFontSize(10);
     pares.forEach((p,i)=>{
-      let codigo = codigoBase(p.m.modelo);
-      let desc = combinarDescripcion(descripcionDe(p.m), descripcionDe(p.c));
+      let codigo = codigoEnComun(p.m.modelo, p.c.modelo);
+      let desc = armarDescripcion(btuDeEquipo(p.m));
       doc.setFont(undefined,'bold');
       doc.text((i+1)+'. '+codigo+' - '+desc, 16, y);
       doc.setFont(undefined,'normal');
@@ -633,7 +604,7 @@ function generarFacturaPDF(){
     doc.setFont(undefined,'bold'); doc.setFontSize(12); doc.text('EQUIPOS SUELTOS', 16, y+7);
     y+=16; doc.setFont(undefined,'normal'); doc.setFontSize(10);
     sueltas.forEach((s,i)=>{
-      doc.text((i+1)+'. '+s.modelo+' - '+descripcionDe(s)+' - Voltaje: '+(s.voltaje||'220v'), 16, y);
+      doc.text((i+1)+'. '+s.modelo+' - '+armarDescripcion(btuDeEquipo(s))+' - Voltaje: '+(s.voltaje||'220v'), 16, y);
       y+=6; doc.setFontSize(9); doc.setTextColor(80,80,80); doc.text('   Serie: '+s.serie, 16, y); doc.setTextColor(0,0,0); doc.setFontSize(10); y+=9;
       if(y>260){doc.addPage(); y=20;}
     });
