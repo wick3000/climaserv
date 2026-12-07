@@ -320,37 +320,77 @@ function codigoEnComun(serie1, serie2){
     if(s1[i] === s2[i]) comun += s1[i];
     else break;
   }
-  // Quita guiones / letras de más al final, deja solo el modelo ej: CSA18CD
   return comun.replace(/[^A-Z0-9]/g,'');
 }
 
+function btuDeEquipo(e){
+  let campos = [e.btu, e.capacidad, e.toneladas, e.ton, e.modelo, e.codigo, e.nombre, e.descripcion, e.tipo];
+  for(let c of campos){
+    if(c === undefined || c === null || c === '') continue;
+    let t = String(c).toUpperCase().replace(/,/g,'').replace(/\./g,'');
+    // 12000, 24000, 18000 directo
+    let m5 = t.match(/(12000|18000|24000|9000)/);
+    if(m5) return Number(m5[1]);
+    // 12K, 24K, 12 BTU, 24 BTU
+    let m2 = t.match(/\b(9|12|18|24)\s*K?\s*(BTU)?\b/);
+    if(m2) return Number(m2[1]) * 1000;
+    // 1 TON = 12000, 2 TON = 24000, 1.5 TON = 18000
+    let mTon = t.match(/(1\.5|1|2)\s*TON/);
+    if(mTon){
+      if(mTon[1]==='1') return 12000;
+      if(mTon[1]==='1.5') return 18000;
+      if(mTon[1]==='2') return 24000;
+    }
+    // Solo número 9, 12, 18, 24
+    if(['9','12','18','24'].includes(t.trim())) return Number(t.trim()) * 1000;
+  }
+  return 18000;
+}
+
 function codigoDeEquipo(e){
-  // Si el equipo tiene 2 series, el código sale de lo que se parecen
-  let s1 = e.serie1 || e.serieManejadora || e.serieI || (e.series && e.series[0]) || '';
-  let s2 = e.serie2 || e.serieCondensadora || e.serieO || (e.series && e.series[1]) || '';
+  let s1 = e.serie1 || e.serieManejadora || e.serieI || e.serieM || (e.series && e.series[0]) || '';
+  let s2 = e.serie2 || e.serieCondensadora || e.serieO || e.serieC || (e.series && e.series[1]) || '';
   let comun = codigoEnComun(s1, s2);
-  if(comun) return comun;
-  // Si no hay 2 series, usa modelo/código como antes
-  return (e.modelo || e.codigo || 'CSA18CD').replace('(I)-R','').replace('(O)-R','').replace('-','');
+  // Solo vale si parece modelo CSA, no si son solo números de serie como 546481 / 259713
+  if(comun && comun.includes('CSA')) return comun;
+
+  // Si el modelo ya trae el código, úsalo
+  let modelo = String(e.modelo || e.codigo || '');
+  let mMod = modelo.toUpperCase().match(/CSA\s*(9|12|18|24)\s*CD/);
+  if(mMod) return 'CSA' + mMod[1] + 'CD';
+
+  // Si no, ármalo según el BTU real de ese equipo
+  let btu = btuDeEquipo(e);
+  if(btu === 9000) return 'CSA09CD';
+  if(btu === 12000) return 'CSA12CD';
+  if(btu === 18000) return 'CSA18CD';
+  if(btu === 24000) return 'CSA24CD';
+  return modelo.replace('(I)-R','').replace('(O)-R','').replace('-','') || 'CSA18CD';
+}
+
+function precioQueSePago(e, d){
+  return e.precioVenta || e.pagado || e.precio || e.monto || e.total || e.costoVenta || e.valor ||
+         d.precioVenta || d.pagado || d.precio || d.monto || d.total || 0;
 }
 
 function construirFilasFactura(d){
   let filas = [];
   (d.equipos || []).forEach(e => {
     let base = codigoDeEquipo(e);
-    let btuF = Number(String(e.btu||18000).replace(',','')).toLocaleString('en-US');
+    let btu = btuDeEquipo(e);
+    let btuF = Number(String(btu).replace(',','')).toLocaleString('en-US');
     // 2 series = 1 sola fila
-    // Precio = lo que se pagó
+    // Precio = lo que se pagó por ESE aire
     filas.push({
       codigo: base,
       desc: 'MANEJADORA/CONDENSADOR ' + btuF + ' BTU GAS FREON R-410A - COMFORTSTAR',
       cant: 1,
-      precio: e.precioVenta || e.pagado || d.precioVenta || d.total || 0
+      precio: precioQueSePago(e, d)
     });
   });
   if(filas.length===0){
     filas = [
-      { codigo: 'CSA18CD', desc: 'MANEJADORA/CONDENSADOR 18,000 BTU GAS FREON R-410A - COMFORTSTAR', cant: 1, precio: d.precioVenta || d.total || 0 }
+      { codigo: 'CSA18CD', desc: 'MANEJADORA/CONDENSADOR 18,000 BTU GAS FREON R-410A - COMFORTSTAR', cant: 1, precio: precioQueSePago({}, d) }
     ];
   }
   return filas;
