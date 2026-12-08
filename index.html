@@ -262,7 +262,6 @@ Cotización botón eliminar
     <button onclick="cerrarCotizacion()" style="width:100%;padding:12px;border:0;background:none;font-weight:700;margin-top:6px">Cancelar</button>  
   </div>  
 </div>
-
 <div id="modalMantenimientoNuevo" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
   <div class="bg-white rounded-3xl p-4 w-full max-w-[420px] shadow-2xl">
     <div class="flex justify-between items-center">
@@ -275,9 +274,26 @@ Cotización botón eliminar
     <label class="text-xs font-black mt-2 block">Teléfono</label>
     <input id="mnTelefono" class="w-full border rounded-xl px-3 py-2 text-sm" placeholder="7000-0000">
     <label class="text-xs font-black mt-2 block">Departamento</label>
-    <input id="mnDepartamento" class="w-full border rounded-xl px-3 py-2 text-sm" placeholder="Chalatenango">
+    <select id="mnDepartamento" onchange="cargarDistritosMant()" class="w-full border rounded-xl px-3 py-2 text-sm">
+      <option>Chalatenango</option>
+      <option>Ahuachapán</option>
+      <option>Santa Ana</option>
+      <option>Sonsonate</option>
+      <option>La Libertad</option>
+      <option>San Salvador</option>
+      <option>Cuscatlán</option>
+      <option>La Paz</option>
+      <option>Cabañas</option>
+      <option>San Vicente</option>
+      <option>Usulután</option>
+      <option>San Miguel</option>
+      <option>Morazán</option>
+      <option>La Unión</option>
+    </select>
     <label class="text-xs font-black mt-2 block">Distrito</label>
-    <input id="mnDistrito" class="w-full border rounded-xl px-3 py-2 text-sm" placeholder="El Paraíso">
+    <select id="mnDistrito" class="w-full border rounded-xl px-3 py-2 text-sm">
+      <option>El Paraíso</option>
+    </select>
     <label class="text-xs font-black mt-2 block">Equipos</label>
     <input id="mnEquipos" type="number" value="1" class="w-full border rounded-xl px-3 py-2 text-sm">
     <label class="text-xs font-black mt-2 block">Fecha último mantenimiento</label>
@@ -1417,6 +1433,28 @@ function mostrarModalMantenimientoNuevo(){
 function cerrarModalMantenimientoNuevo(){
   let m = document.getElementById('modalMantenimientoNuevo');
   if(m) m.classList.add('hidden');
+}
+  function cargarDistritosMant(){
+  let depto = document.getElementById('mnDepartamento').value;
+  let sel = document.getElementById('mnDistrito');
+  let distritos = {
+    'Ahuachapán': ['Ahuachapán','Apaneca','Atiquizaya','Concepción de Ataco','El Refugio','Guaymango','Jujutla','San Francisco Menéndez','San Lorenzo','San Pedro Puxtla','Tacuba','Turín'],
+    'Santa Ana': ['Santa Ana','Chalchuapa','Coatepeque','El Congo','El Porvenir','Masahuat','Metapán','San Antonio Pajonal','San Sebastián Salitrillo','Santa Rosa Guachipilín','Santiago de la Frontera','Texistepeque','Candelaria de la Frontera'],
+    'Sonsonate': ['Sonsonate','Acajutla','Armenia','Caluco','Cuisnahuat','Izalco','Juayúa','Nahuizalco','Nahulingo','Salcoatitán','San Antonio del Monte','San Julián','Santa Catarina Masahuat','Santa Isabel Ishuatán','Santo Domingo de Guzmán','Sonzacate'],
+    'Chalatenango': ['Chalatenango','Arcatao','Azacualpa','Comalapa','Concepción Quezaltepeque','Dulce Nombre de María','El Carrizal','El Paraíso','La Laguna','La Palma','La Reina','Las Flores','Las Vueltas','Nombre de Jesús','Nueva Concepción','Nueva Trinidad','Ojos de Agua','Potonico','San Antonio de la Cruz','San Antonio Los Ranchos','San Fernando','San Francisco Lempa','San Isidro Labrador','San José Cancasque','San José Las Flores','San Luis del Carmen','San Miguel de Mercedes','San Rafael','Santa Rita','Tejutla','Citalá','San Ignacio'],
+    'La Libertad': ['Santa Tecla','Antiguo Cuscatlán','Chiltiupán','Ciudad Arce','Colón','Comasagua','Huizúcar','Jayaque','Jicalapa','La Libertad','Nuevo Cuscatlán','Quezaltepeque','Sacacoyo','San Juan Opico','San José Villanueva','San Matías','San Pablo Tacachico','Talnique','Tamanique','Teotepeque','Tepecoyo','Zaragoza'],
+    'San Salvador': ['San Salvador','Aguilares','Apopa','Ayutuxtepeque','Ciudad Delgado','Cuscatancingo','El Paisnal','Guazapa','Ilopango','Mejicanos','Nejapa','Panchimalco','Rosario de Mora','San Marcos','San Martín','Santiago Texacuangos','Santo Tomás','Soyapango','Tonacatepeque'],
+    'Cuscatlán': ['Cojutepeque','Candelaria','El Carmen','El Rosario','Monte San Juan','Oratorio de Concepción','San Bartolomé Perulapía','San Cristóbal','San José Guayabal','San Pedro Perulapán','San Rafael Cedros','San Ramón','Santa Cruz Analquito','Santa Cruz Michapa','Suchitoto','Tenancingo'],
+    'La Paz': ['Zacatecoluca','Cuyultitán','El Rosario','Jerusalén','Mercedes La Ceiba','Olocuilta','Paraíso de Osorio','San Antonio Masahuat','San Emigdio','San Francisco Chinameca','San Juan Nonualco','San Juan Talpa','San Juan Tepezontes','San Luis La Herradura','San Luis Talpa','San Miguel Tepezontes','San Pedro Masahuat','San Pedro Nonualco','San Rafael Obrajuelo','Santiago Nonualco','Tapalhuaca','Verapaz'],
+    'Cabañas': ['Sensuntepeque','Cinquera','Dolores','Guacotecti','Ilobasco','Jutiapa','San Isidro','Tejutepeque','Victoria'],
+    'San Vicente': ['San Vicente','Apastepeque','Guadalupe','San Cayetano Istepeque','San Esteban Catarina','San Ildefonso','San Lorenzo','San Sebastián','Santa Clara','Santo Domingo','Tecoluca','Tepetitán','Verapaz'],
+    'Usulután': ['Usulután','Alegría','Berlín','California','Concepción Batres','El Triunfo','Ereguayquín','Estanzuelas','Jiquilisco','Jucuapa','Jucuarán','Mercedes Umaña','Nueva Granada','Ozatlán','Puerto El Triunfo','San Agustín','San Buenaventura','San Dionisio','San Francisco Javier','Santa Elena','Santa María','Santiago de María','Tecapán'],
+    'San Miguel': ['San Miguel','Carolina','Chapeltique','Chinameca','Chirilagua','Ciudad Barrios','Comacarán','El Tránsito','Lolotique','Moncagua','Nueva Guadalupe','Nuevo Edén de San Juan','Quelepa','San Antonio del Mosco','San Gerardo','San Jorge','San Luis de la Reina','San Rafael Oriente','Sesori','Uluazapa'],
+    'Morazán': ['San Francisco Gotera','Arambala','Cacaopera','Chilanga','Corinto','Delicias de Concepción','El Divisadero','El Rosario','Gualococti','Guatajiagua','Joateca','Jocoaitique','Jocoro','Lolotiquillo','Meanguera','Osicala','Perquín','San Carlos','San Fernando','San Isidro','San Simón','Sensembra','Sociedad','Torola','Yamabal','Yoloaiquín'],
+    'La Unión': ['La Unión','Anamorós','Bolívar','Concepción de Oriente','Conchagua','El Carmen','El Sauce','Intipucá','Lislique','Meanguera del Golfo','Nueva Esparta','Pasaquina','Polorós','San Alejo','San José','Santa Rosa de Lima','Yayantique']
+  };
+  let lista = distritos[depto] || ['El Paraíso'];
+  sel.innerHTML = lista.map(d => `<option>${d}</option>`).join('');
 }
 function guardarMantenimientoNuevo(){
   let modal = document.getElementById('modalMantenimientoNuevo');
