@@ -582,15 +582,15 @@ function generarPDFFactura(idx){
   let filasPDF = [];
   let total = 0;
   document.querySelectorAll('#filasFactura > div').forEach(row=>{
-    let codigo = row.querySelector('[data-f="codigo"]').value;
-    let desc = row.querySelector('[data-f="desc"]').value;
-    let cant = Number(row.querySelector('[data-f="cant"]').value||0);
-    let precio = Number(row.querySelector('[data-f="precio"]').value||0);
+    let codigo = row.querySelector('[data-f="codigo"]')?.value || '';
+    let desc = row.querySelector('[data-f="desc"]')?.value || '';
+    let cant = Number(row.querySelector('[data-f="cant"]')?.value||0);
+    let precio = Number(row.querySelector('[data-f="precio"]')?.value||0);
     total += cant * precio;
     filasPDF.push({codigo, desc, cant, precio});
   });
 
-  // Lugares para el PDF - mismo cliente, mismo día
+  // Lugares - mismo cliente, mismo día
   let trabajosPDF = [d];
   datos.forEach((otro, j)=>{
     if(j===idx) return;
@@ -601,49 +601,37 @@ function generarPDFFactura(idx){
   });
   let lugaresTexto = formatearLugaresFactura(trabajosPDF);
 
-  const { jsPDF } = window.jspdf;
-  const doc = new jsPDF();
+  let filasHtml = filasPDF.map(f=>`
+    <tr>
+      <td style="padding:8px;border-bottom:1px solid #ddd;font-weight:bold;">${f.codigo}</td>
+      <td style="padding:8px;border-bottom:1px solid #ddd;">${f.desc}</td>
+      <td style="padding:8px;border-bottom:1px solid #ddd;text-align:center;">${f.cant}</td>
+      <td style="padding:8px;border-bottom:1px solid #ddd;text-align:right;font-weight:bold;">$${f.precio.toFixed(2)}</td>
+    </tr>`).join('');
 
-  doc.setFont(undefined,'bold'); doc.setFontSize(18);
-  doc.text('CLIMASERV - FACTURA', 14, 18);
-  doc.setFont(undefined,'normal'); doc.setFontSize(11);
-  doc.text('Cliente: ' + d.cliente, 14, 28);
-  doc.text('Tel: ' + (d.telefono||''), 14, 35);
-  doc.text('Lugar: ' + lugaresTexto, 14, 42);
-  doc.text('Fecha: ' + (d.fechaInstalacion||''), 14, 49);
-  doc.text('Garantia 2 anos hasta ' + (d.garantiaHasta||''), 14, 56);
+  let html = `
+  <html><head><title>Factura Climaserv</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>body{font-family:Arial,sans-serif;padding:20px;color:#111} h1{font-size:22px} table{width:100%;border-collapse:collapse;margin-top:16px} th{background:#2563eb;color:#fff;padding:8px;text-align:left;font-size:12px} td{font-size:13px} .total{font-size:20px;font-weight:900;text-align:right;margin-top:16px} .firma{display:flex;justify-content:space-between;margin-top:50px;font-size:13px}</style>
+  </head><body>
+  <h1>🧾 CLIMASERV - FACTURA</h1>
+  <p><b>Cliente:</b> ${d.cliente}</p>
+  <p><b>Tel:</b> ${d.telefono||''}</p>
+  <p><b>Lugar:</b> ${lugaresTexto}</p>
+  <p><b>Fecha:</b> ${d.fechaInstalacion||''}</p>
+  <p style="background:#dcfce7;display:inline-block;padding:4px 10px;border-radius:20px;font-weight:bold;">Garantía 2 años hasta ${d.garantiaHasta||''}</p>
+  <table><tr><th>Código</th><th>Descripción</th><th>Cant.</th><th>Precio</th></tr>${filasHtml}</table>
+  <div class="total">Total: $${total.toFixed(2)}</div>
+  <div class="firma"><div>___________________________<br>Firma Climaserv</div><div>___________________________<br>Firma Cliente</div></div>
+  <script>window.onload = ()=> setTimeout(()=> window.print(), 300);<\/script>
+  </body></html>`;
 
-  let y = 68;
-  doc.setFont(undefined,'bold');
-  doc.text('Codigo', 14, y);
-  doc.text('Descripcion', 40, y);
-  doc.text('Cant.', 130, y);
-  doc.text('Precio', 160, y);
-  y += 6;
-  doc.setFont(undefined,'normal');
-  filasPDF.forEach(f=>{
-    doc.text(String(f.codigo||''), 14, y);
-    // Partimos la descripción en 2 líneas para que no se salga
-    let descCorta = doc.splitTextToSize(f.desc||'', 85);
-    doc.text(descCorta, 40, y);
-    doc.text(String(f.cant), 130, y);
-    doc.text('$' + f.precio.toFixed(2), 160, y);
-    y += 7 * descCorta.length;
-    if(y > 260){ doc.addPage(); y = 20; }
-  });
-
-  y += 6;
-  doc.setFont(undefined,'bold'); doc.setFontSize(13);
-  doc.text('Total: $' + total.toFixed(2), 14, y);
-  y += 14;
-  doc.setFont(undefined,'normal'); doc.setFontSize(11);
-  doc.text('___________________________', 14, y); y+=7;
-  doc.text('Firma Climaserv', 14, y);
-  doc.text('___________________________', 120, y-7);
-  doc.text('Firma Cliente', 120, y);
-
-  doc.save('Factura-Climaserv-' + (d.cliente||'cliente').replace(/\s/g,'_') + '.pdf');
+  let win = window.open('', '_blank');
+  if(!win){ alert('Permitile las ventanas emergentes para generar el PDF'); return; }
+  win.document.write(html);
+  win.document.close();
 }
+
 function botonCancelarInstalacion(idx){return `<button type="button" onclick="cancelarInstalacion(${idx})" class="bg-red-500 text-white btn-linea px-2 py-1 rounded-full font-black">❌ Cancelar</button>`;}  
 function devolverSeriesAInventario(mSerie,cSerie){[mSerie,cSerie].forEach(s=>{if(!s)return;if(inventario.some(x=>x.serie===s))return;let f=facturas.find(x=>x.serie===s);if(f)inventario.unshift({...f});});}  
 function cancelarInstalacion(idx){let i=parseInt(idx,10);if(isNaN(i)||!datos[i]){alert('No se encontró esa instalación, recargá la página y probá de nuevo.');return;}let d=datos[i];if(!d)return;if(d.estado!=='pendiente')return alert('Solo se puede cancelar una instalación pendiente.');if(!confirm('¿Cancelar SOLO esta instalación?\n\nCliente: '+d.cliente+'\nEquipo: '+(d.capacidadTrabajo||'')+' - '+(d.sistema||'')+'\n\nEl cliente NO se borra, solo este trabajo.'))return;try{devolverSeriesAInventario(d.serieManejadora,d.serieCondensadora);}catch(e){}datos.splice(i,1);save();alert('❌ Instalación cancelada.');}  
