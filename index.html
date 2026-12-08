@@ -256,13 +256,7 @@ Cotización botón eliminar
     </div>
   </div>
 </div>
-  <div id="modalMantenimientoNuevo" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-  <div class="bg-white rounded-3xl p-4 w-full max-w-[420px] shadow-2xl">
-    <div class="flex justify-between items-center">
-      <h2 class="text-lg font-black">➕ Mantenimiento Cliente Nuevo</h2>
-      <button onclick="cerrarModalMantenimientoNuevo()" class="text-xl">✕</button>
-    </div>
-    <p class="text-xs text-gray-500 font-bold mt-1">Cliente al que NO le instalaste, pero le das mantenimiento</p>
+     <p class="text-xs text-gray-500 font-bold mt-1">Cliente al que NO le instalaste, pero le das mantenimiento</p>
     <div style="font-size:22px;font-weight:900">🧾 Cotización</div>  
     <div id="cotInfo" style="color:#666;margin:6px 0 14px;font-weight:600"></div>  
   
@@ -290,7 +284,32 @@ Cotización botón eliminar
     <button onclick="enviarWhatsAppDesdeModal()" style="width:100%;padding:13px;border:0;border-radius:12px;background:#22c55e;color:white;font-weight:900;margin-top:8px">Enviar por WhatsApp</button>  
     <button onclick="cerrarCotizacion()" style="width:100%;padding:12px;border:0;background:none;font-weight:700;margin-top:6px">Cancelar</button>  
   </div>  
-</div>  
+</div>
+ <div id="modalMantenimientoNuevo" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+  <div class="bg-white rounded-3xl p-4 w-full max-w-[420px] shadow-2xl">
+    <div class="flex justify-between items-center">
+      <h2 class="text-lg font-black">➕ Mantenimiento Cliente Nuevo</h2>
+      <button onclick="cerrarModalMantenimientoNuevo()" class="text-xl">✕</button>
+    </div>
+    <p class="text-xs text-gray-500 font-bold mt-1">Cliente al que NO le instalaste, pero le das mantenimiento</p>
+    <label class="text-xs font-black mt-3 block">Nombre del cliente</label>
+    <input id="mnCliente" class="w-full border rounded-xl px-3 py-2 text-sm" placeholder="Ej: Douglas Adalberto">
+    <label class="text-xs font-black mt-2 block">Teléfono</label>
+    <input id="mnTelefono" class="w-full border rounded-xl px-3 py-2 text-sm" placeholder="7000-0000">
+    <label class="text-xs font-black mt-2 block">Departamento</label>
+    <input id="mnDepartamento" class="w-full border rounded-xl px-3 py-2 text-sm" placeholder="Chalatenango">
+    <label class="text-xs font-black mt-2 block">Distrito</label>
+    <input id="mnDistrito" class="w-full border rounded-xl px-3 py-2 text-sm" placeholder="El Paraíso">
+    <label class="text-xs font-black mt-2 block">Equipos</label>
+    <input id="mnEquipos" type="number" value="1" class="w-full border rounded-xl px-3 py-2 text-sm">
+    <label class="text-xs font-black mt-2 block">Fecha último mantenimiento</label>
+    <input id="mnFecha" type="date" class="w-full border rounded-xl px-3 py-2 text-sm">
+    <div class="flex gap-2 mt-4">
+      <button onclick="cerrarModalMantenimientoNuevo()" class="flex-1 py-2 rounded-xl font-black bg-gray-100">Cancelar</button>
+      <button onclick="guardarMantenimientoNuevo()" class="flex-1 py-2 rounded-xl font-black bg-blue-600 text-white">Guardar</button>
+    </div>
+  </div>
+</div> 
 <script>    
 const CLAVE="Friosreina";    
 const DISTRITOS={"Ahuachapán":["Ahuachapán","Apaneca","Atiquizaya","Concepción de Ataco","El Refugio","Guaymango","Jujutla","San Francisco Menéndez","San Lorenzo","San Pedro Puxtla","Tacuba","Turín"],"Cabañas":["Cinquera","Dolores","Guacotecti","Ilobasco","Jutiapa","San Isidro","Sensuntepeque","Tejutepeque","Victoria"],"Chalatenango":["Agua Caliente","Arcatao","Azacualpa","Cancasque","Chalatenango","Citalá","Comalapa","Concepción Quezaltepeque","Dulce Nombre de María","El Carrizal","El Paraíso","La Laguna","La Palma","La Reina","Las Vueltas","Nombre de Jesús","Nueva Concepción","Nueva Trinidad","Ojos de Agua","Potonico","San Antonio de la Cruz","San Antonio Los Ranchos","San Fernando","San Francisco Lempa","San Francisco Morazán","San Ignacio","San Isidro Labrador","San José Cancasque","San José Las Flores","San Luis del Carmen","San Miguel de Mercedes","San Rafael","Santa Rita","Tejutla"],"Cuscatlán":["Candelaria","Cojutepeque","El Carmen","El Rosario","Monte San Juan","Oratorio de Concepción","San Bartolomé Perulapía","San Cristóbal","San José Guayabal","San Pedro Perulapán","San Rafael Cedros","San Ramón","Santa Cruz Analquito","Santa Cruz Michapa","Suchitoto","Tenancingo"],"La Libertad":["Antiguo Cuscatlán","Chiltiupán","Ciudad Arce","Colón","Comasagua","Huizúcar","Jayaque","Jicalapa","La Libertad","Nuevo Cuscatlán","Quezaltepeque","Sacacoyo","San José Villanueva","San Juan Opico","San Matías","San Pablo Tacachico","Santa Tecla","Talnique","Tamanique","Tepecoyo","Teotepeque","Zaragoza"],"La Paz":["Cuyultitán","El Rosario","Jerusalén","Mercedes La Ceiba","Olocuilta","Paraíso de Osorio","San Antonio Masahuat","San Emigdio","San Francisco Chinameca","San Juan Nonualco","San Juan Talpa","San Juan Tepezontes","San Luis La Herradura","San Luis Talpa","San Miguel Tepezontes","San Pedro Masahuat","San Pedro Nonualco","San Rafael Obrajuelo","Santa María Ostuma","Santiago Nonualco","Tapalhuaca","Zacatecoluca"],"La Unión":["Anamorós","Bolívar","Concepción de Oriente","Conchagua","El Carmen","El Sauce","Intipucá","La Unión","Lislique","Meanguera del Golfo","Nueva Esparta","Pasaquina","Polorós","San Alejo","San José","Santa Rosa de Lima","Yayantique","Yucuaiquín"],"Morazán":["Arambala","Cacaopera","Chilanga","Corinto","Delicias de Concepción","El Divisadero","El Rosario","Gualococti","Guatajiagua","Joateca","Jocoaitique","Jocoro","Lolotiquillo","Meanguera","Osicala","Perquín","San Carlos","San Fernando","San Francisco Gotera","San Isidro","San Simón","Sensembra","Sociedad","Torola","Yamabal","Yoloaiquín"],"San Miguel":["Carolina","Chapeltique","Chinameca","Chirilagua","Ciudad Barrios","Comacarán","El Tránsito","Lolotique","Moncagua","Nueva Guadalupe","Nuevo Edén de San Juan","Quelepa","San Antonio del Mosco","San Gerardo","San Jorge","San Luis de la Reina","San Miguel","San Rafael Oriente","Sesori","Uluazapa"],"San Salvador":["Aguilares","Apopa","Ayutuxtepeque","Cuscatancingo","Ciudad Delgado","El Paisnal","Guazapa","Ilopango","Mejicanos","Nejapa","Panchimalco","Rosario de Mora","San Marcos","San Martín","San Salvador","Santiago Texacuangos","Santo Tomás","Soyapango","Tonacatepeque"],"San Vicente":["Apastepeque","Guadalupe","San Cayetano Istepeque","San Esteban Catarina","San Ildefonso","San Lorenzo","San Sebastián","San Vicente","Santa Clara","Santo Domingo","Tecoluca","Tepetitán","Verapaz"],"Santa Ana":["Candelaria de la Frontera","Chalchuapa","Coatepeque","El Congo","El Porvenir","Masahuat","Metapán","San Antonio Pajonal","San Sebastián Salitrillo","Santa Ana","Santa Rosa Guachipilín","Santiago de la Frontera","Texistepeque"],"Sonsonate":["Acajutla","Armenia","Caluco","Cuisnahuat","Izalco","Juayúa","Nahuizalco","Nahulingo","Salcoatitán","San Antonio del Monte","San Julián","Santa Catarina Masahuat","Santa Isabel Ishuatán","Santo Domingo de Guzmán","Sonsonate","Sonzacate"],"Usulután":["Alegría","Berlín","California","Concepción Batres","El Triunfo","Ereguayquín","Estanzuelas","Jiquilisco","Jucuapa","Jucuarán","Mercedes Umaña","Nueva Granada","Ozatlán","Puerto El Triunfo","San Agustín","San Buenaventura","San Dionisio","San Francisco Javier","Santa Elena","Santa María","Santiago de María","Tecapán","Usulután"]};    
