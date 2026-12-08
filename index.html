@@ -395,65 +395,81 @@ function construirFilasFactura(d){
     precio: precioQueSePago({}, d)
   }];
 }
+function mostrarFacturaEditor(){
+  // Si ya hay filas, las usa, si no, crea una vacía
+  let filas = (typeof facturaFilas !== 'undefined' && facturaFilas.length) ? facturaFilas : [{codigo:'', desc:'', cant:1, precio:0}];
 
-function mostrarFacturaEditor(idx){
-  const d = datos[idx];
-  facturaActual = idx;
-  let filas = construirFilasFactura(d);
-  // Mismo cliente, mismo día -> se agregan todos en automático
-  datos.forEach((otro, j) => {
-    if(j === idx) return;
-    if(otro.cliente !== d.cliente) return;
-    let fechaActual = d.fechaInstalacion || d.fechaTrabajo || d.fecha;
-    let fechaOtro = otro.fechaInstalacion || otro.fechaTrabajo || otro.fecha;
-    if(fechaActual && fechaOtro && fechaActual === fechaOtro){
-      filas = filas.concat(construirFilasFactura(otro));
-    }
-  });
+  let total = 0;
+  filas.forEach(f => { total += (Number(f.cant||0)) * (Number(f.precio||0)); });
+
   let htmlFilas = filas.map((f,i)=>`
     <div class="flex gap-1 mb-2 items-start">
       <input value="${f.codigo}" data-f="codigo" data-i="${i}" class="w-[95px] shrink-0 border rounded-lg px-1 py-1 text-[11px] font-bold text-center">
       <textarea data-f="desc" data-i="${i}" rows="2" class="flex-1 border rounded-lg px-2 py-1 text-[11px] leading-tight resize-none">${f.desc}</textarea>
       <input type="number" value="${f.cant}" data-f="cant" data-i="${i}" class="w-[40px] border rounded-lg px-1 py-1 text-xs text-center">
       <input type="number" value="${f.precio}" data-f="precio" data-i="${i}" class="w-[70px] border rounded-lg px-1 py-1 text-xs text-right font-bold">
+      <button type="button" onclick="eliminarFilaFactura(this)" class="shrink-0 bg-red-100 text-red-600 font-bold rounded-lg px-2 py-1 text-xs">❌</button>
     </div>`).join('');
-  let total = filas.reduce((a,f)=>a+f.cant*f.precio,0);
+
   document.getElementById('modalFactura').innerHTML = `
-  <div class="bg-white rounded-3xl p-4 w-[95%] max-w-[460px] mx-auto shadow-2xl">
-    <div class="flex justify-between items-start">
-      <div>
-        <h2 class="text-lg font-black">🧾 Factura</h2>
-        <p class="text-xs text-gray-500 font-bold">${d.cliente} - ${d.telefono||''}</p>
-        <p class="text-[11px] text-gray-400">${d.departamento||''} ${d.municipio||''} • ${d.fechaInstalacion||''}</p>
-        <p class="text-[11px] bg-green-100 text-green-700 inline-block px-2 py-0.5 rounded-full font-black mt-1">Garantía 2 años hasta ${d.garantiaHasta||''}</p>
+    <div class="bg-white rounded-2xl p-4 w-[95%] max-w-[600px] mx-auto mt-10">
+      <h2 class="font-black text-lg mb-3">Factura</h2>
+      <div id="filasFactura">${htmlFilas}</div>
+      <button onclick="agregarFilaFactura()" class="text-blue-600 text-xs font-black mt-1">+ Agregar fila</button>
+      <div class="flex justify-between items-center mt-4 border-t pt-3">
+        <span class="font-black text-gray-500 text-sm">Total</span>
+        <span id="totalFactura" class="font-black text-xl">$${total.toFixed(2)}</span>
       </div>
-      <button onclick="cerrarFactura()" class="text-xl">✕</button>
-    </div>
-    <div class="grid grid-cols-[95px_1fr_40px_70px] gap-1 mt-3 mb-1 text-[10px] font-black text-white bg-blue-600 rounded-lg py-1.5 text-center">
-      <span>Código</span><span>Descripción</span><span>Cant.</span><span>Precio</span>
-    </div>
-    <div id="filasFactura">${htmlFilas}</div>
-    <button onclick="agregarFilaFactura()" class="text-blue-600 text-xs font-black mt-1">+ Agregar fila</button>
-    <div class="flex justify-between items-center mt-4 border-t pt-3">
-      <span class="font-black text-gray-500 text-sm">Total</span>
-      <span id="totalFactura" class="font-black text-xl">$${total.toFixed(2)}</span>
-    </div>
-    <div class="flex gap-2 mt-4">
-      <button onclick="cerrarFactura()" class="flex-1 py-2 rounded-xl font-black bg-gray-100">Cancelar</button>
-      <button onclick="enviarFacturaWhatsApp(${idx})" class="flex-1 py-2 rounded-xl font-black bg-green-500 text-white shadow">📤 Enviar Factura</button>
-    </div>
-  </div>`;
-  document.getElementById('modalFactura').classList.remove('hidden');
-  document.querySelectorAll('#filasFactura input').forEach(inp=>{
-    inp.oninput = ()=>{
-      let t = 0;
-      document.querySelectorAll('#filasFactura > div').forEach(row=>{
-        t += (row.querySelector('[data-f="cant"]').value||0) * (row.querySelector('[data-f="precio"]').value||0);
-      });
-      document.getElementById('totalFactura').innerText = '$'+t.toFixed(2);
-    }
+      <div class="flex gap-2 mt-4">
+        <button onclick="cerrarFactura()" class="flex-1 py-2 rounded-xl font-black bg-gray-100">Cancelar</button>
+        <button onclick="enviarFactura()" class="flex-1 py-2 rounded-xl font-black bg-green-500 text-white">Enviar Factura</button>
+      </div>
+    </div>`;
+
+  // Para que el total se actualice cuando escribís en cualquier fila que ya está
+  document.querySelectorAll('#filasFactura input, #filasFactura textarea').forEach(inp=>{
+    inp.oninput = actualizarTotalFactura;
   });
 }
+
+function agregarFilaFactura(){
+  const cont = document.getElementById('filasFactura');
+  if(!cont) return;
+  const i = cont.querySelectorAll(':scope > div').length;
+
+  const div = document.createElement('div');
+  div.className = 'flex gap-1 mb-2 items-start';
+  div.innerHTML = `
+    <input value="" data-f="codigo" data-i="${i}" class="w-[95px] shrink-0 border rounded-lg px-1 py-1 text-[11px] font-bold text-center" placeholder="Código">
+    <textarea data-f="desc" data-i="${i}" rows="2" class="flex-1 border rounded-lg px-2 py-1 text-[11px] leading-tight resize-none" placeholder="Descripción"></textarea>
+    <input type="number" value="1" data-f="cant" data-i="${i}" class="w-[40px] border rounded-lg px-1 py-1 text-xs text-center">
+    <input type="number" value="0" data-f="precio" data-i="${i}" class="w-[70px] border rounded-lg px-1 py-1 text-xs text-right font-bold">
+    <button type="button" onclick="eliminarFilaFactura(this)" class="shrink-0 bg-red-100 text-red-600 font-bold rounded-lg px-2 py-1 text-xs">❌</button>
+  `;
+  cont.appendChild(div);
+  actualizarTotalFactura();
+
+  div.querySelectorAll('input, textarea').forEach(inp=>{
+    inp.oninput = actualizarTotalFactura;
+  });
+}
+
+function eliminarFilaFactura(btn){
+  btn.closest('div').remove();
+  actualizarTotalFactura();
+}
+
+function actualizarTotalFactura(){
+  let t = 0;
+  document.querySelectorAll('#filasFactura > div').forEach(row=>{
+    const cant = row.querySelector('[data-f="cant"]');
+    const precio = row.querySelector('[data-f="precio"]');
+    if(cant && precio) t += (Number(cant.value||0)) * (Number(precio.value||0));
+  });
+  const totalEl = document.getElementById('totalFactura');
+  if(totalEl) totalEl.innerText = '$'+t.toFixed(2);
+}
+
 function cerrarFactura(){
   document.getElementById('modalFactura').classList.add('hidden');
   document.getElementById('modalFactura').innerHTML = '';
