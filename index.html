@@ -1506,7 +1506,7 @@ render = function(){
       </div>`;
     }).join('');
     if(html){
-      if(cont.innerHTML.includes('Sin mantenimientos')) cont.innerHTML = '';
+    if(cont.innerHTML.includes('Sin mantenimientos.</p>')) cont.innerHTML = '';
       cont.innerHTML += html;
     }
   }catch(e){ console.log('Manual mant error', e); }
