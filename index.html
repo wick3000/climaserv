@@ -1473,8 +1473,9 @@ function guardarMantenimientoNuevo(){
   let fecha = modal.querySelector('#mnFecha').value;
   if(!cliente) return alert('Poné el nombre del cliente');
   if(!fecha) return alert('Poné la fecha del último mantenimiento');
-  let f = new Date(fecha + 'T12:00:00');
-  f.setMonth(f.getMonth() + 6);
+ let frecuencia = Number(modal.querySelector('#mnFrecuencia').value || 3);
+let f = new Date(fecha + 'T12:00:00');
+f.setMonth(f.getMonth() + frecuencia); 
   let proximo = f.toISOString().slice(0,10);
   mantenimientosManuales.push({
     cliente, telefono, departamento, distrito,
