@@ -592,8 +592,16 @@ function generarPDFFactura(idx){
     });
 
     y = doc.lastAutoTable.finalY + 8;
-    doc.setFontSize(14); doc.setFont(undefined, 'bold');
+    doc.setFontSize(14); doc.setFont(undefined, '
     doc.text('Total: $' + total.toFixed(2), 196, y, {align:'right'});
+
+y += 12;
+doc.setFontSize(10); doc.setFont(undefined, 'italic');
+doc.text('Gracias por confiar en ClimaServ. Fue un placer atenderle.', 105, y, {align:'center'});
+
+y += 14;                                 
+    
+    
 
     y += 14;
     doc.setFontSize(10);
