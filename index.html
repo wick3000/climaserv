@@ -237,15 +237,8 @@ Cotización botón eliminar
 <div id="modalFactura" class="hidden fixed inset-0 bg-black bg-opacity-60 z-50 flex items-center justify-center p-2 overflow-y-auto"></div>  
 <div id="modalMant" class="hidden fixed inset-0 bg-black bg-opacity-60 z-50 flex items-center justify-center p-4"><div class="bg-white rounded-2xl p-4 w-full max-w-sm"><h3 class="font-black">🔧 Mantenimiento - Realizado</h3><p id="modalMantTexto" class="text-xs text-gray-500 mt-1 font-bold"></p><label class="text-xs font-black mt-2 block">¿Cuánto cobraste?</label><input id="inputMantMonto" type="number" inputmode="numeric" placeholder="Ej: 25 - Si fue gratis poné 0" class="w-full border-2 border-orange-400 p-3 rounded-xl my-2 font-black"><div class="flex gap-2 mt-3"><button onclick="confirmarMantenimientoModal()" class="flex-1 bg-green-600 text-white py-3 rounded-xl font-black">✓ Realizado</button><button onclick="cerrarModalMant()" class="flex-1 bg-gray-200 py-3 rounded-xl font-black">Cancelar</button></div></div></div>    
 <div id="modalCotizacion" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:999;align-items:flex-end;justify-content:center">  
-  <div style="background:white;width:100%;max-width:500px;border-radius:20px 20px 0 0;padding:20px;max-height:90vh;overflow:auto">  
-   <div id="modalMantenimientoNuevo" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-  <div class="bg-white rounded-3xl p-4 w-full max-w-[420px] shadow-2xl">
-    <div class="flex justify-between items-center">
-      <h2 class="text-lg font-black">➕ Mantenimiento Cliente Nuevo</h2>
-      <button onclick="cerrarModalMantenimientoNuevo()" class="text-xl">✕</button>
-    </div>
-    <p class="text-xs text-gray-500 font-bold mt-1">Cliente al que NO le instalaste, pero le das mantenimiento</p>
-    <label class="text-xs font-black mt-3 block">Nombre del cliente</label>
+  <div style="background:white;width:100%;max-width:500px;border-radius:20px 20px 0 0;padding:20px;max-height:90vh;overflow:auto">
+      <label class="text-xs font-black mt-3 block">Nombre del cliente</label>
     <input id="mnCliente" class="w-full border rounded-xl px-3 py-2 text-sm" placeholder="Ej: Douglas Adalberto">
     <label class="text-xs font-black mt-2 block">Teléfono</label>
     <input id="mnTelefono" class="w-full border rounded-xl px-3 py-2 text-sm" placeholder="7000-0000">
@@ -263,6 +256,13 @@ Cotización botón eliminar
     </div>
   </div>
 </div>
+  <div id="modalMantenimientoNuevo" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+  <div class="bg-white rounded-3xl p-4 w-full max-w-[420px] shadow-2xl">
+    <div class="flex justify-between items-center">
+      <h2 class="text-lg font-black">➕ Mantenimiento Cliente Nuevo</h2>
+      <button onclick="cerrarModalMantenimientoNuevo()" class="text-xl">✕</button>
+    </div>
+    <p class="text-xs text-gray-500 font-bold mt-1">Cliente al que NO le instalaste, pero le das mantenimiento</p>
     <div style="font-size:22px;font-weight:900">🧾 Cotización</div>  
     <div id="cotInfo" style="color:#666;margin:6px 0 14px;font-weight:600"></div>  
   
@@ -1402,7 +1402,122 @@ function enviarWhatsAppDesdeModal(){
     }  
   } catch (err) { console.log('Compartir cancelado, descargando...', err); }  
   doc.save(nombreArchivo);  
-}  
+} 
+// ===== MANTENIMIENTOS MANUALES - CLIENTE NUEVO, CONVIVE CON HEREDADO =====
+let mantenimientosManuales = JSON.parse(localStorage.getItem('mantenimientosManuales') || '[]');
+
+function mostrarModalMantenimientoNuevo(){
+  // Lo sacamos de adentro de Cotización si quedó mal pegado
+  let m = document.getElementById('modalMantenimientoNuevo');
+  if(m && m.parentElement && m.parentElement.id !== 'body' && document.body){
+    document.body.appendChild(m);
+  }
+  if(m) m.classList.remove('hidden');
+  let f = document.getElementById('mnFecha');
+  if(f) f.value = new Date().toISOString().slice(0,10);
+}
+function cerrarModalMantenimientoNuevo(){
+  let m = document.getElementById('modalMantenimientoNuevo');
+  if(m) m.classList.add('hidden');
+}
+function guardarMantenimientoNuevo(){
+  let cliente = document.getElementById('mnCliente').value.trim();
+  let telefono = document.getElementById('mnTelefono').value.trim();
+  let departamento = document.getElementById('mnDepartamento').value.trim();
+  let distrito = document.getElementById('mnDistrito').value.trim();
+  let equipos = Number(document.getElementById('mnEquipos').value || 1);
+  let fecha = document.getElementById('mnFecha').value;
+  if(!cliente) return alert('Poné el nombre del cliente');
+  if(!fecha) return alert('Poné la fecha del último mantenimiento');
+  let f = new Date(fecha + 'T12:00:00');
+  f.setMonth(f.getMonth() + 6);
+  let proximo = f.toISOString().slice(0,10);
+  mantenimientosManuales.push({
+    cliente, telefono, departamento, distrito,
+    equipos, fechaUltimo: fecha, proximo: proximo,
+    tipo: 'manual', id: Date.now(),
+    historialMant: []
+  });
+  localStorage.setItem('mantenimientosManuales', JSON.stringify(mantenimientosManuales));
+  cerrarModalMantenimientoNuevo();
+  document.getElementById('mnCliente').value = '';
+  document.getElementById('mnTelefono').value = '';
+  render();
+}
+function hacerMantenimientoManual(id){
+  let m = mantenimientosManuales.find(x => x.id === id);
+  if(!m) return;
+  let hoy = new Date().toISOString().slice(0,10);
+  let monto = prompt('¿Cuánto cobraste? Si fue gratis poné 0', '25');
+  if(monto === null) return;
+  m.historialMant = m.historialMant || [];
+  m.historialMant.push({fecha: hoy, costo: Number(monto)||0});
+  m.fechaUltimo = hoy;
+  let f = new Date(hoy + 'T12:00:00');
+  f.setMonth(f.getMonth() + 6);
+  m.proximo = f.toISOString().slice(0,10);
+  localStorage.setItem('mantenimientosManuales', JSON.stringify(mantenimientosManuales));
+  render();
+}
+function eliminarMantenimientoManual(id){
+  if(!confirm('¿Borrar este cliente de mantenimientos?')) return;
+  mantenimientosManuales = mantenimientosManuales.filter(x => x.id !== id);
+  localStorage.setItem('mantenimientosManuales', JSON.stringify(mantenimientosManuales));
+  render();
+}
+
+// Esto hace que los manuales aparezcan en la misma lista, sin tocar lo heredado
+let _renderOriginal = render;
+render = function(){
+  _renderOriginal();
+  try{
+    let cont = document.getElementById('listaMant');
+    if(!cont) return;
+    let hoy = new Date(); hoy.setHours(12,0,0,0);
+    let manuales = mantenimientosManuales.map(m => {
+      let vence = new Date((m.proximo||'') + 'T12:00:00');
+      let dias = Math.round((vence - hoy)/(1000*60*60*24));
+      return {m, dias};
+    });
+    // Filtro Todos / Por vencer / Vencidos
+    if(filtroMant === 'porvencer') manuales = manuales.filter(x => x.dias <= 30 && x.dias >= 0);
+    if(filtroMant === 'vencidos') manuales = manuales.filter(x => x.dias < 0);
+    manuales.sort((a,b) => a.dias - b.dias);
+
+    // Contadores: sumamos los manuales a los que ya calculó render()
+    let alDiaEl = document.getElementById('mantAlDia');
+    let porVencerEl = document.getElementById('mantPorVencer');
+    let vencidosEl = document.getElementById('mantVencidos');
+    if(alDiaEl) alDiaEl.innerText = Number(alDiaEl.innerText||0) + manuales.filter(x => x.dias > 30).length;
+    if(porVencerEl) porVencerEl.innerText = Number(porVencerEl.innerText||0) + manuales.filter(x => x.dias <= 30 && x.dias >= 0).length;
+    if(vencidosEl) vencidosEl.innerText = Number(vencidosEl.innerText||0) + manuales.filter(x => x.dias < 0).length;
+
+    let html = manuales.map(({m, dias}) => {
+      let color = dias < 0 ? 'bg-red-50 border-red-300' : (dias <= 30 ? 'bg-yellow-50 border-yellow-300' : 'bg-green-50 border-green-300');
+      let textoDias = dias > 0 ? dias + ' días' : dias === 0 ? 'HOY toca' : Math.abs(dias) + ' días sin mant.';
+      let hist = (m.historialMant||[]).map(h => h.fecha + ' - $' + h.costo).join(' • ');
+      let totalHist = (m.historialMant||[]).reduce((s,h) => s + (h.costo||0), 0);
+      return `<div class="bg-white p-4 rounded-2xl shadow border">
+        <p class="font-black text-lg">${m.cliente} - ${m.telefono||''} <span class="text-[10px] bg-blue-600 text-white px-2 py-0.5 rounded-full align-middle">CLIENTE NUEVO</span></p>
+        <p class="text-xs text-gray-500 font-bold">Equipos: ${m.equipos||1} • Manual, no instalado por ClimaServ</p>
+        <div class="border ${color} rounded-xl p-3 mt-2">
+          <p class="text-xs font-black">${m.departamento||'-'} ${m.distrito?'- '+m.distrito:''} • ${m.equipos||1} equipo(s)</p>
+          <p class="text-xs font-black">Último: ${m.fechaUltimo||'-'} • Toca: ${m.proximo||'-'} • Cada 6 meses</p>
+          <p class="text-sm font-black ${dias<0?'text-red-600':dias<=30?'text-yellow-600':'text-green-600'}">${textoDias}</p>
+          <p class="text-xs font-bold">Historial: ${hist||'Sin mantenimientos'} • Total: $${totalHist}</p>
+          <div class="flex gap-2 mt-2">
+            <button type="button" onclick="hacerMantenimientoManual(${m.id})" class="bg-green-600 text-white px-3 py-1 rounded-full font-black text-xs">Realizado<br>Mantenimiento</button>
+            <button type="button" onclick="eliminarMantenimientoManual(${m.id})" class="bg-red-100 text-red-600 px-3 py-1 rounded-full font-black text-xs">🗑️ Borrar</button>
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+    if(html){
+      if(cont.innerHTML.includes('Sin mantenimientos')) cont.innerHTML = '';
+      cont.innerHTML += html;
+    }
+  }catch(e){ console.log('Manual mant error', e); }
+};  
 </script>    
 </body>    
 </html>  
