@@ -1419,7 +1419,7 @@ function cerrarModalMantenimientoNuevo(){
   if(m) m.classList.add('hidden');
 }
 function guardarMantenimientoNuevo(){
-  let modal = getModalAbierto();
+  let modal = document.getElementById('modalMantenimientoNuevo');
   let cliente = modal.querySelector('#mnCliente').value.trim();
   let telefono = modal.querySelector('#mnTelefono').value.trim();
   let departamento = modal.querySelector('#mnDepartamento').value.trim();
@@ -1464,53 +1464,57 @@ function eliminarMantenimientoManual(id){
   localStorage.setItem('mantenimientosManuales', JSON.stringify(mantenimientosManuales));
   render();
 }
-let _renderOriginal = render;
-render = function(){
-  _renderOriginal();
-  try{
-    let cont = document.getElementById('listaMant');
-    if(!cont) return;
-    let hoy = new Date(); hoy.setHours(12,0,0,0);
-    let manuales = mantenimientosManuales.map(m => {
-      let vence = new Date((m.proximo||'') + 'T12:00:00');
-      let dias = Math.round((vence - hoy)/(1000*60*60*24));
-      return {m, dias};
-    });
-    if(filtroMant === 'porvencer') manuales = manuales.filter(x => x.dias <= 30 && x.dias >= 0);
-    if(filtroMant === 'vencidos') manuales = manuales.filter(x => x.dias < 0);
-    manuales.sort((a,b) => a.dias - b.dias);
-    let alDiaEl = document.getElementById('mantAlDia');
-    let porVencerEl = document.getElementById('mantPorVencer');
-    let vencidosEl = document.getElementById('mantVencidos');
-    if(alDiaEl) alDiaEl.innerText = Number(alDiaEl.innerText||0) + manuales.filter(x => x.dias > 30).length;
-    if(porVencerEl) porVencerEl.innerText = Number(porVencerEl.innerText||0) + manuales.filter(x => x.dias <= 30 && x.dias >= 0).length;
-    if(vencidosEl) vencidosEl.innerText = Number(vencidosEl.innerText||0) + manuales.filter(x => x.dias < 0).length;
-    let html = manuales.map(({m, dias}) => {
-      let color = dias < 0 ? 'bg-red-50 border-red-300' : (dias <= 30 ? 'bg-yellow-50 border-yellow-300' : 'bg-green-50 border-green-300');
-      let textoDias = dias > 0 ? dias + ' días' : dias === 0 ? 'HOY toca' : Math.abs(dias) + ' días sin mant.';
-      let hist = (m.historialMant||[]).map(h => h.fecha + ' - $' + h.costo).join(' • ');
-      let totalHist = (m.historialMant||[]).reduce((s,h) => s + (h.costo||0), 0);
-      return `<div class="bg-white p-4 rounded-2xl shadow border">
-        <p class="font-black text-lg">${m.cliente} - ${m.telefono||''} <span class="text-[10px] bg-blue-600 text-white px-2 py-0.5 rounded-full align-middle">CLIENTE NUEVO</span></p>
-        <p class="text-xs text-gray-500 font-bold">Equipos: ${m.equipos||1} • Manual, no instalado por ClimaServ</p>
-        <div class="border ${color} rounded-xl p-3 mt-2">
-          <p class="text-xs font-black">${m.departamento||'-'} ${m.distrito?'- '+m.distrito:''} • ${m.equipos||1} equipo(s)</p>
-          <p class="text-xs font-black">Último: ${m.fechaUltimo||'-'} • Toca: ${m.proximo||'-'} • Cada 6 meses</p>
-          <p class="text-sm font-black ${dias<0?'text-red-600':dias<=30?'text-yellow-600':'text-green-600'}">${textoDias}</p>
-          <p class="text-xs font-bold">Historial: ${hist||'Sin mantenimientos'} • Total: $${totalHist}</p>
-          <div class="flex gap-2 mt-2">
-            <button type="button" onclick="hacerMantenimientoManual(${m.id})" class="bg-green-600 text-white px-3 py-1 rounded-full font-black text-xs">Realizado<br>Mantenimiento</button>
-            <button type="button" onclick="eliminarMantenimientoManual(${m.id})" class="bg-red-100 text-red-600 px-3 py-1 rounded-full font-black text-xs">🗑️ Borrar</button>
+if(!render._yaParcheado){
+  let _renderOriginal = render;
+  render = function(){
+    _renderOriginal();
+    try{
+      let cont = document.getElementById('listaMant');
+      if(!cont) return;
+      let hoy = new Date(); hoy.setHours(12,0,0,0);
+      let manuales = mantenimientosManuales.map(m => {
+        let vence = new Date((m.proximo||'') + 'T12:00:00');
+        let dias = Math.round((vence - hoy)/(1000*60*60*24));
+        return {m, dias};
+      });
+      if(filtroMant === 'porvencer') manuales = manuales.filter(x => x.dias <= 30 && x.dias >= 0);
+      if(filtroMant === 'vencidos') manuales = manuales.filter(x => x.dias < 0);
+      manuales.sort((a,b) => a.dias - b.dias);
+      let alDiaEl = document.getElementById('mantAlDia');
+      let porVencerEl = document.getElementById('mantPorVencer');
+      let vencidosEl = document.getElementById('mantVencidos');
+      if(alDiaEl) alDiaEl.innerText = Number(alDiaEl.innerText||0) + manuales.filter(x => x.dias > 30).length;
+      if(porVencerEl) porVencerEl.innerText = Number(porVencerEl.innerText||0) + manuales.filter(x => x.dias <= 30 && x.dias >= 0).length;
+      if(vencidosEl) vencidosEl.innerText = Number(vencidosEl.innerText||0) + manuales.filter(x => x.dias < 0).length;
+      let html = manuales.map(({m, dias}) => {
+        let color = dias < 0 ? 'bg-red-50 border-red-300' : (dias <= 30 ? 'bg-yellow-50 border-yellow-300' : 'bg-green-50 border-green-300');
+        let textoDias = dias > 0 ? dias + ' días' : dias === 0 ? 'HOY toca' : Math.abs(dias) + ' días sin mant.';
+        let hist = (m.historialMant||[]).map(h => h.fecha + ' - $' + h.costo).join(' • ');
+        let totalHist = (m.historialMant||[]).reduce((s,h) => s + (h.costo||0), 0);
+        return `<div class="bg-white p-4 rounded-2xl shadow border">
+          <p class="font-black text-lg">${m.cliente} - ${m.telefono||''} <span class="text-[10px] bg-blue-600 text-white px-2 py-0.5 rounded-full align-middle">CLIENTE NUEVO</span></p>
+          <p class="text-xs text-gray-500 font-bold">Equipos: ${m.equipos||1} • Manual, no instalado por ClimaServ</p>
+          <div class="border ${color} rounded-xl p-3 mt-2">
+            <p class="text-xs font-black">${m.departamento||'-'} ${m.distrito?'- '+m.distrito:''} • ${m.equipos||1} equipo(s)</p>
+            <p class="text-xs font-black">Último: ${m.fechaUltimo||'-'} • Toca: ${m.proximo||'-'} • Cada 6 meses</p>
+            <p class="text-sm font-black ${dias<0?'text-red-600':dias<=30?'text-yellow-600':'text-green-600'}">${textoDias}</p>
+            <p class="text-xs font-bold">Historial: ${hist||'Sin mantenimientos'} • Total: $${totalHist}</p>
+            <div class="flex gap-2 mt-2">
+              <button type="button" onclick="hacerMantenimientoManual(${m.id})" class="bg-green-600 text-white px-3 py-1 rounded-full font-black text-xs">Realizado<br>Mantenimiento</button>
+              <button type="button" onclick="eliminarMantenimientoManual(${m.id})" class="bg-red-100 text-red-600 px-3 py-1 rounded-full font-black text-xs">🗑️ Borrar</button>
+            </div>
           </div>
-        </div>
-      </div>`;
-    }).join('');
-    if(html){
-    if(cont.innerHTML.includes('Sin mantenimientos.</p>')) cont.innerHTML = '';
-      cont.innerHTML += html;
-    }
-  }catch(e){ console.log('Manual mant error', e); }
-};
+        </div>`;
+      }).join('');
+      if(html){
+        if(cont.innerHTML.includes('Sin mantenimientos.</p>')) cont.innerHTML = '';
+        cont.innerHTML += html;
+      }
+    }catch(e){ console.log('Manual mant error', e); }
+  };
+  render._yaParcheado = true;
+}
+render();
 </script>    
 </body>    
 </html>  
