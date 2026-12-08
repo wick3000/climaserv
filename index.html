@@ -437,8 +437,7 @@ function mostrarFacturaEditor(idx){
       <div>  
         <h2 class="text-lg font-black">🧾 Factura</h2>  
         <p class="text-xs text-gray-500 font-bold">${d.cliente} - ${d.telefono||''}</p>  
-        <p class="text-[11px] text-gray-400">${lugaresTexto} • ${d.fechaInstalacion||''}</p>  
-        <p class="text-[11px] bg-green-100 text-green-700 inline-block px-2 py-0.5 rounded-full font-black mt-1">Garantía 2 años hasta ${d.garantiaHasta||''}</p>  
+        <p class="text-[11px] text-gray-400">${lugaresTexto} • ${d.fechaInstalacion||''}</p>
       </div>  
       <button onclick="cerrarFactura()" class="text-xl">✕</button>  
     </div>  
@@ -568,11 +567,7 @@ function generarPDFFactura(idx){
     doc.setFont(undefined, 'normal');
     doc.text(lugaresTexto, 36, y);
     y += 7;
-    doc.setFont(undefined, 'bold');
-    doc.text('Garantia:', 14, y);
-    doc.setFont(undefined, 'normal');
-    doc.text('2 anos hasta ' + (d.garantiaHasta||''), 36, y);
-    y += 7;
+
     doc.setFontSize(10); doc.setTextColor(100,100,100);
     doc.text('Fecha: ' + (d.fechaInstalacion||''), 14, y);
     doc.setTextColor(0,0,0);
