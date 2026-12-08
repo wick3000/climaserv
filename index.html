@@ -384,7 +384,22 @@ function precioQueSePago(e, d){
   return d.monto || d.precioVenta || d.pagado || d.precio || d.total || d.valor ||
          e.precioVenta || e.pagado || e.precio || e.monto || e.total || e.costoVenta || e.valor || 0;
 }
-
+function formatearLugaresFactura(listaTrabajos){
+  let lugares = [];
+  listaTrabajos.forEach(t=>{
+    let dep = (t.departamento||'').trim();
+    let dist = (t.distrito || t.municipio || '').trim();
+    let texto = '';
+    if(dep && dist) texto = dep + ' - ' + dist;
+    else texto = dep || dist;
+    if(texto && !lugares.includes(texto)) lugares.push(texto);
+  });
+  if(lugares.length === 0) return '';
+  if(lugares.length === 1) return lugares[0];
+  if(lugares.length === 2) return lugares[0] + ' y ' + lugares[1];
+  let ultimo = lugares.pop();
+  return lugares.join(', ') + ' y ' + ultimo;
+}
 // --- ARCHIVO 1: FACTURA EDITABLE ---
 function construirFilasFactura(d){
   return [{
@@ -394,11 +409,12 @@ function construirFilasFactura(d){
     precio: precioQueSePago({}, d)
   }];
 }
-
 function mostrarFacturaEditor(idx){
   const d = datos[idx];
   facturaActual = idx;
   let filas = construirFilasFactura(d);
+  let trabajosFactura = [d];
+
   // Mismo cliente, mismo día -> se agregan todos en automático
   datos.forEach((otro, j) => {
     if(j === idx) return;
@@ -407,8 +423,11 @@ function mostrarFacturaEditor(idx){
     let fechaOtro = otro.fechaInstalacion || otro.fechaTrabajo || otro.fecha;
     if(fechaActual && fechaOtro && fechaActual === fechaOtro){
       filas = filas.concat(construirFilasFactura(otro));
+      trabajosFactura.push(otro);
     }
   });
+
+  let lugaresTexto = formatearLugaresFactura(trabajosFactura);
 
   let htmlFilas = filas.map((f,i)=>`
     <div class="flex gap-1 mb-2 items-start">
@@ -427,7 +446,7 @@ function mostrarFacturaEditor(idx){
       <div>
         <h2 class="text-lg font-black">🧾 Factura</h2>
         <p class="text-xs text-gray-500 font-bold">${d.cliente} - ${d.telefono||''}</p>
-        <p class="text-[11px] text-gray-400">${d.departamento||''} ${d.municipio||''} • ${d.fechaInstalacion||''}</p>
+        <p class="text-[11px] text-gray-400">${lugaresTexto} • ${d.fechaInstalacion||''}</p>
         <p class="text-[11px] bg-green-100 text-green-700 inline-block px-2 py-0.5 rounded-full font-black mt-1">Garantía 2 años hasta ${d.garantiaHasta||''}</p>
       </div>
       <button onclick="cerrarFactura()" class="text-xl">✕</button>
@@ -443,7 +462,7 @@ function mostrarFacturaEditor(idx){
     </div>
     <div class="flex gap-2 mt-4">
       <button onclick="cerrarFactura()" class="flex-1 py-2 rounded-xl font-black bg-gray-100">Cancelar</button>
-      <button onclick="enviarFacturaWhatsApp(${idx})" class="flex-1 py-2 rounded-xl font-black bg-green-500 text-white shadow">📤 Enviar Factura</button>
+      <button onclick="generarPDFFactura(${idx})" class="flex-1 py-2 rounded-xl font-black bg-red-500 text-white shadow">📄 Generar PDF</button>
     </div>
   </div>`;
 
@@ -452,7 +471,7 @@ function mostrarFacturaEditor(idx){
     inp.oninput = ()=> actualizarTotalFactura();
   });
 }
-function agregarFilaFactura(){
+  function agregarFilaFactura(){
   const cont = document.getElementById('filasFactura');
   if(!cont) return;
   const i = cont.querySelectorAll(':scope > div').length;
