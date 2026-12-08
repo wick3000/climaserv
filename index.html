@@ -507,7 +507,6 @@ function generarPDFFactura(idx){
   try{
     const d = datos[idx];
     if(!d) return alert('No hay datos');
-    cerrarFactura();
 
     // Filas que están en pantalla
     let filasPDF = [];
@@ -531,6 +530,9 @@ function generarPDFFactura(idx){
       if(f1 && f2 && f1===f2) trabajosPDF.push(otro);
     });
     let lugaresTexto = formatearLugaresFactura(trabajosPDF);
+
+    // AHORA SÍ cerramos, ya tenemos todo guardado
+    cerrarFactura();
 
     // ===== MISMA LOGICA DE COTIZACION Y REPORTE, COPIADA TAL CUAL =====
     const { jsPDF } = window.jspdf;
