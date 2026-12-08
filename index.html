@@ -475,46 +475,41 @@ function enviarFacturaWhatsApp(idx){
   cerrarFactura();
 }
 function agregarFilaFactura(){
-  facturaFilas.push({codigo:'',descripcion:'',cantidad:1,unitario:0});
-  const tbody = document.getElementById('tbodyFactura');
-  const i = facturaFilas.length-1;
-  const f = facturaFilas[i];
-  if(!tbody) return;
-  tbody.insertAdjacentHTML('beforeend', `<tr>
-    <td><input value="${f.codigo}" onchange="facturaFilas[${i}].codigo=this.value" style="width:80px"></td>
-    <td><input value="${f.descripcion}" onchange="facturaFilas[${i}].descripcion=this.value" style="width:100%"></td>
-    <td><input type="number" value="1" onchange="facturaFilas[${i}].cantidad=+this.value;actualizarTotalFactura()" style="width:50px"></td>
-    <td><input type="number" value="0" onchange="facturaFilas[${i}].unitario=+this.value;actualizarTotalFactura()" style="width:70px"></td>
-    <td id="imp-${i}">$0.00</td>
-    <td><button onclick="quitarFilaFactura(${i})">X</button></td></tr>`);
+  const cont = document.getElementById('filasFactura');
+  if(!cont) return;
+  const i = cont.querySelectorAll(':scope > div').length;
+
+  const div = document.createElement('div');
+  div.className = 'flex gap-1 mb-2 items-start';
+  div.innerHTML = `
+    <input value="" data-f="codigo" data-i="${i}" class="w-[95px] shrink-0 border rounded-lg px-1 py-1 text-[11px] font-bold text-center" placeholder="Código">
+    <textarea data-f="desc" data-i="${i}" rows="2" class="flex-1 border rounded-lg px-2 py-1 text-[11px] leading-tight resize-none" placeholder="Descripción"></textarea>
+    <input type="number" value="1" data-f="cant" data-i="${i}" class="w-[40px] border rounded-lg px-1 py-1 text-xs text-center">
+    <input type="number" value="0" data-f="precio" data-i="${i}" class="w-[70px] border rounded-lg px-1 py-1 text-xs text-right font-bold">
+    <button type="button" onclick="eliminarFilaFactura(this)" class="shrink-0 bg-red-100 text-red-600 font-bold rounded-lg px-2 py-1 text-xs">❌</button>
+  `;
+  cont.appendChild(div);
   actualizarTotalFactura();
-}
-function quitarFilaFactura(i){
-  facturaFilas.splice(i,1);
-  const tbody = document.getElementById('tbodyFactura');
-  if(!tbody) return;
-  tbody.innerHTML = facturaFilas.map((f,j)=>`
-    <tr>
-      <td><input value="${f.codigo}" onchange="facturaFilas[${j}].codigo=this.value" style="width:80px"></td>
-      <td><input value="${f.descripcion}" onchange="facturaFilas[${j}].descripcion=this.value" style="width:100%"></td>
-      <td><input type="number" value="${f.cantidad}" onchange="facturaFilas[${j}].cantidad=+this.value;actualizarTotalFactura()" style="width:50px"></td>
-      <td><input type="number" value="${f.unitario}" onchange="facturaFilas[${j}].unitario=+this.value;actualizarTotalFactura()" style="width:70px"></td>
-      <td id="imp-${j}">$${(f.cantidad*f.unitario).toFixed(2)}</td>
-      <td><button onclick="quitarFilaFactura(${j})">X</button></td>
-    </tr>`).join('');
-  actualizarTotalFactura();
-}
-function actualizarTotalFactura(){
-  let total = 0;
-  facturaFilas.forEach((f,i)=>{
-    const imp = (Number(f.cantidad)||0)*(Number(f.unitario)||0);
-    total += imp;
-    const el = document.getElementById('imp-'+i);
-    if(el) el.textContent = '$'+imp.toFixed(2);
+
+  div.querySelectorAll('input, textarea').forEach(inp=>{
+    inp.oninput = actualizarTotalFactura;
   });
-  const t = document.getElementById('totalFactura');
-  if(t) t.textContent = '$'+total.toFixed(2);
-  return total;
+}
+
+function eliminarFilaFactura(btn){
+  btn.closest('div').remove();
+  actualizarTotalFactura();
+}
+
+function actualizarTotalFactura(){
+  let t = 0;
+  document.querySelectorAll('#filasFactura > div').forEach(row=>{
+    const cant = row.querySelector('[data-f="cant"]');
+    const precio = row.querySelector('[data-f="precio"]');
+    if(cant && precio) t += (Number(cant.value||0)) * (Number(precio.value||0));
+  });
+  const totalEl = document.getElementById('totalFactura');
+  if(totalEl) totalEl.innerText = '$'+t.toFixed(2);
 }
 async function enviarFacturaPDF(idx){
   const d = datos[idx];
