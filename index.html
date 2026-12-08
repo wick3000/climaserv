@@ -395,10 +395,8 @@ function construirFilasFactura(d){
     precio: precioQueSePago({}, d)
   }];
 }
-function mostrarFacturaEditor(){
-  // Si ya hay filas, las usa, si no, crea una vacía
+function mostrarFacturaEditor(idx){
   let filas = (typeof facturaFilas !== 'undefined' && facturaFilas.length) ? facturaFilas : [{codigo:'', desc:'', cant:1, precio:0}];
-
   let total = 0;
   filas.forEach(f => { total += (Number(f.cant||0)) * (Number(f.precio||0)); });
 
@@ -411,9 +409,10 @@ function mostrarFacturaEditor(){
       <button type="button" onclick="eliminarFilaFactura(this)" class="shrink-0 bg-red-100 text-red-600 font-bold rounded-lg px-2 py-1 text-xs">❌</button>
     </div>`).join('');
 
-  document.getElementById('modalFactura').innerHTML = `
-    <div class="bg-white rounded-2xl p-4 w-[95%] max-w-[600px] mx-auto mt-10">
-      <h2 class="font-black text-lg mb-3">Factura</h2>
+  document.getElementById('modalTitulo').innerText = 'Factura';
+  document.getElementById('modalSerieTexto').innerText = '';
+
+  document.querySelector('.modal-compacto-body').innerHTML = `
       <div id="filasFactura">${htmlFilas}</div>
       <button onclick="agregarFilaFactura()" class="text-blue-600 text-xs font-black mt-1">+ Agregar fila</button>
       <div class="flex justify-between items-center mt-4 border-t pt-3">
@@ -421,17 +420,21 @@ function mostrarFacturaEditor(){
         <span id="totalFactura" class="font-black text-xl">$${total.toFixed(2)}</span>
       </div>
       <div class="flex gap-2 mt-4">
-        <button onclick="cerrarFactura()" class="flex-1 py-2 rounded-xl font-black bg-gray-100">Cancelar</button>
+        <button onclick="cerrarModalSerie()" class="flex-1 py-2 rounded-xl font-black bg-gray-100">Cancelar</button>
         <button onclick="enviarFactura()" class="flex-1 py-2 rounded-xl font-black bg-green-500 text-white">Enviar Factura</button>
-      </div>
-    </div>`;
+      </div>`;
 
-  // Para que el total se actualice cuando escribís en cualquier fila que ya está
   document.querySelectorAll('#filasFactura input, #filasFactura textarea').forEach(inp=>{
     inp.oninput = actualizarTotalFactura;
   });
-}
 
+  // Mostrar el modal que SÍ existe
+  const modal = document.getElementById('modalSerie');
+  if(modal){
+    modal.classList.remove('hidden');
+    modal.style.display = 'flex';
+  }
+}
 function agregarFilaFactura(){
   const cont = document.getElementById('filasFactura');
   if(!cont) return;
