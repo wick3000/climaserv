@@ -1441,7 +1441,7 @@ function cerrarModalMantenimientoNuevo(){
   let m = document.getElementById('modalMantenimientoNuevo');
   if(m) m.classList.add('hidden');
 }
-  function cargarDistritosMant(){
+function cargarDistritosMant(){
   let depto = document.getElementById('mnDepartamento').value;
   let sel = document.getElementById('mnDistrito');
   let distritos = {
@@ -1473,13 +1473,14 @@ function guardarMantenimientoNuevo(){
   let fecha = modal.querySelector('#mnFecha').value;
   if(!cliente) return alert('Poné el nombre del cliente');
   if(!fecha) return alert('Poné la fecha del último mantenimiento');
- let frecuencia = Number(modal.querySelector('#mnFrecuencia').value || 3);
-let f = new Date(fecha + 'T12:00:00');
-f.setMonth(f.getMonth() + frecuencia); 
+  let frecuencia = Number(modal.querySelector('#mnFrecuencia').value || 3);
+  let f = new Date(fecha + 'T12:00:00');
+  f.setMonth(f.getMonth() + frecuencia);
   let proximo = f.toISOString().slice(0,10);
   mantenimientosManuales.push({
     cliente, telefono, departamento, distrito,
     equipos, fechaUltimo: fecha, proximo: proximo,
+    frecuencia: frecuencia,
     tipo: 'manual', id: Date.now(),
     historialMant: []
   });
@@ -1498,8 +1499,9 @@ function hacerMantenimientoManual(id){
   m.historialMant = m.historialMant || [];
   m.historialMant.push({fecha: hoy, costo: Number(monto)||0});
   m.fechaUltimo = hoy;
+  let frecuencia = Number(m.frecuencia || 3);
   let f = new Date(hoy + 'T12:00:00');
-  f.setMonth(f.getMonth() + 6);
+  f.setMonth(f.getMonth() + frecuencia);
   m.proximo = f.toISOString().slice(0,10);
   localStorage.setItem('mantenimientosManuales', JSON.stringify(mantenimientosManuales));
   render();
@@ -1542,7 +1544,7 @@ if(!render._yaParcheado){
           <p class="text-xs text-gray-500 font-bold">Equipos: ${m.equipos||1} • Manual, no instalado por ClimaServ</p>
           <div class="border ${color} rounded-xl p-3 mt-2">
             <p class="text-xs font-black">${m.departamento||'-'} ${m.distrito?'- '+m.distrito:''} • ${m.equipos||1} equipo(s)</p>
-            <p class="text-xs font-black">Último: ${m.fechaUltimo||'-'} • Toca: ${m.proximo||'-'} • Cada 6 meses</p>
+            <p class="text-xs font-black">Último: ${m.fechaUltimo||'-'} • Toca: ${m.proximo||'-'} • Cada ${m.frecuencia || 6} meses</p>
             <p class="text-sm font-black ${dias<0?'text-red-600':dias<=30?'text-yellow-600':'text-green-600'}">${textoDias}</p>
             <p class="text-xs font-bold">Historial: ${hist||'Sin mantenimientos'} • Total: $${totalHist}</p>
             <div class="flex gap-2 mt-2">
