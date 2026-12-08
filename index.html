@@ -1422,30 +1422,34 @@ function enviarWhatsAppDesdeModal(){
   } catch (err) { console.log('Compartir cancelado, descargando...', err); }  
   doc.save(nombreArchivo);  
 } 
-// ===== MANTENIMIENTOS MANUALES - CLIENTE NUEVO, CONVIVE CON HEREDADO =====
+// ===== MANTENIMIENTOS MANUALES - CLIENTE NUEVO, CORREGIDO =====
 let mantenimientosManuales = JSON.parse(localStorage.getItem('mantenimientosManuales') || '[]');
 
+function getModalAbierto(){
+  let todos = document.querySelectorAll('#modalMantenimientoNuevo');
+  for(let m of todos){ if(!m.classList.contains('hidden')) return m; }
+  return document.getElementById('modalMantenimientoNuevo');
+}
 function mostrarModalMantenimientoNuevo(){
-  // Lo sacamos de adentro de Cotización si quedó mal pegado
-  let m = document.getElementById('modalMantenimientoNuevo');
-  if(m && m.parentElement && m.parentElement.id !== 'body' && document.body){
+  let m = getModalAbierto();
+  if(m){
     document.body.appendChild(m);
+    m.classList.remove('hidden');
   }
-  if(m) m.classList.remove('hidden');
-  let f = document.getElementById('mnFecha');
+  let f = m ? m.querySelector('#mnFecha') : document.getElementById('mnFecha');
   if(f) f.value = new Date().toISOString().slice(0,10);
 }
 function cerrarModalMantenimientoNuevo(){
-  let m = document.getElementById('modalMantenimientoNuevo');
-  if(m) m.classList.add('hidden');
+  document.querySelectorAll('#modalMantenimientoNuevo').forEach(m => m.classList.add('hidden'));
 }
 function guardarMantenimientoNuevo(){
-  let cliente = document.getElementById('mnCliente').value.trim();
-  let telefono = document.getElementById('mnTelefono').value.trim();
-  let departamento = document.getElementById('mnDepartamento').value.trim();
-  let distrito = document.getElementById('mnDistrito').value.trim();
-  let equipos = Number(document.getElementById('mnEquipos').value || 1);
-  let fecha = document.getElementById('mnFecha').value;
+  let modal = getModalAbierto();
+  let cliente = modal.querySelector('#mnCliente').value.trim();
+  let telefono = modal.querySelector('#mnTelefono').value.trim();
+  let departamento = modal.querySelector('#mnDepartamento').value.trim();
+  let distrito = modal.querySelector('#mnDistrito').value.trim();
+  let equipos = Number(modal.querySelector('#mnEquipos').value || 1);
+  let fecha = modal.querySelector('#mnFecha').value;
   if(!cliente) return alert('Poné el nombre del cliente');
   if(!fecha) return alert('Poné la fecha del último mantenimiento');
   let f = new Date(fecha + 'T12:00:00');
@@ -1459,8 +1463,8 @@ function guardarMantenimientoNuevo(){
   });
   localStorage.setItem('mantenimientosManuales', JSON.stringify(mantenimientosManuales));
   cerrarModalMantenimientoNuevo();
-  document.getElementById('mnCliente').value = '';
-  document.getElementById('mnTelefono').value = '';
+  modal.querySelector('#mnCliente').value = '';
+  modal.querySelector('#mnTelefono').value = '';
   render();
 }
 function hacerMantenimientoManual(id){
@@ -1484,8 +1488,6 @@ function eliminarMantenimientoManual(id){
   localStorage.setItem('mantenimientosManuales', JSON.stringify(mantenimientosManuales));
   render();
 }
-
-// Esto hace que los manuales aparezcan en la misma lista, sin tocar lo heredado
 let _renderOriginal = render;
 render = function(){
   _renderOriginal();
@@ -1498,19 +1500,15 @@ render = function(){
       let dias = Math.round((vence - hoy)/(1000*60*60*24));
       return {m, dias};
     });
-    // Filtro Todos / Por vencer / Vencidos
     if(filtroMant === 'porvencer') manuales = manuales.filter(x => x.dias <= 30 && x.dias >= 0);
     if(filtroMant === 'vencidos') manuales = manuales.filter(x => x.dias < 0);
     manuales.sort((a,b) => a.dias - b.dias);
-
-    // Contadores: sumamos los manuales a los que ya calculó render()
     let alDiaEl = document.getElementById('mantAlDia');
     let porVencerEl = document.getElementById('mantPorVencer');
     let vencidosEl = document.getElementById('mantVencidos');
     if(alDiaEl) alDiaEl.innerText = Number(alDiaEl.innerText||0) + manuales.filter(x => x.dias > 30).length;
     if(porVencerEl) porVencerEl.innerText = Number(porVencerEl.innerText||0) + manuales.filter(x => x.dias <= 30 && x.dias >= 0).length;
     if(vencidosEl) vencidosEl.innerText = Number(vencidosEl.innerText||0) + manuales.filter(x => x.dias < 0).length;
-
     let html = manuales.map(({m, dias}) => {
       let color = dias < 0 ? 'bg-red-50 border-red-300' : (dias <= 30 ? 'bg-yellow-50 border-yellow-300' : 'bg-green-50 border-green-300');
       let textoDias = dias > 0 ? dias + ' días' : dias === 0 ? 'HOY toca' : Math.abs(dias) + ' días sin mant.';
@@ -1536,7 +1534,7 @@ render = function(){
       cont.innerHTML += html;
     }
   }catch(e){ console.log('Manual mant error', e); }
-};  
+};
 </script>    
 </body>    
 </html>  
