@@ -387,7 +387,6 @@ function precioQueSePago(e, d){
 
 // --- ARCHIVO 1: FACTURA EDITABLE ---
 function construirFilasFactura(d){
-  // 1 trabajo = 1 fila. 2 series = 1 sola fila.
   return [{
     codigo: codigoDeEquipo(d),
     desc: armarDescripcion(btuDeEquipo(d)),
@@ -395,10 +394,21 @@ function construirFilasFactura(d){
     precio: precioQueSePago({}, d)
   }];
 }
+
 function mostrarFacturaEditor(idx){
-  let filas = (typeof facturaFilas !== 'undefined' && facturaFilas.length) ? facturaFilas : [{codigo:'', desc:'', cant:1, precio:0}];
-  let total = 0;
-  filas.forEach(f => { total += (Number(f.cant||0)) * (Number(f.precio||0)); });
+  const d = datos[idx];
+  facturaActual = idx;
+  let filas = construirFilasFactura(d);
+  // Mismo cliente, mismo día -> se agregan todos en automático
+  datos.forEach((otro, j) => {
+    if(j === idx) return;
+    if(otro.cliente !== d.cliente) return;
+    let fechaActual = d.fechaInstalacion || d.fechaTrabajo || d.fecha;
+    let fechaOtro = otro.fechaInstalacion || otro.fechaTrabajo || otro.fecha;
+    if(fechaActual && fechaOtro && fechaActual === fechaOtro){
+      filas = filas.concat(construirFilasFactura(otro));
+    }
+  });
 
   let htmlFilas = filas.map((f,i)=>`
     <div class="flex gap-1 mb-2 items-start">
@@ -406,34 +416,41 @@ function mostrarFacturaEditor(idx){
       <textarea data-f="desc" data-i="${i}" rows="2" class="flex-1 border rounded-lg px-2 py-1 text-[11px] leading-tight resize-none">${f.desc}</textarea>
       <input type="number" value="${f.cant}" data-f="cant" data-i="${i}" class="w-[40px] border rounded-lg px-1 py-1 text-xs text-center">
       <input type="number" value="${f.precio}" data-f="precio" data-i="${i}" class="w-[70px] border rounded-lg px-1 py-1 text-xs text-right font-bold">
-      <button type="button" onclick="eliminarFilaFactura(this)" class="shrink-0 bg-red-100 text-red-600 font-bold rounded-lg px-2 py-1 text-xs">❌</button>
+      <button type="button" onclick="quitarFilaFactura(this)" class="w-[30px] shrink-0 bg-red-100 text-red-600 rounded-lg py-1 font-black text-xs">❌</button>
     </div>`).join('');
 
-  document.getElementById('modalTitulo').innerText = 'Factura';
-  document.getElementById('modalSerieTexto').innerText = '';
+  let total = filas.reduce((a,f)=>a+f.cant*f.precio,0);
 
-  document.querySelector('.modal-compacto-body').innerHTML = `
-      <div id="filasFactura">${htmlFilas}</div>
-      <button onclick="agregarFilaFactura()" class="text-blue-600 text-xs font-black mt-1">+ Agregar fila</button>
-      <div class="flex justify-between items-center mt-4 border-t pt-3">
-        <span class="font-black text-gray-500 text-sm">Total</span>
-        <span id="totalFactura" class="font-black text-xl">$${total.toFixed(2)}</span>
+  document.getElementById('modalFactura').innerHTML = `
+  <div class="bg-white rounded-3xl p-4 w-[95%] max-w-[460px] mx-auto shadow-2xl">
+    <div class="flex justify-between items-start">
+      <div>
+        <h2 class="text-lg font-black">🧾 Factura</h2>
+        <p class="text-xs text-gray-500 font-bold">${d.cliente} - ${d.telefono||''}</p>
+        <p class="text-[11px] text-gray-400">${d.departamento||''} ${d.municipio||''} • ${d.fechaInstalacion||''}</p>
+        <p class="text-[11px] bg-green-100 text-green-700 inline-block px-2 py-0.5 rounded-full font-black mt-1">Garantía 2 años hasta ${d.garantiaHasta||''}</p>
       </div>
-      <div class="flex gap-2 mt-4">
-        <button onclick="cerrarModalSerie()" class="flex-1 py-2 rounded-xl font-black bg-gray-100">Cancelar</button>
-        <button onclick="enviarFactura()" class="flex-1 py-2 rounded-xl font-black bg-green-500 text-white">Enviar Factura</button>
-      </div>`;
+      <button onclick="cerrarFactura()" class="text-xl">✕</button>
+    </div>
+    <div class="grid grid-cols-[95px_1fr_40px_70px_30px] gap-1 mt-3 mb-1 text-[10px] font-black text-white bg-blue-600 rounded-lg py-1.5 text-center">
+      <span>Código</span><span>Descripción</span><span>Cant.</span><span>Precio</span><span></span>
+    </div>
+    <div id="filasFactura">${htmlFilas}</div>
+    <button onclick="agregarFilaFactura()" class="text-blue-600 text-xs font-black mt-1">+ Agregar fila</button>
+    <div class="flex justify-between items-center mt-4 border-t pt-3">
+      <span class="font-black text-gray-500 text-sm">Total</span>
+      <span id="totalFactura" class="font-black text-xl">$${total.toFixed(2)}</span>
+    </div>
+    <div class="flex gap-2 mt-4">
+      <button onclick="cerrarFactura()" class="flex-1 py-2 rounded-xl font-black bg-gray-100">Cancelar</button>
+      <button onclick="enviarFacturaWhatsApp(${idx})" class="flex-1 py-2 rounded-xl font-black bg-green-500 text-white shadow">📤 Enviar Factura</button>
+    </div>
+  </div>`;
 
+  document.getElementById('modalFactura').classList.remove('hidden');
   document.querySelectorAll('#filasFactura input, #filasFactura textarea').forEach(inp=>{
-    inp.oninput = actualizarTotalFactura;
+    inp.oninput = ()=> actualizarTotalFactura();
   });
-
-  // Mostrar el modal que SÍ existe
-  const modal = document.getElementById('modalSerie');
-  if(modal){
-    modal.classList.remove('hidden');
-    modal.style.display = 'flex';
-  }
 }
 function agregarFilaFactura(){
   const cont = document.getElementById('filasFactura');
@@ -461,18 +478,16 @@ function eliminarFilaFactura(btn){
   btn.closest('div').remove();
   actualizarTotalFactura();
 }
-
 function actualizarTotalFactura(){
   let t = 0;
   document.querySelectorAll('#filasFactura > div').forEach(row=>{
-    const cant = row.querySelector('[data-f="cant"]');
-    const precio = row.querySelector('[data-f="precio"]');
-    if(cant && precio) t += (Number(cant.value||0)) * (Number(precio.value||0));
+    let cant = Number(row.querySelector('[data-f="cant"]')?.value || 0);
+    let precio = Number(row.querySelector('[data-f="precio"]')?.value || 0);
+    t += cant * precio;
   });
-  const totalEl = document.getElementById('totalFactura');
-  if(totalEl) totalEl.innerText = '$'+t.toFixed(2);
+  let el = document.getElementById('totalFactura');
+  if(el) el.innerText = '$' + t.toFixed(2);
 }
-
 function cerrarFactura(){
   document.getElementById('modalFactura').classList.add('hidden');
   document.getElementById('modalFactura').innerHTML = '';
@@ -494,32 +509,28 @@ function enviarFacturaWhatsApp(idx){
   cerrarFactura();
 }
 function agregarFilaFactura(){
-  const cont = document.getElementById('filasFactura');
+  let cont = document.getElementById('filasFactura');
   if(!cont) return;
-  const i = cont.querySelectorAll(':scope > div').length;
-
-  const div = document.createElement('div');
+  let div = document.createElement('div');
   div.className = 'flex gap-1 mb-2 items-start';
   div.innerHTML = `
-    <input value="" data-f="codigo" data-i="${i}" class="w-[95px] shrink-0 border rounded-lg px-1 py-1 text-[11px] font-bold text-center" placeholder="Código">
-    <textarea data-f="desc" data-i="${i}" rows="2" class="flex-1 border rounded-lg px-2 py-1 text-[11px] leading-tight resize-none" placeholder="Descripción"></textarea>
-    <input type="number" value="1" data-f="cant" data-i="${i}" class="w-[40px] border rounded-lg px-1 py-1 text-xs text-center">
-    <input type="number" value="0" data-f="precio" data-i="${i}" class="w-[70px] border rounded-lg px-1 py-1 text-xs text-right font-bold">
-    <button type="button" onclick="eliminarFilaFactura(this)" class="shrink-0 bg-red-100 text-red-600 font-bold rounded-lg px-2 py-1 text-xs">❌</button>
-  `;
+      <input value="" data-f="codigo" class="w-[95px] shrink-0 border rounded-lg px-1 py-1 text-[11px] font-bold text-center" placeholder="Código">
+      <textarea data-f="desc" rows="2" class="flex-1 border rounded-lg px-2 py-1 text-[11px] leading-tight resize-none" placeholder="Descripción"></textarea>
+      <input type="number" value="1" data-f="cant" class="w-[40px] border rounded-lg px-1 py-1 text-xs text-center">
+      <input type="number" value="0" data-f="precio" class="w-[70px] border rounded-lg px-1 py-1 text-xs text-right font-bold">
+      <button type="button" onclick="quitarFilaFactura(this)" class="w-[30px] shrink-0 bg-red-100 text-red-600 rounded-lg py-1 font-black text-xs">❌</button>`;
   cont.appendChild(div);
-  actualizarTotalFactura();
-
   div.querySelectorAll('input, textarea').forEach(inp=>{
-    inp.oninput = actualizarTotalFactura;
+    inp.oninput = ()=> actualizarTotalFactura();
   });
-}
-
-function eliminarFilaFactura(btn){
-  btn.closest('div').remove();
   actualizarTotalFactura();
 }
 
+function quitarFilaFactura(btn){
+  let fila = btn.closest('div');
+  if(fila) fila.remove();
+  actualizarTotalFactura();
+}
 function actualizarTotalFactura(){
   let t = 0;
   document.querySelectorAll('#filasFactura > div').forEach(row=>{
@@ -530,53 +541,22 @@ function actualizarTotalFactura(){
   const totalEl = document.getElementById('totalFactura');
   if(totalEl) totalEl.innerText = '$'+t.toFixed(2);
 }
-async function enviarFacturaPDF(idx){
+function enviarFacturaWhatsApp(idx){
   const d = datos[idx];
-  const total = actualizarTotalFactura();
-  const { jsPDF } = window.jspdf;
-  const doc = new jsPDF();
-  doc.setFillColor(37,99,235); doc.rect(0,0,210,24,'F');
-  doc.setTextColor(255,255,255); doc.setFontSize(18); doc.setFont(undefined,'bold');
-  doc.text('CLIMASERV',14,16);
-  doc.setFontSize(10); doc.setFont(undefined,'normal');
-  doc.text('El Paraiso - Chalatenango',80,16);
-  doc.setTextColor(0,0,0);
-  doc.setFontSize(12); doc.setFont(undefined,'bold');
-  doc.text('FACTURA',14,32);
-  doc.setFontSize(10); doc.setFont(undefined,'normal');
-  doc.text(`Cliente: ${d.cliente}  |  Tel: ${d.telefono||''}`,14,38);
-  doc.text(`Fecha: ${d.fechaTrabajo||''}  |  Garantia: ${d.garantia||'2 años'} hasta ${d.garantiaProv||''}`,14,44);
-  let y = 54;
-  doc.setFontSize(9); doc.setFont(undefined,'bold');
-  doc.text('Codigo',14,y); doc.text('Descripcion',35,y); doc.text('Cant.',125,y); doc.text('Unitario',140,y); doc.text('Importe',165,y);
-  y += 2; doc.line(14,y,196,y); y += 6;
-  doc.setFont(undefined,'normal');
-  facturaFilas.forEach(f=>{
-    const imp = (Number(f.cantidad)||0)*(Number(f.unitario)||0);
-    const desc = doc.splitTextToSize(f.descripcion||'', 85);
-    doc.text(String(f.codigo||''),14,y);
-    doc.text(desc,35,y);
-    doc.text(String(f.cantidad),125,y);
-    doc.text('$'+Number(f.unitario||0).toFixed(2),140,y);
-    doc.text('$'+imp.toFixed(2),165,y);
-    y += 6 + (desc.length-1)*5;
+  let lineas = [];
+  let total = 0;
+  document.querySelectorAll('#filasFactura > div').forEach(row=>{
+    let codigo = row.querySelector('[data-f="codigo"]').value;
+    let desc = row.querySelector('[data-f="desc"]').value;
+    let cant = Number(row.querySelector('[data-f="cant"]').value||0);
+    let precio = Number(row.querySelector('[data-f="precio"]').value||0);
+    total += cant * precio;
+    lineas.push(`• ${codigo} - ${desc} - Cant: ${cant} - $${precio.toFixed(2)}`);
   });
-  y += 4;
-  doc.setFont(undefined,'bold'); doc.setFontSize(13);
-  doc.text(`Total: $${total.toFixed(2)}`,14,y);
-  const nombre = `Factura-Climaserv-${(d.cliente||'cliente').replace(/\s+/g,'-')}.pdf`;
-  try{
-    const blob = doc.output('blob');
-    const file = new File([blob], nombre, {type:'application/pdf'});
-    if(navigator.canShare && navigator.canShare({files:[file]})){
-      await navigator.share({files:[file]});
-      document.getElementById('modalFactura')?.remove();
-      return;
-    }
-  }catch(e){}
-  doc.save(nombre);
+  let msg = `🧾 FACTURA CLIMASERV - El Paraíso\nCliente: ${d.cliente}\nTel: ${d.telefono||''}\n\n${lineas.join('\n')}\n\nTotal: $${total.toFixed(2)}\nGarantía 2 años`;
+  window.open('https://wa.me/' + (d.telefono||'').replace(/\D/g,'') + '?text=' + encodeURIComponent(msg));
+  cerrarFactura();
 }
-
 // --- ARCHIVO 2: FACTURA PDF (garantias / registros) - MISMA REGLA ---
 function generarFacturaPDF(){
   const { jsPDF } = window.jspdf;
