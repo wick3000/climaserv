@@ -1431,16 +1431,14 @@ function getModalAbierto(){
   return document.getElementById('modalMantenimientoNuevo');
 }
 function mostrarModalMantenimientoNuevo(){
-  let m = getModalAbierto();
-  if(m){
-    document.body.appendChild(m);
-    m.classList.remove('hidden');
-  }
-  let f = m ? m.querySelector('#mnFecha') : document.getElementById('mnFecha');
+  let m = document.getElementById('modalMantenimientoNuevo');
+  if(m) m.classList.remove('hidden');
+  let f = document.getElementById('mnFecha');
   if(f) f.value = new Date().toISOString().slice(0,10);
 }
 function cerrarModalMantenimientoNuevo(){
-  document.querySelectorAll('#modalMantenimientoNuevo').forEach(m => m.classList.add('hidden'));
+  let m = document.getElementById('modalMantenimientoNuevo');
+  if(m) m.classList.add('hidden');
 }
 function guardarMantenimientoNuevo(){
   let modal = getModalAbierto();
