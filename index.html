@@ -529,7 +529,6 @@ function claveUsuario(base){
   let u = localStorage.getItem('climaserv_usuario_actual') || 'general';
   return base + '_' + u;
 }
-
 function cargarDatosUsuario(){
   let keyTrab = claveUsuario('climaserv_trabajos');
   let keyInv = claveUsuario('climaserv_inv_5');
@@ -541,23 +540,37 @@ function cargarDatosUsuario(){
   facturas = JSON.parse(localStorage.getItem(keyFac) || '[]');
   gastos = JSON.parse(localStorage.getItem(keyGas) || '[]');
 
-  // HEREDAR: Si tu usuario está vacío pero hay datos viejos generales, te los copiamos una sola vez
-  if(datos.length===0 && inventario.length===0 && facturas.length===0 && gastos.length===0){
-    let datosViejos = JSON.parse(localStorage.getItem('climaserv_trabajos') || '[]');
-    let invViejo = JSON.parse(localStorage.getItem('climaserv_inv_5') || '[]');
-    let facViejo = JSON.parse(localStorage.getItem('climaserv_facturas') || '[]');
-    let gasViejo = JSON.parse(localStorage.getItem('climaserv_gastos') || '[]');
-    if(datosViejos.length>0 || invViejo.length>0 || facViejo.length>0 || gasViejo.length>0){
-      datos = datosViejos;
-      inventario = invViejo;
-      facturas = facViejo;
-      gastos = gasViejo;
-      save();
+  // HEREDAR TODO: Copia cualquier llave vieja climaserv_* a tu usuario si tu usuario está vacío
+  let yaHeredo = localStorage.getItem(claveUsuario('climaserv_heredado'));
+  if(!yaHeredo){
+    let copioAlgo = false;
+    for(let i=0; i<localStorage.length; i++){
+      let k = localStorage.key(i);
+      // Solo las llaves viejas generales, no las que ya tienen _tuUsuario, ni login, ni trabs, ni users
+      if(k && k.startsWith('climaserv_') && !k.includes('_frios_') && !k.includes('_trab_') && !k.includes('_inst_') && k!=='climaserv_login' && k!=='climaserv_user' && k!=='climaserv_usuario_actual' && k!=='climaserv_trabs' && k!=='climaserv_heredado'){
+        let llaveNueva = claveUsuario(k);
+        if(!localStorage.getItem(llaveNueva)){
+          let valViejo = localStorage.getItem(k);
+          if(valViejo && valViejo!=='[]' && valViejo!=='{}' && valViejo!=='null'){
+            localStorage.setItem(llaveNueva, valViejo);
+            copioAlgo = true;
+          }
+        }
+      }
+    }
+    if(copioAlgo){
+      localStorage.setItem(claveUsuario('climaserv_heredado'),'si');
+      // Volver a cargar ya con lo heredado
+      datos = JSON.parse(localStorage.getItem(keyTrab) || '[]');
+      inventario = JSON.parse(localStorage.getItem(keyInv) || '[]');
+      facturas = JSON.parse(localStorage.getItem(keyFac) || '[]');
+      gastos = JSON.parse(localStorage.getItem(keyGas) || '[]');
       alert('Te pasamos lo viejo a tu usuario para que lo veas. A partir de ahora ya queda solo tuyo.');
     }
   }
   if(facturas.length===0 && inventario.length>0){ facturas=[...inventario]; }
 }
+
 
 // ===== 2. ENTRAR NUEVO, QUE HEREDA =====
 function entrar(){
