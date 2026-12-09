@@ -678,21 +678,26 @@ function generarPDFFactura(idx){
 function botonCancelarInstalacion(idx){return `<button type="button" onclick="cancelarInstalacion(${idx})" class="bg-red-500 text-white btn-linea px-2 py-1 rounded-full font-black">❌ Cancelar</button>`;}    
 function devolverSeriesAInventario(mSerie,cSerie){[mSerie,cSerie].forEach(s=>{if(!s)return;if(inventario.some(x=>x.serie===s))return;let f=facturas.find(x=>x.serie===s);if(f)inventario.unshift({...f});});}    
 function cancelarInstalacion(idx){let i=parseInt(idx,10);if(isNaN(i)||!datos[i]){alert('No se encontró esa instalación, recargá la página y probá de nuevo.');return;}let d=datos[i];if(!d)return;if(d.estado!=='pendiente')return alert('Solo se puede cancelar una instalación pendiente.');if(!confirm('¿Cancelar SOLO esta instalación?\n\nCliente: '+d.cliente+'\nEquipo: '+(d.capacidadTrabajo||'')+' - '+(d.sistema||'')+'\n\nEl cliente NO se borra, solo este trabajo.'))return;try{devolverSeriesAInventario(d.serieManejadora,d.serieCondensadora);}catch(e){}datos.splice(i,1);save();alert('❌ Instalación cancelada.');}    
-function hacerMantenimiento(idx){let d=datos[idx];if(!d)return;if(d.estado==='pendiente')return alert('Este equipo todavía no está instalado.');mantIndex=idx;let info=infoMant(d);document.getElementById('modalMantTexto').innerText='Cliente: '+d.cliente+' - '+d.capacidadTrabajo+' - Toca: '+(info?info.venceStr:'-');document.getElementById('inputMantMonto').value='';document.getElementById('modalMant').classList.remove('hidden');setTimeout(()=>{let el=document.getElementById('inputMantMonto');if(el)el.focus();},100);}    
-function cerrarModalMant(){mantIndex=-1;document.getElementById('modalMant').classList.add('hidden');}    
+function hacerMantenimiento(idx){
+  let d=datos[idx];
+  if(!d) return;
+  if(d.estado==='pendiente') return alert('Este equipo todavía no está instalado.');
+  mantIndex=idx;
+  let info=infoMant(d);
+  document.getElementById('modalMantTexto').innerText='Cliente: '+d.cliente+' - '+d.capacidadTrabajo+' - Toca: '+(info?info.venceStr:'-');
+  document.getElementById('inputMantMonto').value='';
+  if(document.getElementById('inputMantPor')) document.getElementById('inputMantPor').value = d.ultimoMantPor || d.trabajador || '';
+  document.getElementById('modalMant').classList.remove('hidden');
+  setTimeout(()=>{let el=document.getElementById('inputMantPor'); if(el) el.focus();},100);
+}
+function cerrarModalMant(){mantIndex=-1;document.getElementById('modalMant').classList.add('hidden');}
 function confirmarMantenimientoModal(){
   if(mantIndex<0) return;
   let d=datos[mantIndex];
   let v=document.getElementById('inputMantMonto').value;
-  if(v===''||v===null||isNaN(parseFloat(v))){
-    alert('Poné un monto. Si fue gratis poné 0.');
-    return;
-  }
+  if(v===''||v===null||isNaN(parseFloat(v))){ alert('Poné un monto. Si fue gratis poné 0.'); return; }
   let costo=parseFloat(v);
-  if(costo<0){
-    alert('El monto no puede ser negativo.');
-    return;
-  }
+  if(costo<0){ alert('El monto no puede ser negativo.'); return; }
   let hoyStr=new Date().toISOString().slice(0,10);
   if(!d.historialMant) d.historialMant=[];
   let mantPor=(document.getElementById('inputMantPor')?document.getElementById('inputMantPor').value.trim():'')||d.trabajador||'';
