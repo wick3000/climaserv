@@ -1452,6 +1452,35 @@ function enviarWhatsAppDesdeModal(){
   } catch (err) { console.log('Compartir cancelado, descargando...', err); }  
   doc.save(nombreArchivo);  
 } 
+function arreglarHeredados(){
+  let nombre = prompt('¿Quién hizo los mantenimientos viejos sin nombre?', 'William');
+  if(!nombre) return;
+  nombre = nombre.trim();
+  let count = 0;
+  // 1. Instalados por ClimaServ - como Miguel y María
+  if(typeof datos !== 'undefined'){
+    datos.forEach(d=>{
+      (d.historialMant||[]).forEach(h=>{
+        if(!h.por){ h.por = nombre; count++; }
+      });
+      if((d.historialMant||[]).length && !d.ultimoMantPor) d.ultimoMantPor = nombre;
+    });
+    if(typeof save === 'function') save();
+  }
+  // 2. Clientes nuevos manuales
+  if(typeof mantenimientosManuales !== 'undefined'){
+    mantenimientosManuales.forEach(m=>{
+      (m.historialMant||[]).forEach(h=>{
+        if(!h.por){ h.por = nombre; count++; }
+      });
+      if((m.historialMant||[]).length && !m.ultimoMantPor) m.ultimoMantPor = nombre;
+    });
+    localStorage.setItem('mantenimientosManuales', JSON.stringify(mantenimientosManuales));
+  }
+  if(typeof render === 'function') render();
+  alert('Listo, arreglé ' + count + ' mantenimientos heredados con: ' + nombre);
+}
+ 
 // ===== MANTENIMIENTOS MANUALES - CLIENTE NUEVO, CORREGIDO =====
 let mantenimientosManuales = JSON.parse(localStorage.getItem('mantenimientosManuales') || '[]');
 
@@ -1460,6 +1489,28 @@ function getModalAbierto(){
   for(let m of todos){ if(!m.classList.contains('hidden')) return m; }
   return document.getElementById('modalMantenimientoNuevo');
 }
+  try{
+  // 1. Manuales
+  mantenimientosManuales.forEach(m=>{
+    let ya = false;
+    (m.historialMant||[]).forEach(h=>{
+      if(!h.por){ h.por = m.ultimoMantPor || 'william'; ya = true; }
+    });
+    if(ya && !m.ultimoMantPor) m.ultimoMantPor = 'william';
+  });
+  localStorage.setItem('mantenimientosManuales', JSON.stringify(mantenimientosManuales));
+  // 2. Instalados como Miguel y María
+  if(typeof datos !== 'undefined'){
+    let cambio = false;
+    datos.forEach(d=>{
+      (d.historialMant||[]).forEach(h=>{
+        if(!h.por){ h.por = d.ultimoMantPor || 'william'; cambio = true; }
+      });
+      if((d.historialMant||[]).length && !d.ultimoMantPor){ d.ultimoMantPor = 'william'; cambio = true; }
+    });
+    if(cambio && typeof save === 'function') save();
+  }
+}catch(e){} 
 function mostrarModalMantenimientoNuevo(){
   let m = document.getElementById('modalMantenimientoNuevo');
   if(m) m.classList.remove('hidden');
