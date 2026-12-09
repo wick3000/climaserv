@@ -542,6 +542,10 @@ function cargarDatosUsuario(){
   facturas = JSON.parse(localStorage.getItem(keyFac) || '[]');
   gastos = JSON.parse(localStorage.getItem(keyGas) || '[]');
 
+  // CATALOGO SOLO DE TU USUARIO, cada empresa con sus precios
+  let catDeTuUsuario = JSON.parse(localStorage.getItem(claveUsuario('climaserv_catalogo')) || 'null');
+  if(catDeTuUsuario){ CATALOGO = catDeTuUsuario; }
+
   // HEREDAR TODO lo viejo climaserv_* SOLO para tu correo, nadie más hereda
   let yaHeredo = localStorage.getItem(claveUsuario('climaserv_heredado'));
   if(!yaHeredo && localStorage.getItem('climaserv_usuario_actual') === 'frios_alexserran3@gmail.com'){
@@ -574,6 +578,8 @@ function cargarDatosUsuario(){
       inventario = JSON.parse(localStorage.getItem(keyInv) || '[]');
       facturas = JSON.parse(localStorage.getItem(keyFac) || '[]');
       gastos = JSON.parse(localStorage.getItem(keyGas) || '[]');
+      let catHeredado = JSON.parse(localStorage.getItem(claveUsuario('climaserv_catalogo')) || 'null');
+      if(catHeredado){ CATALOGO = catHeredado; }
       alert('Te pasamos lo viejo a tu usuario para que lo veas. A partir de ahora ya queda solo tuyo.');
     }
   }
@@ -623,14 +629,14 @@ function entrar(){
 
 // ===== 4. SAVE COMPLETO, GUARDA POR USUARIO =====
 function save(){
-  localStorage.setItem('climaserv_catalogo',JSON.stringify(CATALOGO));
   localStorage.setItem(claveUsuario('climaserv_trabajos'),JSON.stringify(datos));
   localStorage.setItem(claveUsuario('climaserv_inv_5'),JSON.stringify(inventario));
   localStorage.setItem(claveUsuario('climaserv_facturas'),JSON.stringify(facturas));
   localStorage.setItem(claveUsuario('climaserv_gastos'),JSON.stringify(gastos));
+  localStorage.setItem(claveUsuario('climaserv_catalogo'),JSON.stringify(CATALOGO));
   localStorage.setItem(claveUsuario('mantenimientosManuales'),JSON.stringify(mantenimientosManuales));
-  localStorage.setItem('climaserv_trabs',JSON.stringify(trabajadores));
-  render();renderCal();
+  try{ localStorage.setItem('climaserv_inv',JSON.stringify(inventario)); localStorage.setItem('climaserv_trab',JSON.stringify(datos)); }catch(e){}
+  render();
 }
 
 let CATALOGO=JSON.parse(localStorage.getItem('climaserv_catalogo')||'[]');
