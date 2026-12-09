@@ -122,21 +122,6 @@ function verificarCodigo(){
     document.getElementById('errorCodigo').innerText = 'Código incorrecto, intentá de nuevo';
   }
 }
-
-function entrar(){
-  let usuario = document.getElementById('usuarioInput').value.trim().toLowerCase();
-  let clave = document.getElementById('claveInput').value;
-  let usuarios = JSON.parse(localStorage.getItem('friosolutions_users') || '[]');
-  let encontrado = usuarios.find(u => u.correo === usuario && u.clave === clave);
-  if(encontrado){
-    document.getElementById('errorClave').innerText = '';
-    document.getElementById('login').classList.add('hidden');
-    document.getElementById('app').classList.remove('hidden');
-    if(typeof render === 'function') render();
-    return;
-  }
-  document.getElementById('errorClave').innerText = 'Usuario o contraseña incorrectos';
-}
 </script>
 <div id="app" class="hidden">
 <header class="bg-blue-600 text-white p-4">
@@ -432,25 +417,35 @@ function gananciaMesActual(){let h=new Date();document.getElementById('filtroGan
 function verTodosGanancia(){document.getElementById('filtroGananciaMes').value='';document.getElementById('filtroGananciaAnio').value='';render();}    
 function calcularGananciaFiltrada(){let mes=document.getElementById('filtroGananciaMes')?document.getElementById('filtroGananciaMes').value:'';let anio=document.getElementById('filtroGananciaAnio')?document.getElementById('filtroGananciaAnio').value:'';let total=0,cant=0;datos.forEach(d=>{let f=fechaParaGanancia(d);if(!f)return;if(mes&&f.slice(5,7)!==mes)return;if(anio&&f.slice(0,4)!==anio)return;total+=parseFloat(d.ganancia!==undefined&&d.ganancia!==null?d.ganancia:(d.monto-(d.precioCompra||0))||0);cant++;});return{total,cant,mes,anio};}    
 function entrar(){
-  let v=document.getElementById('claveInput').value;
-  let trabs=JSON.parse(localStorage.getItem('climaserv_trabs')||'[]');
-  let esTrab=trabs.find(t=>t.clave===v);
-  if(v===CLAVE||esTrab){
+  let usuario = document.getElementById('usuarioInput').value.trim().toLowerCase();
+  let clave = document.getElementById('claveInput').value;
+
+  // 1. Cuentas de instaladores creadas con código
+  let usuarios = JSON.parse(localStorage.getItem('friosolutions_users') || '[]');
+  let encontrado = usuarios.find(u => u.correo === usuario && u.clave === clave);
+  if(encontrado){
+    document.getElementById('errorClave').innerText = '';
     localStorage.setItem('climaserv_login','ok');
-    localStorage.setItem('climaserv_user',esTrab?esTrab.nombre:'Jefe');
+    localStorage.setItem('climaserv_user', encontrado.nombre);
+    document.getElementById('login').style.display = 'none';
+    document.getElementById('app').classList.remove('hidden');
+    render();
+    return;
+  }
+
+  // 2. Lo que ya tenías antes, para no romperlo
+  let trabs = JSON.parse(localStorage.getItem('climaserv_trabs')||'[]');
+  let esTrab = trabs.find(t=>t.clave===clave);
+  if(clave===CLAVE || esTrab){
+    localStorage.setItem('climaserv_login','ok');
+    localStorage.setItem('climaserv_user', esTrab ? esTrab.nombre : 'Jefe');
     document.getElementById('login').style.display='none';
     document.getElementById('app').classList.remove('hidden');
     render();
   }else{
-    document.getElementById('errorClave').innerText='Clave incorrecta';
+    document.getElementById('errorClave').innerText='Usuario o contraseña incorrectos';
   }
 }
-
-// --- Esto te saca afuera siempre que abrís la página ---
-localStorage.removeItem('climaserv_login');
-document.getElementById('login').style.display = 'flex';
-document.getElementById('app').classList.add('hidden');
-
 // --- Esto te saca afuera cuando cerrás la ventana ---
 window.addEventListener('beforeunload', function(){
   localStorage.removeItem('climaserv_login');
