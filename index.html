@@ -1522,11 +1522,15 @@ function hacerMantenimientoManual(id){
   let m = mantenimientosManuales.find(x => x.id === id);
   if(!m) return;
   let hoy = new Date().toISOString().slice(0,10);
+  let mantPor = prompt('¿Quién lo hizo?', m.ultimoMantPor || '');
+  if(mantPor === null) return;
+  mantPor = mantPor.trim();
   let monto = prompt('¿Cuánto cobraste? Si fue gratis poné 0', '25');
   if(monto === null) return;
   m.historialMant = m.historialMant || [];
-  m.historialMant.push({fecha: hoy, costo: Number(monto)||0});
+  m.historialMant.push({fecha: hoy, costo: Number(monto)||0, por: mantPor});
   m.fechaUltimo = hoy;
+  m.ultimoMantPor = mantPor;
   let frecuencia = Number(m.frecuencia || 3);
   let f = new Date(hoy + 'T12:00:00');
   f.setMonth(f.getMonth() + frecuencia);
@@ -1565,7 +1569,7 @@ if(!render._yaParcheado){
       let html = manuales.map(({m, dias}) => {
         let color = dias < 0 ? 'bg-red-50 border-red-300' : (dias <= 30 ? 'bg-yellow-50 border-yellow-300' : 'bg-green-50 border-green-300');
         let textoDias = dias > 0 ? dias + ' días' : dias === 0 ? 'HOY toca' : Math.abs(dias) + ' días sin mant.';
-        let hist = (m.historialMant||[]).map(h => h.fecha + ' - $' + h.costo).join(' • ');
+        let hist = (m.historialMant||[]).map(h => h.fecha + ' - $' + h.costo + (h.por ? ' - ' + h.por : '')).join(' • ');
         let totalHist = (m.historialMant||[]).reduce((s,h) => s + (h.costo||0), 0);
         return `<div class="bg-white p-4 rounded-2xl shadow border">
           <p class="font-black text-lg">${m.cliente} - ${m.telefono||''} <span class="text-[10px] bg-blue-600 text-white px-2 py-0.5 rounded-full align-middle">CLIENTE NUEVO</span></p>
@@ -1575,6 +1579,7 @@ if(!render._yaParcheado){
             <p class="text-xs font-black">Último: ${m.fechaUltimo||'-'} • Toca: ${m.proximo||'-'} • Cada ${m.frecuencia || 6} meses</p>
             <p class="text-sm font-black ${dias<0?'text-red-600':dias<=30?'text-yellow-600':'text-green-600'}">${textoDias}</p>
             <p class="text-xs font-bold">Historial: ${hist||'Sin mantenimientos'} • Total: $${totalHist}</p>
+            ${m.ultimoMantPor?`<p class="text-xs font-black">🔧 Último mant. por: ${m.ultimoMantPor}</p>`:''}
             <div class="flex gap-2 mt-2">
               <button type="button" onclick="hacerMantenimientoManual(${m.id})" class="bg-green-600 text-white px-3 py-1 rounded-full font-black text-xs">Realizado<br>Mantenimiento</button>
               <button type="button" onclick="eliminarMantenimientoManual(${m.id})" class="bg-red-100 text-red-600 px-3 py-1 rounded-full font-black text-xs">🗑️ Borrar</button>
@@ -1593,4 +1598,4 @@ if(!render._yaParcheado){
 render();
 </script>    
 </body>    
-</html>  
+</html>
