@@ -530,7 +530,28 @@ function claveUsuario(base){
   return base + '_' + u;
 }
 
-// ===== 2. CARGAR Y HEREDAR TODO =====
+function entrar(){
+  let usuario = document.getElementById('usuarioInput').value.trim().toLowerCase();
+  let clave = document.getElementById('claveInput').value;
+
+  let usuarios = JSON.parse(localStorage.getItem('friosolutions_users') || '[]');
+  let encontrado = usuarios.find(u => u.correo.toLowerCase() === usuario && u.clave === clave);
+  if(!encontrado){
+    document.getElementById('errorClave').innerText = 'Correo o contraseña incorrectos';
+    return;
+  }
+
+  let usuarioActual = 'inst_' + encontrado.correo.toLowerCase();
+  document.getElementById('errorClave').innerText = '';
+  localStorage.setItem('climaserv_login','ok');
+  localStorage.setItem('climaserv_user', encontrado.nombre);
+  localStorage.setItem('climaserv_usuario_actual', usuarioActual);
+  document.getElementById('login').style.display = 'none';
+  document.getElementById('app').classList.remove('hidden');
+  cargarDatosUsuario();
+  render();
+}
+
 function cargarDatosUsuario(){
   let keyTrab = claveUsuario('climaserv_trabajos');
   let keyInv = claveUsuario('climaserv_inv_5');
@@ -541,93 +562,12 @@ function cargarDatosUsuario(){
   inventario = JSON.parse(localStorage.getItem(keyInv) || '[]');
   facturas = JSON.parse(localStorage.getItem(keyFac) || '[]');
   gastos = JSON.parse(localStorage.getItem(keyGas) || '[]');
-
-  // CATALOGO SOLO DE TU USUARIO, si no tiene, vacío
-  let catDeTuUsuario = JSON.parse(localStorage.getItem(claveUsuario('climaserv_catalogo')) || 'null');
-  if(catDeTuUsuario){ CATALOGO = catDeTuUsuario; } else { CATALOGO = []; }
-
-  // HEREDAR TODO lo viejo climaserv_* SOLO para tu correo, nadie más hereda
-  let yaHeredo = localStorage.getItem(claveUsuario('climaserv_heredado'));
-  if(!yaHeredo && localStorage.getItem('climaserv_usuario_actual') === 'frios_alexserran3@gmail.com'){
-    let copioAlgo = false;
-    for(let i=0; i<localStorage.length; i++){
-      let k = localStorage.key(i);
-      if(k && k.startsWith('climaserv_') && !k.includes('_frios_') && !k.includes('_trab_') && !k.includes('_inst_') && k!=='climaserv_login' && k!=='climaserv_user' && k!=='climaserv_usuario_actual' && k!=='climaserv_trabs' && k!=='climaserv_heredado'){
-        let llaveNueva = claveUsuario(k);
-        if(!localStorage.getItem(llaveNueva)){
-          let valViejo = localStorage.getItem(k);
-          if(valViejo && valViejo!=='[]' && valViejo!=='{}' && valViejo!=='null'){
-            localStorage.setItem(llaveNueva, valViejo);
-            copioAlgo = true;
-          }
-        }
-      }
-    }
-    // HEREDAR mantenimientos manuales que no tienen prefijo climaserv_
-    let llaveManual = claveUsuario('mantenimientosManuales');
-    if(!localStorage.getItem(llaveManual)){
-      let viejoManual = localStorage.getItem('mantenimientosManuales');
-      if(viejoManual && viejoManual!=='[]'){
-        localStorage.setItem(llaveManual, viejoManual);
-        copioAlgo = true;
-      }
-    }
-    if(copioAlgo){
-      localStorage.setItem(claveUsuario('climaserv_heredado'),'si');
-      datos = JSON.parse(localStorage.getItem(keyTrab) || '[]');
-      inventario = JSON.parse(localStorage.getItem(keyInv) || '[]');
-      facturas = JSON.parse(localStorage.getItem(keyFac) || '[]');
-      gastos = JSON.parse(localStorage.getItem(keyGas) || '[]');
-      let catHeredado = JSON.parse(localStorage.getItem(claveUsuario('climaserv_catalogo')) || 'null');
-      if(catHeredado){ CATALOGO = catHeredado; }
-      alert('Te pasamos lo viejo a tu usuario para que lo veas. A partir de ahora ya queda solo tuyo.');
-    }
-  }
-  // Cargar mantenimientos manuales SOLO de tu usuario, sin mostrar lo general
-  let llaveManual2 = claveUsuario('mantenimientosManuales');
-  mantenimientosManuales = JSON.parse(localStorage.getItem(llaveManual2) || '[]');
+  CATALOGO = JSON.parse(localStorage.getItem(claveUsuario('climaserv_catalogo')) || '[]');
+  mantenimientosManuales = JSON.parse(localStorage.getItem(claveUsuario('mantenimientosManuales')) || '[]');
 
   if(facturas.length===0 && inventario.length>0){ facturas=[...inventario]; }
 }
-function entrar(){
-  let usuario = document.getElementById('usuarioInput').value.trim().toLowerCase();
-  let clave = document.getElementById('claveInput').value;
-  let usuarioActual = '';
 
-  // 1. Instalador
-  let usuarios = JSON.parse(localStorage.getItem('friosolutions_users') || '[]');
-  let encontrado = usuarios.find(u => u.correo === usuario && u.clave === clave);
-  if(encontrado){
-    usuarioActual = 'inst_' + encontrado.correo;
-    document.getElementById('errorClave').innerText = '';
-    localStorage.setItem('climaserv_login','ok');
-    localStorage.setItem('climaserv_user', encontrado.nombre);
-    localStorage.setItem('climaserv_usuario_actual', usuarioActual);
-    document.getElementById('login').style.display = 'none';
-    document.getElementById('app').classList.remove('hidden');
-    cargarDatosUsuario();
-    render();
-    return;
-  }
-
-  // 2. Jefe con Friosreina - siempre queda como Jefe para ver todos los Aires
-  let trabs = JSON.parse(localStorage.getItem('climaserv_trabs')||'[]');
-  let esTrab = trabs.find(t=>t.clave===clave);
-  if(clave===CLAVE || esTrab){
-    usuarioActual = esTrab ? 'trab_' + esTrab.nombre.toLowerCase() : (usuario ? 'frios_' + usuario : 'general');
-    localStorage.setItem('climaserv_login','ok');
-    localStorage.setItem('climaserv_user', esTrab ? esTrab.nombre : 'Jefe');
-    localStorage.setItem('climaserv_usuario_actual', usuarioActual);
-    document.getElementById('login').style.display='none';
-    document.getElementById('app').classList.remove('hidden');
-    cargarDatosUsuario();
-    render();
-  }else{
-    document.getElementById('errorClave').innerText='Usuario o contraseña incorrectos';
-  }
-}
-
-// ===== 4. SAVE COMPLETO, GUARDA POR USUARIO =====
 function save(){
   localStorage.setItem(claveUsuario('climaserv_trabajos'),JSON.stringify(datos));
   localStorage.setItem(claveUsuario('climaserv_inv_5'),JSON.stringify(inventario));
@@ -635,10 +575,8 @@ function save(){
   localStorage.setItem(claveUsuario('climaserv_gastos'),JSON.stringify(gastos));
   localStorage.setItem(claveUsuario('climaserv_catalogo'),JSON.stringify(CATALOGO));
   localStorage.setItem(claveUsuario('mantenimientosManuales'),JSON.stringify(mantenimientosManuales));
-  try{ localStorage.setItem('climaserv_inv',JSON.stringify(inventario)); localStorage.setItem('climaserv_trab',JSON.stringify(datos)); }catch(e){}
   render();
 }
-
 let CATALOGO=JSON.parse(localStorage.getItem('climaserv_catalogo')||'[]');
 let datos=JSON.parse(localStorage.getItem('climaserv_trabajos')||'[]');    
 let inventario=JSON.parse(localStorage.getItem('climaserv_inv_5')||'[]');    
