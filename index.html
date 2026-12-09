@@ -235,8 +235,8 @@ Cotización botón eliminar
 <div class="modal-compacto-foot"><button id="btnModalConfirmar" onclick="confirmarPagoConSeries()" class="w-full bg-green-600 text-white rounded-xl font-black text-base">✓ REALIZADO</button><button onclick="cerrarModalSerie()" class="w-full bg-gray-100 rounded-xl font-black text-sm mt-2 text-gray-500">Cancelar</button></div>    
 </div></div>  
 <div id="modalFactura" class="hidden fixed inset-0 bg-black bg-opacity-60 z-50 flex items-center justify-center p-2 overflow-y-auto"></div>  
-<div id="modalMant" class="hidden fixed inset-0 bg-black bg-opacity-60 z-50 flex items-center justify-center p-4"><div class="bg-white rounded-2xl p-4 w-full max-w-sm"><h3 class="font-black">🔧 Mantenimiento - Realizado</h3><p id="modalMantTexto" class="text-xs text-gray-500 mt-1 font-bold"></p><label class="text-xs font-black mt-2 block">¿Quién lo hizo?</label><input id="inputMantPor" placeholder="Ej: Alex" class="w-full border p-3 rounded-xl my-2 font-black"><label class="text-xs font-black mt-2 block">¿Cuánto cobraste?</label><input id="inputMantMonto" type="number" inputmode="numeric" placeholder="Ej: 25 - Si fue gratis poné 0" class="w-full border-2 border-orange-400 p-3 rounded-xl my-2 font-black"><div class="flex gap-2 mt-3"><button onclick="confirmarMantenimientoModal()" class="flex-1 bg-green-600 text-white py-3 rounded-xl font-black">✓ Realizado</button><button onclick="cerrarModalMant()" class="flex-1 bg-gray-200 py-3 rounded-xl font-black">Cancelar</button></div></div></div>
-<div id="modalCotizacion" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:999;align-items:flex-end;justify-content:center">  
+<div id="modalMant" class="hidden fixed inset-0 bg-black bg-opacity-60 z-50 flex items-center justify-center p-4"><div class="bg-white rounded-2xl p-4 w-full max-w-sm"><h3 class="font-black">🔧 Mantenimiento - Realizado</h3><p id="modalMantTexto" class="text-xs text-gray-500 mt-1 font-bold"></p><label class="text-xs font-black mt-2 block">¿Quién lo hizo?</label><input id="inputMantPor" placeholder="Ej: William" class="w-full border p-3 rounded-xl my-2 font-black"><label class="text-xs font-black mt-2 block">¿Cuánto cobraste?</label><input id="inputMantMonto" type="number" inputmode="numeric" placeholder="Ej: 25 - Si fue gratis poné 0" class="w-full border-2 border-orange-400 p-3 rounded-xl my-2 font-black"><div class="flex gap-2 mt-3"><button onclick="confirmarMantenimientoModal()" class="flex-1 bg-green-600 text-white py-3 rounded-xl font-black">✓ Realizado</button><button onclick="cerrarModalMant()" class="flex-1 bg-gray-200 py-3 rounded-xl font-black">Cancelar</button></div></div></div>
+  <div id="modalCotizacion" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:999;align-items:flex-end;justify-content:center">  
   <div style="background:white;width:100%;max-width:500px;border-radius:20px 20px 0 0;padding:20px;max-height:90vh;overflow:auto">
     <div style="font-size:22px;font-weight:900">🧾 Cotización</div>  
     <div id="cotInfo" style="color:#666;margin:6px 0 14px;font-weight:600"></div>  
@@ -1464,7 +1464,6 @@ function mostrarModalMantenimientoNuevo(){
   if(m) m.classList.remove('hidden');
   let f = document.getElementById('mnFecha');
   if(f) f.value = new Date().toISOString().slice(0,10);
-  // Esto es lo que faltaba: llenar distritos al abrir
   cargarDistritosMant();
 }
 function cerrarModalMantenimientoNuevo(){
@@ -1472,8 +1471,10 @@ function cerrarModalMantenimientoNuevo(){
   if(m) m.classList.add('hidden');
 }
 function cargarDistritosMant(){
-  let depto = document.getElementById('mnDepartamento').value;
+  let deptoEl = document.getElementById('mnDepartamento');
   let sel = document.getElementById('mnDistrito');
+  if(!deptoEl || !sel) return;
+  let depto = deptoEl.value;
   let distritos = {
     'Ahuachapán': ['Ahuachapán','Apaneca','Atiquizaya','Concepción de Ataco','El Refugio','Guaymango','Jujutla','San Francisco Menéndez','San Lorenzo','San Pedro Puxtla','Tacuba','Turín'],
     'Santa Ana': ['Santa Ana','Chalchuapa','Coatepeque','El Congo','El Porvenir','Masahuat','Metapán','San Antonio Pajonal','San Sebastián Salitrillo','Santa Rosa Guachipilín','Santiago de la Frontera','Texistepeque','Candelaria de la Frontera'],
@@ -1492,6 +1493,8 @@ function cargarDistritosMant(){
   };
   let lista = distritos[depto] || ['El Paraíso'];
   sel.innerHTML = lista.map(d => `<option>${d}</option>`).join('');
+  // Esto hace que aunque en tu HTML no tenga onchange, igual funcione
+  deptoEl.onchange = cargarDistritosMant;
 }
 function guardarMantenimientoNuevo(){
   let modal = document.getElementById('modalMantenimientoNuevo');
@@ -1542,7 +1545,7 @@ function hacerMantenimientoManual(id){
 }
 function eliminarMantenimientoManual(id){
   if(!confirm('¿Borrar este cliente de mantenimientos?')) return;
-  mantenimientosManuales = mantenimientosManuales.filter(x => x.id !== id);
+  mantenimientosManuales = mantenimientosManuales.filter(x => String(x.id) !== String(id));
   localStorage.setItem('mantenimientosManuales', JSON.stringify(mantenimientosManuales));
   render();
 }
