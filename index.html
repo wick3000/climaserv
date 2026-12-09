@@ -524,11 +524,13 @@ function fechaParaGanancia(d){if(d.estado!=='pagado')return '';return (d.fechaIn
 function gananciaMesActual(){let h=new Date();document.getElementById('filtroGananciaMes').value=String(h.getMonth()+1).padStart(2,'0');document.getElementById('filtroGananciaAnio').value=String(h.getFullYear());render();}    
 function verTodosGanancia(){document.getElementById('filtroGananciaMes').value='';document.getElementById('filtroGananciaAnio').value='';render();}    
 function calcularGananciaFiltrada(){let mes=document.getElementById('filtroGananciaMes')?document.getElementById('filtroGananciaMes').value:'';let anio=document.getElementById('filtroGananciaAnio')?document.getElementById('filtroGananciaAnio').value:'';let total=0,cant=0;datos.forEach(d=>{let f=fechaParaGanancia(d);if(!f)return;if(mes&&f.slice(5,7)!==mes)return;if(anio&&f.slice(0,4)!==anio)return;total+=parseFloat(d.ganancia!==undefined&&d.ganancia!==null?d.ganancia:(d.monto-(d.precioCompra||0))||0);cant++;});return{total,cant,mes,anio};}    
-// ===== 1. PARA HEREDAR Y SEPARAR POR USUARIO =====
+// ===== 1. CLAVE POR USUARIO =====
 function claveUsuario(base){
   let u = localStorage.getItem('climaserv_usuario_actual') || 'general';
   return base + '_' + u;
 }
+
+// ===== 2. CARGAR Y HEREDAR TODO =====
 function cargarDatosUsuario(){
   let keyTrab = claveUsuario('climaserv_trabajos');
   let keyInv = claveUsuario('climaserv_inv_5');
@@ -540,13 +542,12 @@ function cargarDatosUsuario(){
   facturas = JSON.parse(localStorage.getItem(keyFac) || '[]');
   gastos = JSON.parse(localStorage.getItem(keyGas) || '[]');
 
-  // HEREDAR TODO: Copia cualquier llave vieja climaserv_* a tu usuario si tu usuario está vacío
+  // HEREDAR TODO lo viejo climaserv_* a tu usuario, una sola vez
   let yaHeredo = localStorage.getItem(claveUsuario('climaserv_heredado'));
   if(!yaHeredo){
     let copioAlgo = false;
     for(let i=0; i<localStorage.length; i++){
       let k = localStorage.key(i);
-      // Solo las llaves viejas generales, no las que ya tienen _tuUsuario, ni login, ni trabs, ni users
       if(k && k.startsWith('climaserv_') && !k.includes('_frios_') && !k.includes('_trab_') && !k.includes('_inst_') && k!=='climaserv_login' && k!=='climaserv_user' && k!=='climaserv_usuario_actual' && k!=='climaserv_trabs' && k!=='climaserv_heredado'){
         let llaveNueva = claveUsuario(k);
         if(!localStorage.getItem(llaveNueva)){
@@ -558,9 +559,17 @@ function cargarDatosUsuario(){
         }
       }
     }
+    // HEREDAR mantenimientos manuales que no tienen prefijo climaserv_
+    let llaveManual = claveUsuario('mantenimientosManuales');
+    if(!localStorage.getItem(llaveManual)){
+      let viejoManual = localStorage.getItem('mantenimientosManuales');
+      if(viejoManual && viejoManual!=='[]'){
+        localStorage.setItem(llaveManual, viejoManual);
+        copioAlgo = true;
+      }
+    }
     if(copioAlgo){
       localStorage.setItem(claveUsuario('climaserv_heredado'),'si');
-      // Volver a cargar ya con lo heredado
       datos = JSON.parse(localStorage.getItem(keyTrab) || '[]');
       inventario = JSON.parse(localStorage.getItem(keyInv) || '[]');
       facturas = JSON.parse(localStorage.getItem(keyFac) || '[]');
@@ -568,11 +577,14 @@ function cargarDatosUsuario(){
       alert('Te pasamos lo viejo a tu usuario para que lo veas. A partir de ahora ya queda solo tuyo.');
     }
   }
+  // Cargar mantenimientos manuales de tu usuario
+  let llaveManual2 = claveUsuario('mantenimientosManuales');
+  mantenimientosManuales = JSON.parse(localStorage.getItem(llaveManual2) || localStorage.getItem('mantenimientosManuales') || '[]');
+
   if(facturas.length===0 && inventario.length>0){ facturas=[...inventario]; }
 }
 
-
-// ===== 2. ENTRAR NUEVO, QUE HEREDA =====
+// ===== 3. ENTRAR COMPLETO, YA ARREGLADO PARA CORREO =====
 function entrar(){
   let usuario = document.getElementById('usuarioInput').value.trim().toLowerCase();
   let clave = document.getElementById('claveInput').value;
@@ -594,13 +606,13 @@ function entrar(){
     return;
   }
 
-  // 2. Friosreina - por ahorita todavía deja entrar solo con contraseña para heredar, después lo cerramos
+  // 2. Jefe con Friosreina - siempre queda como Jefe para ver todos los Aires
   let trabs = JSON.parse(localStorage.getItem('climaserv_trabs')||'[]');
   let esTrab = trabs.find(t=>t.clave===clave);
   if(clave===CLAVE || esTrab){
     usuarioActual = esTrab ? 'trab_' + esTrab.nombre.toLowerCase() : (usuario ? 'frios_' + usuario : 'general');
     localStorage.setItem('climaserv_login','ok');
-    localStorage.setItem('climaserv_user', esTrab ? esTrab.nombre : (usuario || 'Jefe'));
+    localStorage.setItem('climaserv_user', esTrab ? esTrab.nombre : 'Jefe');
     localStorage.setItem('climaserv_usuario_actual', usuarioActual);
     document.getElementById('login').style.display='none';
     document.getElementById('app').classList.remove('hidden');
@@ -611,13 +623,14 @@ function entrar(){
   }
 }
 
-// ===== 3. SAVE NUEVO, QUE GUARDA POR USUARIO =====
+// ===== 4. SAVE COMPLETO, GUARDA POR USUARIO =====
 function save(){
   localStorage.setItem('climaserv_catalogo',JSON.stringify(CATALOGO));
   localStorage.setItem(claveUsuario('climaserv_trabajos'),JSON.stringify(datos));
   localStorage.setItem(claveUsuario('climaserv_inv_5'),JSON.stringify(inventario));
   localStorage.setItem(claveUsuario('climaserv_facturas'),JSON.stringify(facturas));
   localStorage.setItem(claveUsuario('climaserv_gastos'),JSON.stringify(gastos));
+  localStorage.setItem(claveUsuario('mantenimientosManuales'),JSON.stringify(mantenimientosManuales));
   localStorage.setItem('climaserv_trabs',JSON.stringify(trabajadores));
   render();renderCal();
 }
