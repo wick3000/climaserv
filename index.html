@@ -1464,6 +1464,8 @@ function mostrarModalMantenimientoNuevo(){
   if(m) m.classList.remove('hidden');
   let f = document.getElementById('mnFecha');
   if(f) f.value = new Date().toISOString().slice(0,10);
+  // Esto es lo que faltaba: llenar distritos al abrir
+  cargarDistritosMant();
 }
 function cerrarModalMantenimientoNuevo(){
   let m = document.getElementById('modalMantenimientoNuevo');
