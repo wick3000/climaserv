@@ -577,9 +577,9 @@ function cargarDatosUsuario(){
       alert('Te pasamos lo viejo a tu usuario para que lo veas. A partir de ahora ya queda solo tuyo.');
     }
   }
-  // Cargar mantenimientos manuales de tu usuario
+  // Cargar mantenimientos manuales SOLO de tu usuario, sin mostrar lo general
   let llaveManual2 = claveUsuario('mantenimientosManuales');
-  mantenimientosManuales = JSON.parse(localStorage.getItem(llaveManual2) || localStorage.getItem('mantenimientosManuales') || '[]');
+  mantenimientosManuales = JSON.parse(localStorage.getItem(llaveManual2) || '[]');
 
   if(facturas.length===0 && inventario.length>0){ facturas=[...inventario]; }
 }
