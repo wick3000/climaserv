@@ -542,9 +542,9 @@ function cargarDatosUsuario(){
   facturas = JSON.parse(localStorage.getItem(keyFac) || '[]');
   gastos = JSON.parse(localStorage.getItem(keyGas) || '[]');
 
-  // CATALOGO SOLO DE TU USUARIO, cada empresa con sus precios
+  // CATALOGO SOLO DE TU USUARIO, si no tiene, vacío
   let catDeTuUsuario = JSON.parse(localStorage.getItem(claveUsuario('climaserv_catalogo')) || 'null');
-  if(catDeTuUsuario){ CATALOGO = catDeTuUsuario; }
+  if(catDeTuUsuario){ CATALOGO = catDeTuUsuario; } else { CATALOGO = []; }
 
   // HEREDAR TODO lo viejo climaserv_* SOLO para tu correo, nadie más hereda
   let yaHeredo = localStorage.getItem(claveUsuario('climaserv_heredado'));
