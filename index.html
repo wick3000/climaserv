@@ -35,12 +35,23 @@
   <div id="pantallaRegistro" class="w-full max-w-xs flex-col items-center hidden">
   <h1 class="text-3xl font-black">❄️ FrioSolutions</h1>
   <input id="regNombre" type="text" placeholder="Nombre" class="mt-6 w-full p-3 rounded-xl text-black text-center font-bold">
-  <input id="regUsuario" type="text" placeholder="Usuario" class="mt-3 w-full p-3 rounded-xl text-black text-center font-bold">
+  <input id="regUsuario" type="text" placeholder="Correo Gmail" class="mt-3 w-full p-3 rounded-xl text-black text-center font-bold">
   <input id="regClave1" type="password" placeholder="Contraseña" class="mt-3 w-full p-3 rounded-xl text-black text-center">
   <input id="regClave2" type="password" placeholder="Confirmar contraseña" class="mt-3 w-full p-3 rounded-xl text-black text-center">
   <p id="errorRegistro" class="text-xs mt-2 text-yellow-200"></p>
   <button onclick="crearCuenta()" class="mt-3 w-full bg-green-500 text-white py-3 rounded-xl font-black">Crear cuenta</button>
   <p class="text-sm mt-4">¿Ya tienes cuenta? <button onclick="mostrarLogin()" class="font-black underline">Entrar</button></p>
+</div>
+
+<!-- Pantalla para poner el código -->
+<div id="pantallaCodigo" class="w-full max-w-xs flex-col items-center hidden">
+  <h1 class="text-3xl font-black">❄️ FrioSolutions</h1>
+  <p class="text-sm mt-4 text-center font-bold">Te mandamos un código a<br><span id="correoMostrado" class="underline"></span></p>
+  <input id="inputCodigo" type="number" placeholder="Código de 6 dígitos" class="mt-4 w-full p-3 rounded-xl text-black text-center font-black text-xl">
+  <p id="errorCodigo" class="text-xs mt-2 text-yellow-200"></p>
+  <button onclick="verificarCodigo()" class="mt-3 w-full bg-green-500 text-white py-3 rounded-xl font-black">Verificar código</button>
+  <p id="codigoPractica" class="text-xs mt-3 opacity-70"></p>
+  <p class="text-sm mt-2"><button onclick="mostrarRegistro()" class="font-black underline">Volver</button></p>
 </div>
 </div>
 <script>
@@ -50,11 +61,47 @@ function mostrarRegistro(){
   let r=document.getElementById('pantallaRegistro');
   r.classList.remove('hidden'); r.classList.add('flex');
 }
-function mostrarLogin(){
-  let r=document.getElementById('pantallaRegistro');
-  r.classList.add('hidden'); r.classList.remove('flex');
-  let l=document.getElementById('pantallaLogin');
-  l.classList.remove('hidden'); l.classList.add('flex');
+let codigoGenerado = '';
+
+function crearCuenta(){
+  let nombre = document.getElementById('regNombre').value;
+  let correo = document.getElementById('regUsuario').value;
+  let c1 = document.getElementById('regClave1').value;
+  let c2 = document.getElementById('regClave2').value;
+
+  if(!nombre || !correo || !c1 || !c2){
+    document.getElementById('errorRegistro').innerText = 'Llená todos los campos';
+    return;
+  }
+  if(c1 !== c2){
+    document.getElementById('errorRegistro').innerText = 'Las contraseñas no coinciden';
+    return;
+  }
+
+  // Código aleatorio de 6 dígitos, diferente cada vez
+  codigoGenerado = Math.floor(100000 + Math.random() * 900000).toString();
+  
+  document.getElementById('errorRegistro').innerText = '';
+  document.getElementById('correoMostrado').innerText = correo;
+  
+  // SOLO PARA PRACTICAR - después esto se quita y el código llega a tu Gmail
+  document.getElementById('codigoPractica').innerText = 'PRÁCTICA - Tu código es: ' + codigoGenerado;
+
+  document.getElementById('pantallaRegistro').classList.add('hidden');
+  document.getElementById('pantallaRegistro').classList.remove('flex');
+  let p = document.getElementById('pantallaCodigo');
+  p.classList.remove('hidden');
+  p.classList.add('flex');
+}
+
+function verificarCodigo(){
+  let puesto = document.getElementById('inputCodigo').value;
+  if(puesto === codigoGenerado){
+    alert('Código correcto. Cuenta creada.');
+    mostrarLogin();
+  } else {
+    document.getElementById('errorCodigo').innerText = 'Código incorrecto, intentá de nuevo';
+  }
 }
 function crearCuenta(){
   let c1 = document.getElementById('regClave1').value;
