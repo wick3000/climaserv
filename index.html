@@ -524,40 +524,90 @@ function fechaParaGanancia(d){if(d.estado!=='pagado')return '';return (d.fechaIn
 function gananciaMesActual(){let h=new Date();document.getElementById('filtroGananciaMes').value=String(h.getMonth()+1).padStart(2,'0');document.getElementById('filtroGananciaAnio').value=String(h.getFullYear());render();}    
 function verTodosGanancia(){document.getElementById('filtroGananciaMes').value='';document.getElementById('filtroGananciaAnio').value='';render();}    
 function calcularGananciaFiltrada(){let mes=document.getElementById('filtroGananciaMes')?document.getElementById('filtroGananciaMes').value:'';let anio=document.getElementById('filtroGananciaAnio')?document.getElementById('filtroGananciaAnio').value:'';let total=0,cant=0;datos.forEach(d=>{let f=fechaParaGanancia(d);if(!f)return;if(mes&&f.slice(5,7)!==mes)return;if(anio&&f.slice(0,4)!==anio)return;total+=parseFloat(d.ganancia!==undefined&&d.ganancia!==null?d.ganancia:(d.monto-(d.precioCompra||0))||0);cant++;});return{total,cant,mes,anio};}    
+// ===== 1. PARA HEREDAR Y SEPARAR POR USUARIO =====
+function claveUsuario(base){
+  let u = localStorage.getItem('climaserv_usuario_actual') || 'general';
+  return base + '_' + u;
+}
+
+function cargarDatosUsuario(){
+  let keyTrab = claveUsuario('climaserv_trabajos');
+  let keyInv = claveUsuario('climaserv_inv_5');
+  let keyFac = claveUsuario('climaserv_facturas');
+  let keyGas = claveUsuario('climaserv_gastos');
+
+  datos = JSON.parse(localStorage.getItem(keyTrab) || '[]');
+  inventario = JSON.parse(localStorage.getItem(keyInv) || '[]');
+  facturas = JSON.parse(localStorage.getItem(keyFac) || '[]');
+  gastos = JSON.parse(localStorage.getItem(keyGas) || '[]');
+
+  // HEREDAR: Si tu usuario está vacío pero hay datos viejos generales, te los copiamos una sola vez
+  if(datos.length===0 && inventario.length===0 && facturas.length===0 && gastos.length===0){
+    let datosViejos = JSON.parse(localStorage.getItem('climaserv_trabajos') || '[]');
+    let invViejo = JSON.parse(localStorage.getItem('climaserv_inv_5') || '[]');
+    let facViejo = JSON.parse(localStorage.getItem('climaserv_facturas') || '[]');
+    let gasViejo = JSON.parse(localStorage.getItem('climaserv_gastos') || '[]');
+    if(datosViejos.length>0 || invViejo.length>0 || facViejo.length>0 || gasViejo.length>0){
+      datos = datosViejos;
+      inventario = invViejo;
+      facturas = facViejo;
+      gastos = gasViejo;
+      save();
+      alert('Te pasamos lo viejo a tu usuario para que lo veas. A partir de ahora ya queda solo tuyo.');
+    }
+  }
+  if(facturas.length===0 && inventario.length>0){ facturas=[...inventario]; }
+}
+
+// ===== 2. ENTRAR NUEVO, QUE HEREDA =====
 function entrar(){
   let usuario = document.getElementById('usuarioInput').value.trim().toLowerCase();
   let clave = document.getElementById('claveInput').value;
+  let usuarioActual = '';
 
-  // 1. Cuentas de instaladores creadas con código
+  // 1. Instalador
   let usuarios = JSON.parse(localStorage.getItem('friosolutions_users') || '[]');
   let encontrado = usuarios.find(u => u.correo === usuario && u.clave === clave);
   if(encontrado){
+    usuarioActual = 'inst_' + encontrado.correo;
     document.getElementById('errorClave').innerText = '';
     localStorage.setItem('climaserv_login','ok');
     localStorage.setItem('climaserv_user', encontrado.nombre);
+    localStorage.setItem('climaserv_usuario_actual', usuarioActual);
     document.getElementById('login').style.display = 'none';
     document.getElementById('app').classList.remove('hidden');
+    cargarDatosUsuario();
     render();
     return;
   }
 
-  // 2. Lo que ya tenías antes, para no romperlo
+  // 2. Friosreina - por ahorita todavía deja entrar solo con contraseña para heredar, después lo cerramos
   let trabs = JSON.parse(localStorage.getItem('climaserv_trabs')||'[]');
   let esTrab = trabs.find(t=>t.clave===clave);
   if(clave===CLAVE || esTrab){
+    usuarioActual = esTrab ? 'trab_' + esTrab.nombre.toLowerCase() : (usuario ? 'frios_' + usuario : 'general');
     localStorage.setItem('climaserv_login','ok');
-    localStorage.setItem('climaserv_user', esTrab ? esTrab.nombre : 'Jefe');
+    localStorage.setItem('climaserv_user', esTrab ? esTrab.nombre : (usuario || 'Jefe'));
+    localStorage.setItem('climaserv_usuario_actual', usuarioActual);
     document.getElementById('login').style.display='none';
     document.getElementById('app').classList.remove('hidden');
+    cargarDatosUsuario();
     render();
   }else{
     document.getElementById('errorClave').innerText='Usuario o contraseña incorrectos';
   }
 }
-// --- Esto te saca afuera cuando cerrás la ventana ---
-window.addEventListener('beforeunload', function(){
-  localStorage.removeItem('climaserv_login');
-});
+
+// ===== 3. SAVE NUEVO, QUE GUARDA POR USUARIO =====
+function save(){
+  localStorage.setItem('climaserv_catalogo',JSON.stringify(CATALOGO));
+  localStorage.setItem(claveUsuario('climaserv_trabajos'),JSON.stringify(datos));
+  localStorage.setItem(claveUsuario('climaserv_inv_5'),JSON.stringify(inventario));
+  localStorage.setItem(claveUsuario('climaserv_facturas'),JSON.stringify(facturas));
+  localStorage.setItem(claveUsuario('climaserv_gastos'),JSON.stringify(gastos));
+  localStorage.setItem('climaserv_trabs',JSON.stringify(trabajadores));
+  render();renderCal();
+}
 
 let CATALOGO=JSON.parse(localStorage.getItem('climaserv_catalogo')||'[]');
 let datos=JSON.parse(localStorage.getItem('climaserv_trabajos')||'[]');    
@@ -569,7 +619,6 @@ let trabajadores=JSON.parse(localStorage.getItem('climaserv_trabs')||'[]');
 let filtro='todos';let filtroMant='todos';let filtroGar='todos';let filtroRuta='pendientes';    
 let datosTemp=null;let editandoCatIndex=-1;let editandoInvIndex=-1;let editandoInvSerieOld='';let pagandoIndex=-1;let mantIndex=-1;    
 let editandoTrabajoIndex=-1;let editandoTrabajoOriginal=null;    
-function save(){localStorage.setItem('climaserv_catalogo',JSON.stringify(CATALOGO));localStorage.setItem('climaserv_trabajos',JSON.stringify(datos));localStorage.setItem('climaserv_inv_5',JSON.stringify(inventario));localStorage.setItem('climaserv_facturas',JSON.stringify(facturas));localStorage.setItem('climaserv_gastos',JSON.stringify(gastos));localStorage.setItem('climaserv_trabs',JSON.stringify(trabajadores));render();renderCal();}    
 function setFiltro(f){filtro=f;render();} function setFiltroMant(f){filtroMant=f;render();} function setFiltroGar(f){filtroGar=f;render();} function setFiltroRuta(f){filtroRuta=f;render();}    
 function showTab(t){document.querySelectorAll('.tab').forEach(e=>e.classList.add('hidden'));document.getElementById('tab-'+t).classList.remove('hidden');}    
 function normCap(s){return (s||'').toString().toLowerCase().replace(/[^0-9]/g,'');}    
