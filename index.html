@@ -364,11 +364,17 @@ function entrar(){
   }
 }
 
-if(localStorage.getItem('climaserv_login')==='ok'){
-  document.getElementById('login').style.display='none';
-  document.getElementById('app').classList.remove('hidden');
-}
-let CATALOGO=JSON.parse(localStorage.getItem('climaserv_catalogo')||'[]');    
+// --- Esto te saca afuera siempre que abrís la página ---
+localStorage.removeItem('climaserv_login');
+document.getElementById('login').style.display = 'flex';
+document.getElementById('app').classList.add('hidden');
+
+// --- Esto te saca afuera cuando cerrás la ventana ---
+window.addEventListener('beforeunload', function(){
+  localStorage.removeItem('climaserv_login');
+});
+
+let CATALOGO=JSON.parse(localStorage.getItem('climaserv_catalogo')||'[]');
 let datos=JSON.parse(localStorage.getItem('climaserv_trabajos')||'[]');    
 let inventario=JSON.parse(localStorage.getItem('climaserv_inv_5')||'[]');    
 let facturas=JSON.parse(localStorage.getItem('climaserv_facturas')||'[]');    
