@@ -1521,8 +1521,8 @@ function guardarMantenimientoNuevo(){
   render();
 }
 function hacerMantenimientoManual(id){
-  let m = mantenimientosManuales.find(x => x.id === id);
-  if(!m) return;
+  let m = mantenimientosManuales.find(x => String(x.id) === String(id));
+  if(!m){ alert('No encontré ese cliente, recargá la página.'); return; }
   let hoy = new Date().toISOString().slice(0,10);
   let mantPor = prompt('¿Quién lo hizo?', m.ultimoMantPor || '');
   if(mantPor === null) return;
