@@ -542,9 +542,9 @@ function cargarDatosUsuario(){
   facturas = JSON.parse(localStorage.getItem(keyFac) || '[]');
   gastos = JSON.parse(localStorage.getItem(keyGas) || '[]');
 
-  // HEREDAR TODO lo viejo climaserv_* a tu usuario, una sola vez
+  // HEREDAR TODO lo viejo climaserv_* SOLO para tu correo, nadie más hereda
   let yaHeredo = localStorage.getItem(claveUsuario('climaserv_heredado'));
-  if(!yaHeredo){
+  if(!yaHeredo && localStorage.getItem('climaserv_usuario_actual') === 'frios_alexserran3@gmail.com'){
     let copioAlgo = false;
     for(let i=0; i<localStorage.length; i++){
       let k = localStorage.key(i);
@@ -583,8 +583,6 @@ function cargarDatosUsuario(){
 
   if(facturas.length===0 && inventario.length>0){ facturas=[...inventario]; }
 }
-
-// ===== 3. ENTRAR COMPLETO, YA ARREGLADO PARA CORREO =====
 function entrar(){
   let usuario = document.getElementById('usuarioInput').value.trim().toLowerCase();
   let clave = document.getElementById('claveInput').value;
