@@ -32,6 +32,7 @@
     </div>
     <button onclick="entrar()" class="mt-3 w-full bg-white text-blue-600 py-3 rounded-xl font-black">Entrar</button>
     <p id="errorClave" class="text-xs mt-2 text-yellow-200"></p>
+    <p class="text-sm mt-2"><button onclick="mostrarOlvide()" class="font-black underline">¿Olvidaste tu contraseña?</button></p>
     <p class="text-sm mt-4">¿No tienes cuenta? <button onclick="mostrarRegistro()" class="font-black underline">Crear cuenta</button></p>
   </div>
 
@@ -61,6 +62,31 @@
     <p id="codigoPractica" class="text-xs mt-3 opacity-70"></p>
     <p class="text-sm mt-2"><button onclick="mostrarRegistro()" class="font-black underline">Volver</button></p>
   </div>
+
+  <!-- OLVIDÉ CONTRASEÑA -->
+  <div id="pantallaOlvide" class="w-full max-w-xs flex-col items-center hidden">
+    <h1 class="text-3xl font-black">❄️ FrioSolutions</h1>
+    <p class="text-sm mt-4 text-center font-bold">Recuperar contraseña</p>
+    <input id="olvideCorreo" type="text" placeholder="Tu correo Gmail" class="mt-4 w-full p-3 rounded-xl text-black text-center font-bold">
+    <button onclick="enviarCodigoRecuperar()" class="mt-3 w-full bg-green-500 text-white py-3 rounded-xl font-black">Enviar código</button>
+    <p id="errorOlvide" class="text-xs mt-2 text-yellow-200"></p>
+    <p id="codigoPracticaOlvide" class="text-xs mt-2 opacity-70"></p>
+
+    <div id="cambiarClaveBox" class="w-full flex-col items-center hidden">
+      <input id="olvideCodigo" type="number" placeholder="Código de 6 dígitos" class="mt-3 w-full p-3 rounded-xl text-black text-center font-black text-xl">
+      <div class="relative w-full mt-3">
+        <input id="olvideClave1" type="password" placeholder="Nueva contraseña" class="w-full p-3 rounded-xl text-black text-center pr-12">
+        <button type="button" onclick="verClave('olvideClave1', this)" class="absolute right-2 top-1/2 -translate-y-1/2 text-black text-lg px-2">👁️</button>
+      </div>
+      <div class="relative w-full mt-3">
+        <input id="olvideClave2" type="password" placeholder="Confirmar nueva contraseña" class="w-full p-3 rounded-xl text-black text-center pr-12">
+        <button type="button" onclick="verClave('olvideClave2', this)" class="absolute right-2 top-1/2 -translate-y-1/2 text-black text-lg px-2">👁️</button>
+      </div>
+      <button onclick="cambiarClave()" class="mt-3 w-full bg-white text-blue-600 py-3 rounded-xl font-black">Cambiar contraseña</button>
+    </div>
+
+    <p class="text-sm mt-3"><button onclick="mostrarLogin()" class="font-black underline">Volver a entrar</button></p>
+  </div>
 </div>
 
 <script>
@@ -82,6 +108,8 @@ function mostrarRegistro(){
   document.getElementById('pantallaLogin').classList.remove('flex');
   let p = document.getElementById('pantallaCodigo');
   if(p){ p.classList.add('hidden'); p.classList.remove('flex'); }
+  let o = document.getElementById('pantallaOlvide');
+  if(o){ o.classList.add('hidden'); o.classList.remove('flex'); }
   let r = document.getElementById('pantallaRegistro');
   r.classList.remove('hidden'); r.classList.add('flex');
 }
@@ -90,12 +118,16 @@ function mostrarLogin(){
   if(r){ r.classList.add('hidden'); r.classList.remove('flex'); }
   let p = document.getElementById('pantallaCodigo');
   if(p){ p.classList.add('hidden'); p.classList.remove('flex'); }
+  let o = document.getElementById('pantallaOlvide');
+  if(o){ o.classList.add('hidden'); o.classList.remove('flex'); }
   let l = document.getElementById('pantallaLogin');
   l.classList.remove('hidden'); l.classList.add('flex');
 }
 
 let codigoGenerado = '';
 let cuentaPendiente = null;
+let codigoRecuperar = '';
+let correoRecuperar = '';
 
 function crearCuenta(){
   let nombre = document.getElementById('regNombre').value.trim();
@@ -142,23 +174,63 @@ function verificarCodigo(){
   }
 }
 
-function entrar(){
-  let usuario = document.getElementById('usuarioInput').value.trim();
-  let clave = document.getElementById('claveInput').value;
-  let usuarios = JSON.parse(localStorage.getItem('friosolutions_users') || '[]');
-  // 1. Instalador: correo + contraseña tienen que coincidir
-  let cuenta = usuarios.find(u => u.correo.toLowerCase() === usuario.toLowerCase() && u.clave === clave);
-  if(cuenta){
-    document.getElementById('login').style.display = 'none';
-    return;
-  }
-  // 2. Entrada vieja: solo revisa Friosreina
-  if(clave === CLAVE){
-    document.getElementById('login').style.display = 'none';
-    return;
-  }
-  document.getElementById('errorClave').innerText = 'Usuario o contraseña incorrectos';
+function mostrarOlvide(){
+  document.getElementById('pantallaLogin').classList.add('hidden');
+  document.getElementById('pantallaLogin').classList.remove('flex');
+  document.getElementById('pantallaRegistro').classList.add('hidden');
+  document.getElementById('pantallaRegistro').classList.remove('flex');
+  document.getElementById('pantallaCodigo').classList.add('hidden');
+  document.getElementById('pantallaCodigo').classList.remove('flex');
+  let o = document.getElementById('pantallaOlvide');
+  o.classList.remove('hidden'); o.classList.add('flex');
+  document.getElementById('cambiarClaveBox').classList.add('hidden');
+  document.getElementById('cambiarClaveBox').classList.remove('flex');
+  document.getElementById('errorOlvide').innerText = '';
+  document.getElementById('codigoPracticaOlvide').innerText = '';
 }
+
+function enviarCodigoRecuperar(){
+  let correo = document.getElementById('olvideCorreo').value.trim().toLowerCase();
+  let usuarios = JSON.parse(localStorage.getItem('friosolutions_users') || '[]');
+  let cuenta = usuarios.find(u => u.correo.toLowerCase() === correo);
+  if(!cuenta){
+    document.getElementById('errorOlvide').innerText = 'Ese correo no tiene cuenta';
+    return;
+  }
+  correoRecuperar = correo;
+  codigoRecuperar = Math.floor(100000 + Math.random() * 900000).toString();
+  document.getElementById('errorOlvide').innerText = '';
+  document.getElementById('codigoPracticaOlvide').innerText = 'PRÁCTICA - Tu código es: ' + codigoRecuperar;
+  let box = document.getElementById('cambiarClaveBox');
+  box.classList.remove('hidden'); box.classList.add('flex');
+}
+
+function cambiarClave(){
+  let codigo = document.getElementById('olvideCodigo').value;
+  let c1 = document.getElementById('olvideClave1').value;
+  let c2 = document.getElementById('olvideClave2').value;
+  if(codigo !== codigoRecuperar){
+    document.getElementById('errorOlvide').innerText = 'Código incorrecto';
+    return;
+  }
+  if(!c1 || !c2){
+    document.getElementById('errorOlvide').innerText = 'Poné la nueva contraseña 2 veces';
+    return;
+  }
+  if(c1 !== c2){
+    document.getElementById('errorOlvide').innerText = 'Las contraseñas no coinciden';
+    return;
+  }
+  let usuarios = JSON.parse(localStorage.getItem('friosolutions_users') || '[]');
+  let i = usuarios.findIndex(u => u.correo.toLowerCase() === correoRecuperar);
+  usuarios[i].clave = c1;
+  localStorage.setItem('friosolutions_users', JSON.stringify(usuarios));
+  codigoRecuperar = '';
+  alert('Contraseña cambiada. Ahora entrá con la nueva.');
+  mostrarLogin();
+}
+
+// AQUÍ ABAJO DEJÁS TU entrar() QUE YA TENÉS, NO LO BORRES
 </script>
 <div id="app" class="hidden">
 <header class="bg-blue-600 text-white p-4">
