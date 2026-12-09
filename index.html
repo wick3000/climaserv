@@ -235,7 +235,7 @@ Cotización botón eliminar
 <div class="modal-compacto-foot"><button id="btnModalConfirmar" onclick="confirmarPagoConSeries()" class="w-full bg-green-600 text-white rounded-xl font-black text-base">✓ REALIZADO</button><button onclick="cerrarModalSerie()" class="w-full bg-gray-100 rounded-xl font-black text-sm mt-2 text-gray-500">Cancelar</button></div>    
 </div></div>  
 <div id="modalFactura" class="hidden fixed inset-0 bg-black bg-opacity-60 z-50 flex items-center justify-center p-2 overflow-y-auto"></div>  
-<div id="modalMant" class="hidden fixed inset-0 bg-black bg-opacity-60 z-50 flex items-center justify-center p-4"><div class="bg-white rounded-2xl p-4 w-full max-w-sm"><h3 class="font-black">🔧 Mantenimiento - Realizado</h3><p id="modalMantTexto" class="text-xs text-gray-500 mt-1 font-bold"></p><label class="text-xs font-black mt-2 block">¿Cuánto cobraste?</label><input id="inputMantMonto" type="number" inputmode="numeric" placeholder="Ej: 25 - Si fue gratis poné 0" class="w-full border-2 border-orange-400 p-3 rounded-xl my-2 font-black"><div class="flex gap-2 mt-3"><button onclick="confirmarMantenimientoModal()" class="flex-1 bg-green-600 text-white py-3 rounded-xl font-black">✓ Realizado</button><button onclick="cerrarModalMant()" class="flex-1 bg-gray-200 py-3 rounded-xl font-black">Cancelar</button></div></div></div>    
+<div id="modalMant" class="hidden fixed inset-0 bg-black bg-opacity-60 z-50 flex items-center justify-center p-4"><div class="bg-white rounded-2xl p-4 w-full max-w-sm"><h3 class="font-black">🔧 Mantenimiento - Realizado</h3><p id="modalMantTexto" class="text-xs text-gray-500 mt-1 font-bold"></p><label class="text-xs font-black mt-2 block">¿Quién lo hizo?</label><input id="inputMantPor" placeholder="Ej: Alex" class="w-full border p-3 rounded-xl my-2 font-black"><label class="text-xs font-black mt-2 block">¿Cuánto cobraste?</label><input id="inputMantMonto" type="number" inputmode="numeric" placeholder="Ej: 25 - Si fue gratis poné 0" class="w-full border-2 border-orange-400 p-3 rounded-xl my-2 font-black"><div class="flex gap-2 mt-3"><button onclick="confirmarMantenimientoModal()" class="flex-1 bg-green-600 text-white py-3 rounded-xl font-black">✓ Realizado</button><button onclick="cerrarModalMant()" class="flex-1 bg-gray-200 py-3 rounded-xl font-black">Cancelar</button></div></div></div>
 <div id="modalCotizacion" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:999;align-items:flex-end;justify-content:center">  
   <div style="background:white;width:100%;max-width:500px;border-radius:20px 20px 0 0;padding:20px;max-height:90vh;overflow:auto">
     <div style="font-size:22px;font-weight:900">🧾 Cotización</div>  
@@ -679,7 +679,35 @@ function devolverSeriesAInventario(mSerie,cSerie){[mSerie,cSerie].forEach(s=>{if
 function cancelarInstalacion(idx){let i=parseInt(idx,10);if(isNaN(i)||!datos[i]){alert('No se encontró esa instalación, recargá la página y probá de nuevo.');return;}let d=datos[i];if(!d)return;if(d.estado!=='pendiente')return alert('Solo se puede cancelar una instalación pendiente.');if(!confirm('¿Cancelar SOLO esta instalación?\n\nCliente: '+d.cliente+'\nEquipo: '+(d.capacidadTrabajo||'')+' - '+(d.sistema||'')+'\n\nEl cliente NO se borra, solo este trabajo.'))return;try{devolverSeriesAInventario(d.serieManejadora,d.serieCondensadora);}catch(e){}datos.splice(i,1);save();alert('❌ Instalación cancelada.');}    
 function hacerMantenimiento(idx){let d=datos[idx];if(!d)return;if(d.estado==='pendiente')return alert('Este equipo todavía no está instalado.');mantIndex=idx;let info=infoMant(d);document.getElementById('modalMantTexto').innerText='Cliente: '+d.cliente+' - '+d.capacidadTrabajo+' - Toca: '+(info?info.venceStr:'-');document.getElementById('inputMantMonto').value='';document.getElementById('modalMant').classList.remove('hidden');setTimeout(()=>{let el=document.getElementById('inputMantMonto');if(el)el.focus();},100);}    
 function cerrarModalMant(){mantIndex=-1;document.getElementById('modalMant').classList.add('hidden');}    
-function confirmarMantenimientoModal(){if(mantIndex<0)return;let d=datos[mantIndex];let v=document.getElementById('inputMantMonto').value;if(v===''||v===null||isNaN(parseFloat(v))){alert('Poné un monto. Si fue gratis poné 0.');return;}let costo=parseFloat(v);if(costo<0){alert('El monto no puede ser negativo.');return;}let hoyStr=new Date().toISOString().slice(0,10);if(!d.historialMant)d.historialMant=[];d.historialMant.unshift({fecha:hoyStr,costo:costo,que:'Mantenimiento'});d.ultimoMant=hoyStr;d.ultimoCostoMant=costo;d.ultimoQueMant='Mantenimiento';let fechaRuta=document.getElementById('rutaFecha').value||hoyStr;if(!d.rutaHecha)d.rutaHecha={};d.rutaHecha[fechaRuta]=true;cerrarModalMant();save();let proximo=sumarDias(parseFecha(hoyStr),diasMant(d));alert('✅ Realizado\nCliente: '+d.cliente+'\nMonto: $'+costo+'\nPróximo: '+fmtFecha(proximo));}    
+function confirmarMantenimientoModal(){
+  if(mantIndex<0) return;
+  let d=datos[mantIndex];
+  let v=document.getElementById('inputMantMonto').value;
+  if(v===''||v===null||isNaN(parseFloat(v))){
+    alert('Poné un monto. Si fue gratis poné 0.');
+    return;
+  }
+  let costo=parseFloat(v);
+  if(costo<0){
+    alert('El monto no puede ser negativo.');
+    return;
+  }
+  let hoyStr=new Date().toISOString().slice(0,10);
+  if(!d.historialMant) d.historialMant=[];
+  let mantPor=(document.getElementById('inputMantPor')?document.getElementById('inputMantPor').value.trim():'')||d.trabajador||'';
+  d.historialMant.unshift({fecha:hoyStr,costo:costo,que:'Mantenimiento',por:mantPor});
+  d.ultimoMant=hoyStr;
+  d.ultimoCostoMant=costo;
+  d.ultimoQueMant='Mantenimiento';
+  d.ultimoMantPor=mantPor;
+  let fechaRuta=document.getElementById('rutaFecha').value||hoyStr;
+  if(!d.rutaHecha) d.rutaHecha={};
+  d.rutaHecha[fechaRuta]=true;
+  cerrarModalMant();
+  save();
+  let proximo=sumarDias(parseFecha(hoyStr),diasMant(d));
+  alert('✅ Realizado\nCliente: '+d.cliente+'\nMonto: $'+costo+'\nPróximo: '+fmtFecha(proximo));
+}
 function marcarRutaHecha(idx){hacerMantenimiento(idx);}    
 function desmarcarRuta(idx){let fechaRuta=document.getElementById('rutaFecha').value||new Date().toISOString().slice(0,10);let d=datos[idx];if(d.rutaHecha)delete d.rutaHecha[fechaRuta];save();}    
 function avisarWhatsApp(d){let tel=(d.telefono||'').replace(/[^0-9]/g,'');let msg=`Hola ${d.cliente}, soy de Climaserv ❄️. Hoy paso a hacerle el mantenimiento a su aire ${d.capacidadTrabajo} en ${d.departamento}. ¿A qué hora le queda bien?`;window.open('https://wa.me/503'+tel+'?text='+encodeURIComponent(msg));}    
