@@ -73,10 +73,11 @@ function mostrarLogin(){
 }
 
 let codigoGenerado = '';
+let cuentaPendiente = null;
 
 function crearCuenta(){
-  let nombre = document.getElementById('regNombre').value;
-  let correo = document.getElementById('regUsuario').value;
+  let nombre = document.getElementById('regNombre').value.trim();
+  let correo = document.getElementById('regUsuario').value.trim().toLowerCase();
   let c1 = document.getElementById('regClave1').value;
   let c2 = document.getElementById('regClave2').value;
   if(!nombre || !correo || !c1 || !c2){
@@ -87,6 +88,14 @@ function crearCuenta(){
     document.getElementById('errorRegistro').innerText = 'Las contraseñas no coinciden';
     return;
   }
+  // Si ese correo ya existe, no dejar crearlo 2 veces
+  let usuarios = JSON.parse(localStorage.getItem('friosolutions_users') || '[]');
+  if(usuarios.find(u => u.correo === correo)){
+    document.getElementById('errorRegistro').innerText = 'Ese correo ya tiene cuenta, entrá con esa';
+    return;
+  }
+
+  cuentaPendiente = { nombre: nombre, correo: correo, clave: c1 };
   codigoGenerado = Math.floor(100000 + Math.random() * 900000).toString();
   document.getElementById('errorRegistro').innerText = '';
   document.getElementById('correoMostrado').innerText = correo;
@@ -99,15 +108,36 @@ function crearCuenta(){
 
 function verificarCodigo(){
   let puesto = document.getElementById('inputCodigo').value;
-  if(puesto === codigoGenerado){
-    alert('Código correcto. Cuenta creada.');
+  if(puesto === codigoGenerado && cuentaPendiente){
+    // Aquí sí se guarda para que ya pueda iniciar sesión
+    let usuarios = JSON.parse(localStorage.getItem('friosolutions_users') || '[]');
+    usuarios.push(cuentaPendiente);
+    localStorage.setItem('friosolutions_users', JSON.stringify(usuarios));
+    cuentaPendiente = null;
+    codigoGenerado = '';
+    document.getElementById('inputCodigo').value = '';
+    alert('Código correcto. Cuenta creada. Ahora ya podés entrar.');
     mostrarLogin();
   } else {
     document.getElementById('errorCodigo').innerText = 'Código incorrecto, intentá de nuevo';
   }
 }
-</script>
 
+function entrar(){
+  let usuario = document.getElementById('usuarioInput').value.trim().toLowerCase();
+  let clave = document.getElementById('claveInput').value;
+  let usuarios = JSON.parse(localStorage.getItem('friosolutions_users') || '[]');
+  let encontrado = usuarios.find(u => u.correo === usuario && u.clave === clave);
+  if(encontrado){
+    document.getElementById('errorClave').innerText = '';
+    document.getElementById('login').classList.add('hidden');
+    document.getElementById('app').classList.remove('hidden');
+    if(typeof render === 'function') render();
+    return;
+  }
+  document.getElementById('errorClave').innerText = 'Usuario o contraseña incorrectos';
+}
+</script>
 <div id="app" class="hidden">
 <header class="bg-blue-600 text-white p-4">
 <div class="flex justify-between items-center">
