@@ -605,6 +605,8 @@ function save(){
   localStorage.setItem(claveUsuario('climaserv_gastos'),JSON.stringify(gastos));
   localStorage.setItem(claveUsuario('climaserv_catalogo'),JSON.stringify(CATALOGO));
   localStorage.setItem(claveUsuario('mantenimientosManuales'),JSON.stringify(mantenimientosManuales));
+  cargarDatosUsuario();
+  cargarPerfilEmpresa();
   render();
 }
 let CATALOGO=JSON.parse(localStorage.getItem('climaserv_catalogo')||'[]');
