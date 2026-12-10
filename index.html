@@ -576,6 +576,7 @@ function entrar(){
   localStorage.setItem('climaserv_login','ok');
   localStorage.setItem('climaserv_user', encontrado.nombre);
   localStorage.setItem('climaserv_usuario_actual', usuarioActual);
+  cargarPerfilEmpresa();
   document.getElementById('login').style.display = 'none';
   document.getElementById('app').classList.remove('hidden');
   cargarDatosUsuario();
