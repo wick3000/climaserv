@@ -559,6 +559,34 @@ function claveUsuario(base){
   let u = localStorage.getItem('climaserv_usuario_actual') || 'general';
   return base + '_' + u;
 }
+function cargarPerfilEmpresa(){
+  let p = JSON.parse(localStorage.getItem(claveUsuario('climaserv_perfil_empresa')) || '{}');
+  if(document.getElementById('pEmpresa')) document.getElementById('pEmpresa').value = p.empresa || '';
+  if(document.getElementById('pCelular')) document.getElementById('pCelular').value = p.celular || '';
+  if(document.getElementById('pPais')) document.getElementById('pPais').value = p.pais || '';
+  if(document.getElementById('pAsesor')) document.getElementById('pAsesor').value = p.asesor || '';
+  if(document.getElementById('pDireccion')) document.getElementById('pDireccion').value = p.direccion || '';
+  if(document.getElementById('pCorreoContacto')) document.getElementById('pCorreoContacto').value = p.correo || '';
+  if(p.logo && document.getElementById('pLogoVista')){ document.getElementById('pLogoVista').src = p.logo; document.getElementById('pLogoVista').classList.remove('hidden'); }
+}
+function guardarPerfilEmpresa(){
+  let p = JSON.parse(localStorage.getItem(claveUsuario('climaserv_perfil_empresa')) || '{}');
+  p.empresa = document.getElementById('pEmpresa').value.trim();
+  p.celular = document.getElementById('pCelular').value.trim();
+  p.pais = document.getElementById('pPais').value.trim();
+  p.asesor = document.getElementById('pAsesor').value.trim();
+  p.direccion = document.getElementById('pDireccion').value.trim();
+  p.correo = document.getElementById('pCorreoContacto').value.trim();
+  let file = document.getElementById('pLogo').files[0];
+  if(file){
+    let r = new FileReader();
+    r.onload = function(e){ p.logo = e.target.result; localStorage.setItem(claveUsuario('climaserv_perfil_empresa'), JSON.stringify(p)); cargarPerfilEmpresa(); alert('✅ Mi Empresa guardada'); };
+    r.readAsDataURL(file);
+  } else {
+    localStorage.setItem(claveUsuario('climaserv_perfil_empresa'), JSON.stringify(p));
+    alert('✅ Mi Empresa guardada');
+  }
+}
 
 function entrar(){
   let usuario = document.getElementById('usuarioInput').value.trim().toLowerCase();
