@@ -118,7 +118,7 @@ function salirAdmin(){
   lista.innerHTML = '<p class="text-xs text-gray-500">Cargando instaladores...</p>';
 
   try{
-    const { collection, getDocs, doc, updateDoc, Timestamp } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+    const { collection, getDocs } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
     const snap = await getDocs(collection(window.db, "usuarios"));
     if(snap.empty){
       lista.innerHTML = '<p class="text-sm font-bold">Todavía no hay usuarios en Firebase.</p>';
@@ -128,7 +128,8 @@ function salirAdmin(){
     let html = '';
     snap.forEach(d => {
       let u = d.data();
-      let correo = d.id;
+      let uid = d.id;
+      let correo = u.correo || d.id;
       let vence = u.fechaVence ? u.fechaVence.toDate() : null;
       let creado = u.creadoEl || (u.fechaCreacion ? u.fechaCreacion.toDate().toLocaleDateString('es-ES') : 'Sin fecha');
       let venceTexto = vence ? vence.toLocaleDateString('es-ES') : 'Sin vencimiento';
@@ -150,9 +151,9 @@ function salirAdmin(){
           <span class="text-[11px] font-black px-2 py-1 rounded-full ${colorEstado}">${estadoTexto}</span>
         </div>
         <div class="flex gap-2 mt-3 flex-wrap">
-          <button onclick="cambiarSuspension('${correo}', ${!u.suspendido})" class="px-3 py-2 rounded-full text-xs font-black ${u.suspendido ? 'bg-green-500 text-white' : 'bg-red-500 text-white'}">${u.suspendido ? '✅ Reactivar' : '⛔ Suspender'}</button>
-          <button onclick="cambiarPlan('${correo}', 'prueba')" class="px-3 py-2 rounded-full text-xs font-black bg-blue-100">7 días Prueba</button>
-          <button onclick="cambiarPlan('${correo}', 'mensual')" class="px-3 py-2 rounded-full text-xs font-black bg-purple-600 text-white">30 días Mensual</button>
+          <button onclick="cambiarSuspension('${uid}', ${!u.suspendido})" class="px-3 py-2 rounded-full text-xs font-black ${u.suspendido ? 'bg-green-500 text-white' : 'bg-red-500 text-white'}">${u.suspendido ? '✅ Reactivar' : '⛔ Suspender'}</button>
+          <button onclick="cambiarPlan('${uid}', 'prueba')" class="px-3 py-2 rounded-full text-xs font-black bg-blue-100">7 días Prueba</button>
+          <button onclick="cambiarPlan('${uid}', 'mensual')" class="px-3 py-2 rounded-full text-xs font-black bg-purple-600 text-white">30 días Mensual</button>
         </div>
       </div>`;
     });
@@ -163,7 +164,6 @@ function salirAdmin(){
     lista.innerHTML = '<p class="text-xs text-red-600">Error al cargar de Firebase. Revisá tu internet y las reglas de Firestore.</p>';
   }
 }
-
 async function cambiarSuspension(correo, suspender){
   try{
     const { doc, updateDoc } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
