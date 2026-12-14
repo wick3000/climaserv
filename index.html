@@ -51,7 +51,6 @@ Inicio
 <div id="login" class="fixed inset-0 bg-blue-600 z-50 flex flex-col items-center justify-center p-6 text-white">
   <div id="pantallaLogin" class="w-full max-w-xs flex flex-col items-center">
     <h1 onclick="toqueLogo()" style="cursor:pointer; user-select:none;" class="text-3xl font-black">❄️ FrioSolutions</h1>
-    <p class="text-[11px] opacity-70 mt-1">Toca 5 veces el logo para Admin</p>
     <input id="usuarioInput" type="text" placeholder="Usuario" class="mt-6 w-full p-3 rounded-xl text-black text-center font-bold">
     <div class="relative w-full mt-3">
       <input id="claveInput" type="password" placeholder="Contraseña" class="w-full p-3 rounded-xl text-black text-center pr-12">
@@ -756,7 +755,7 @@ async function entrar(){
     let esAdmin = (u.role === 'admin' || u.rol === 'admin' || u.plan === 'admin');
     // SOLO ADMIN: no entra a la app de instalador, solo al panel admin
     if(esAdmin){
-      document.getElementById('errorClave').innerText = '👑 Esta cuenta es solo admin. Tocá 5 veces el logo para entrar al panel admin.';
+     document.getElementById('errorClave').innerText = '👑 Esta cuenta es solo admin. Contactá al administrador.';
       return;
     }
     if(u.suspendido || u.suspended){
