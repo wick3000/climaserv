@@ -737,7 +737,6 @@ async function entrar(){
   try{
     const { getAuth, signInWithEmailAndPassword } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js");
     const { doc, getDoc } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
-
     const cred = await signInWithEmailAndPassword(getAuth(), correo, clave);
     if(!cred.user.emailVerified){
       document.getElementById('errorClave').innerText = 'Todavía no verificaste tu correo. Revisá tu Gmail y dale click al link de Google.';
@@ -749,11 +748,12 @@ async function entrar(){
       return;
     }
     let u = snap.data();
-    if(u.suspendido){
+    let esAdmin = (u.role === 'admin' || u.rol === 'admin' || u.plan === 'admin');
+    if(u.suspendido && !esAdmin){
       document.getElementById('errorClave').innerText = '⛔ Tu cuenta está suspendida. Contactá al administrador.';
       return;
     }
-    let vence = u.fechaVence ? u.fechaVence.toDate() : null;
+    let vence = esAdmin ? null : (u.fechaVence ? u.fechaVence.toDate() : null);
     let ahora = new Date();
     if(vence && ahora > vence){
       document.getElementById('errorClave').innerText = '⏰ Tu periodo terminó el ' + vence.toLocaleDateString('es-ES') + '. Contactá al administrador.';
@@ -766,7 +766,6 @@ async function entrar(){
     document.getElementById('errorClave').innerText = '';
     localStorage.setItem('climaserv_login','ok');
     localStorage.setItem('climaserv_usuario_actual','inst_' + correo);
-    // acá dejá tu código que ya tenés para mostrar la app, no lo borres
     document.getElementById('login').style.display = 'none';
     document.getElementById('app').classList.remove('hidden');
   }catch(e){
@@ -774,7 +773,6 @@ async function entrar(){
     document.getElementById('errorClave').innerText = 'Correo o contraseña incorrectos';
   }
 }
-
   function cargarDatosUsuario(){
   let keyTrab = claveUsuario('climaserv_trabajos');
   let keyInv = claveUsuario('climaserv_inv_5');
