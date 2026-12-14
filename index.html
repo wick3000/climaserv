@@ -50,7 +50,8 @@ Inicio
 
 <div id="login" class="fixed inset-0 bg-blue-600 z-50 flex flex-col items-center justify-center p-6 text-white">
   <div id="pantallaLogin" class="w-full max-w-xs flex flex-col items-center">
-    <h1 class="text-3xl font-black">❄️ FrioSolutions</h1>
+    <h1 onclick="toqueLogo()" style="cursor:pointer; user-select:none;" class="text-3xl font-black">❄️ FrioSolutions</h1>
+    <p class="text-[11px] opacity-70 mt-1">Toca 5 veces el logo para Admin</p>
     <input id="usuarioInput" type="text" placeholder="Usuario" class="mt-6 w-full p-3 rounded-xl text-black text-center font-bold">
     <div class="relative w-full mt-3">
       <input id="claveInput" type="password" placeholder="Contraseña" class="w-full p-3 rounded-xl text-black text-center pr-12">
@@ -114,9 +115,49 @@ Inicio
     <p class="text-sm mt-3"><button onclick="mostrarLogin()" class="font-black underline">Volver a entrar</button></p>
   </div>
 </div>
-
+  
 <script>
+let toquesLogo = 0;
+let ultimoToqueLogo = 0;
+function toqueLogo(){
+  let ahora = Date.now();
+  if(ahora - ultimoToqueLogo > 2000){ toquesLogo = 0; }
+  ultimoToqueLogo = ahora;
+  toquesLogo++;
+  if(toquesLogo >= 5){
+    toquesLogo = 0;
+    mostrarPanelAdmin();
+  }
+}
+function mostrarPanelAdmin(){
+  document.getElementById('login').style.display = 'none';
+  document.getElementById('panelAdmin').classList.remove('hidden');
+}
+function salirAdmin(){
+  document.getElementById('panelAdmin').classList.add('hidden');
+  document.getElementById('login').style.display = 'flex';
+}
 const CLAVE = "Friosreina";
+let toquesLogo = 0;
+let ultimoToqueLogo = 0;
+function toqueLogo(){
+  let ahora = Date.now();
+  if(ahora - ultimoToqueLogo > 2000){ toquesLogo = 0; }
+  ultimoToqueLogo = ahora;
+  toquesLogo++;
+  if(toquesLogo >= 5){
+    toquesLogo = 0;
+    mostrarPanelAdmin();
+  }
+}
+function mostrarPanelAdmin(){
+  document.getElementById('login').style.display = 'none';
+  document.getElementById('panelAdmin').classList.remove('hidden');
+}
+function salirAdmin(){
+  document.getElementById('panelAdmin').classList.add('hidden');
+  document.getElementById('login').style.display = 'flex';
+}
 
 function verClave(id, btn){
   let input = document.getElementById(id);
@@ -258,6 +299,17 @@ function cambiarClave(){
 
 // AQUÍ ABAJO DEJÁS TU entrar() QUE YA TENÉS, NO LO BORRES
 </script>
+<div id="panelAdmin" class="hidden fixed inset-0 bg-gray-100 z-50 overflow-y-auto p-4 text-black">
+  <div class="flex justify-between items-center">
+    <h1 class="text-xl font-black">🔐 Panel Admin - Suscripciones</h1>
+    <button onclick="salirAdmin()" class="bg-black text-white px-3 py-2 rounded-full text-xs font-black">Salir</button>
+  </div>
+  <p class="text-xs text-gray-500 mt-1">Modo prueba: sin contraseña por ahorita.</p>
+  <div class="mt-4 bg-white rounded-2xl p-4">
+    <p class="text-sm font-bold">Instaladores</p>
+    <p class="text-xs text-gray-500 mt-2">Nombre - Teléfono - Vence - Estado - Suspender / Reactivar</p>
+  </div>
+</div>  
 <div id="app" class="hidden">
 <header class="bg-blue-600 text-white p-4">
 <div class="flex justify-between items-center">
