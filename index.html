@@ -201,11 +201,12 @@ let cuentaPendiente = null;
 let codigoRecuperar = '';
 let correoRecuperar = '';
 
-function crearCuenta(){
+async function crearCuenta(){
   let nombre = document.getElementById('regNombre').value.trim();
   let correo = document.getElementById('regUsuario').value.trim().toLowerCase();
   let c1 = document.getElementById('regClave1').value;
   let c2 = document.getElementById('regClave2').value;
+
   if(!nombre || !correo || !c1 || !c2){
     document.getElementById('errorRegistro').innerText = 'Llená todos los campos';
     return;
@@ -214,22 +215,83 @@ function crearCuenta(){
     document.getElementById('errorRegistro').innerText = 'Las contraseñas no coinciden';
     return;
   }
-  let usuarios = JSON.parse(localStorage.getItem('friosolutions_users') || '[]');
-  if(usuarios.find(u => u.correo === correo)){
-    document.getElementById('errorRegistro').innerText = 'Ese correo ya tiene cuenta, entrá con esa';
-    return;
+
+  document.getElementById('errorRegistro').innerText = 'Verificando...';
+
+  try {
+    const { doc, getDoc } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+    const ref = doc(window.db, "usuarios", correo);
+    const snap = await getDoc(ref);
+
+    if(snap.exists()){
+      document.getElementById('errorRegistro').innerText = 'Ese correo ya tiene cuenta, entrá con esa';
+      return;
+    }
+
+    // Cuenta pendiente - todavía sin fecha, la fecha se pone al verificar el código
+    // así nadie se crea cuentas falsas sin verificar
+    cuentaPendiente = { nombre: nombre, correo: correo, clave: c1 };
+    codigoGenerado = Math.floor(100000 + Math.random() * 900000).toString();
+
+    document.getElementById('errorRegistro').innerText = '';
+    document.getElementById('correoMostrado').innerText = correo;
+    document.getElementById('codigoPractica').innerText = 'PRÁCTICA - Tu código es: ' + codigoGenerado;
+    document.getElementById('pantallaRegistro').classList.add('hidden');
+    document.getElementById('pantallaRegistro').classList.remove('flex');
+    let p = document.getElementById('pantallaCodigo');
+    p.classList.remove('hidden'); p.classList.add('flex');
+
+  } catch(e){
+    console.error(e);
+    document.getElementById('errorRegistro').innerText = 'Error al conectar con Firebase. Revisá tu internet.';
   }
-  cuentaPendiente = { nombre: nombre, correo: correo, clave: c1 };
-  codigoGenerado = Math.floor(100000 + Math.random() * 900000).toString();
-  document.getElementById('errorRegistro').innerText = '';
-  document.getElementById('correoMostrado').innerText = correo;
-  document.getElementById('codigoPractica').innerText = 'PRÁCTICA - Tu código es: ' + codigoGenerado;
-  document.getElementById('pantallaRegistro').classList.add('hidden');
-  document.getElementById('pantallaRegistro').classList.remove('flex');
-  let p = document.getElementById('pantallaCodigo');
-  p.classList.remove('hidden'); p.classList.add('flex');
 }
 
+async function verificarCodigo(){
+  let puesto = document.getElementById('inputCodigo').value;
+  if(puesto === codigoGenerado && cuentaPendiente){
+    try {
+      const { doc, setDoc, serverTimestamp, Timestamp } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+
+      // AQUÍ SE PONE LA FECHA REAL - la pone el servidor de Google, no el celular
+      let ahora = new Date();
+      let vence = new Date();
+      vence.setDate(ahora.getDate() + 7); // PRUEBA = 7 días
+
+      // Empresa y celular los agarramos de Mi Empresa si ya existen, si no quedan vacíos
+      // y se llenan después cuando el usuario completa Mi Empresa
+      let perfil = JSON.parse(localStorage.getItem('climaserv_perfil_empresa') || '{}');
+
+      let datosNuevos = {
+        nombre: cuentaPendiente.nombre,
+        correo: cuentaPendiente.correo,
+        clave: cuentaPendiente.clave,
+        suspendido: false,
+        plan: 'prueba', // prueba = 7 días, después vos lo cambiás a mensual = 30 días desde el Panel Admin
+        fechaCreacion: serverTimestamp(), // Fecha del servidor, el listo no la puede cambiar
+        fechaVence: Timestamp.fromDate(vence),
+        empresa: perfil.empresa || '',
+        celular: perfil.celular || '',
+        // Para que después el admin vea rápido
+        creadoEl: ahora.toISOString().slice(0,10) // ej: 2026-12-14
+      };
+
+      await setDoc(doc(window.db, "usuarios", cuentaPendiente.correo.toLowerCase()), datosNuevos);
+
+      cuentaPendiente = null;
+      codigoGenerado = '';
+      document.getElementById('inputCodigo').value = '';
+      alert('Código correcto. Cuenta creada en Firebase. Tenés 7 días de prueba. Ahora ya podés entrar.');
+      mostrarLogin();
+
+    } catch(e){
+      console.error(e);
+      document.getElementById('errorCodigo').innerText = 'Error al guardar en Firebase.';
+    }
+  } else {
+    document.getElementById('errorCodigo').innerText = 'Código incorrecto, intentá de nuevo';
+  }
+}
 function verificarCodigo(){
   let puesto = document.getElementById('inputCodigo').value;
   if(puesto === codigoGenerado && cuentaPendiente){
