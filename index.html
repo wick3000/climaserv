@@ -781,6 +781,10 @@ async function entrar(){
     document.getElementById('errorClave').innerText = '';
     localStorage.setItem('climaserv_login','ok');
     localStorage.setItem('climaserv_usuario_actual','inst_' + correo);
+    // Recargar datos del usuario que acaba de entrar, para no mostrar los de Wick
+    if(typeof cargarDatosUsuario === 'function') cargarDatosUsuario();
+    if(typeof cargarPerfilEmpresa === 'function') cargarPerfilEmpresa();
+    if(typeof render === 'function') render();
     document.getElementById('login').style.display = 'none';
     document.getElementById('app').classList.remove('hidden');
   }catch(e){
