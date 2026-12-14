@@ -138,27 +138,7 @@ function salirAdmin(){
   document.getElementById('login').style.display = 'flex';
 }
 const CLAVE = "Friosreina";
-let toquesLogo = 0;
-let ultimoToqueLogo = 0;
-function toqueLogo(){
-  let ahora = Date.now();
-  if(ahora - ultimoToqueLogo > 2000){ toquesLogo = 0; }
-  ultimoToqueLogo = ahora;
-  toquesLogo++;
-  if(toquesLogo >= 5){
-    toquesLogo = 0;
-    mostrarPanelAdmin();
-  }
-}
-function mostrarPanelAdmin(){
-  document.getElementById('login').style.display = 'none';
-  document.getElementById('panelAdmin').classList.remove('hidden');
-}
-function salirAdmin(){
-  document.getElementById('panelAdmin').classList.add('hidden');
-  document.getElementById('login').style.display = 'flex';
-}
-
+  
 function verClave(id, btn){
   let input = document.getElementById(id);
   if(input.type === 'password'){
