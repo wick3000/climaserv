@@ -677,6 +677,11 @@ function entrar(){
     return;
   }
 
+  if(encontrado.suspendido){
+    document.getElementById('errorClave').innerText = '⛔ Tu cuenta está suspendida. Contactá al administrador.';
+    return;
+  }
+
   let usuarioActual = 'inst_' + encontrado.correo.toLowerCase();
   document.getElementById('errorClave').innerText = '';
   localStorage.setItem('climaserv_login','ok');
@@ -688,7 +693,6 @@ function entrar(){
   cargarDatosUsuario();
   render();
 }
-
 function cargarDatosUsuario(){
   let keyTrab = claveUsuario('climaserv_trabajos');
   let keyInv = claveUsuario('climaserv_inv_5');
