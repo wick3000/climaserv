@@ -278,46 +278,50 @@ async function crearCuenta(){
   let c1 = document.getElementById('regClave1').value;
   let c2 = document.getElementById('regClave2').value;
 
-  if(!nombre || !correo || !c1 || !c2){
-    document.getElementById('errorRegistro').innerText = 'Llená todos los campos';
+  if(!nombre || !correo || !c1){
+    document.getElementById('errorRegistro').innerText = 'Completá todos los campos';
     return;
   }
   if(c1 !== c2){
     document.getElementById('errorRegistro').innerText = 'Las contraseñas no coinciden';
     return;
   }
+  if(c1.length < 6){
+    document.getElementById('errorRegistro').innerText = 'La clave mínimo 6 caracteres, lo pide Google';
+    return;
+  }
 
-  document.getElementById('errorRegistro').innerText = 'Verificando...';
+  try{
+    const { getAuth, createUserWithEmailAndPassword, sendEmailVerification } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js");
+    const { doc, setDoc, serverTimestamp, Timestamp } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
 
-  try {
-    const { doc, getDoc } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
-    const ref = doc(window.db, "usuarios", correo);
-    const snap = await getDoc(ref);
+    const cred = await createUserWithEmailAndPassword(getAuth(), correo, c1);
+    await sendEmailVerification(cred.user);
 
-    if(snap.exists()){
-      document.getElementById('errorRegistro').innerText = 'Ese correo ya tiene cuenta, entrá con esa';
-      return;
-    }
+    let ahora = new Date();
+    let vence = new Date();
+    vence.setDate(ahora.getDate() + 7);
 
-    // Cuenta pendiente - todavía sin fecha, la fecha se pone al verificar el código
-    // así nadie se crea cuentas falsas sin verificar
-    cuentaPendiente = { nombre: nombre, correo: correo, clave: c1 };
-    codigoGenerado = Math.floor(100000 + Math.random() * 900000).toString();
+    let perfil = JSON.parse(localStorage.getItem('climaserv_perfil_empresa') || '{}');
+
+    // SIN clave, Google la guarda encriptada
+    await setDoc(doc(window.db, "usuarios", cred.user.uid), {
+      nombre: nombre, correo: correo, suspendido: false, plan: 'prueba',
+      fechaCreacion: serverTimestamp(), fechaVence: Timestamp.fromDate(vence),
+      empresa: perfil.empresa || '', celular: perfil.celular || '',
+      creadoEl: ahora.toISOString().slice(0,10)
+    });
 
     document.getElementById('errorRegistro').innerText = '';
-    document.getElementById('correoMostrado').innerText = correo;
-    document.getElementById('codigoPractica').innerText = 'PRÁCTICA - Tu código es: ' + codigoGenerado;
-    document.getElementById('pantallaRegistro').classList.add('hidden');
-    document.getElementById('pantallaRegistro').classList.remove('flex');
-    let p = document.getElementById('pantallaCodigo');
-    p.classList.remove('hidden'); p.classList.add('flex');
-
-  } catch(e){
+    alert('¡Listo! Te mandamos un correo a ' + correo + '. Abrilo y dale click a Verificar, después ya podés entrar.');
+    mostrarLogin();
+  }catch(e){
     console.error(e);
-    document.getElementById('errorRegistro').innerText = 'Error al conectar con Firebase. Revisá tu internet.';
+    if(e.code === 'auth/email-already-in-use') document.getElementById('errorRegistro').innerText = 'Ese correo ya tiene cuenta, entrá con esa';
+    else if(e.code === 'auth/invalid-email') document.getElementById('errorRegistro').innerText = 'Ese correo no es válido';
+    else document.getElementById('errorRegistro').innerText = 'Error: ' + e.message;
   }
 }
-
 async function verificarCodigo(){
   let puesto = document.getElementById('inputCodigo').value;
   if(puesto === codigoGenerado && cuentaPendiente){
@@ -385,49 +389,13 @@ async function enviarCodigoRecuperar(){
     return;
   }
   try{
-    const { doc, getDoc } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
-    const snap = await getDoc(doc(window.db, "usuarios", correo));
-    if(!snap.exists()){
-      document.getElementById('errorOlvide').innerText = 'Ese correo no tiene cuenta';
-      return;
-    }
-    correoRecuperar = correo;
-    codigoRecuperar = Math.floor(100000 + Math.random() * 900000).toString();
+    const { getAuth, sendPasswordResetEmail } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js");
+    await sendPasswordResetEmail(getAuth(), correo);
     document.getElementById('errorOlvide').innerText = '';
-    document.getElementById('codigoPracticaOlvide').innerText = 'PRÁCTICA - Tu código es: ' + codigoRecuperar;
-    let box = document.getElementById('cambiarClaveBox');
-    box.classList.remove('hidden'); box.classList.add('flex');
+    alert('Te mandamos un correo a ' + correo + ' para cambiar tu clave. Revisá tu Gmail.');
   }catch(e){
     console.error(e);
-    document.getElementById('errorOlvide').innerText = 'Error al conectar con Firebase.';
-  }
-}
-
-async function cambiarClave(){
-  let codigo = document.getElementById('olvideCodigo').value;
-  let c1 = document.getElementById('olvideClave1').value;
-  let c2 = document.getElementById('olvideClave2').value;
-  if(codigo !== codigoRecuperar){
-    document.getElementById('errorOlvide').innerText = 'Código incorrecto';
-    return;
-  }
-  if(!c1 || !c2){
-    document.getElementById('errorOlvide').innerText = 'Poné la nueva contraseña 2 veces';
-    return;
-  }
-  if(c1 !== c2){
-    document.getElementById('errorOlvide').innerText = 'Las contraseñas no coinciden';
-    return;
-  }
-  try{
-    const { doc, updateDoc } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
-    await updateDoc(doc(window.db, "usuarios", correoRecuperar), { clave: c1 });
-    codigoRecuperar = '';
-    alert('Contraseña cambiada en Firebase. Ahora entrá con la nueva.');
-    mostrarLogin();
-  }catch(e){
-    console.error(e);
-    document.getElementById('errorOlvide').innerText = 'Error al cambiar contraseña.';
+    document.getElementById('errorOlvide').innerText = 'Error: ' + e.message;
   }
 }
 // AQUÍ ABAJO DEJÁS TU entrar() QUE YA TENÉS, NO LO BORRES
@@ -794,72 +762,53 @@ function guardarPerfilEmpresa(){
   }
 }
 async function entrar(){
-  let usuario = document.getElementById('usuarioInput').value.trim().toLowerCase();
+  let correo = document.getElementById('usuarioInput').value.trim().toLowerCase();
   let clave = document.getElementById('claveInput').value;
-
-  if(!usuario || !clave){
+  if(!correo || !clave){
     document.getElementById('errorClave').innerText = 'Poné correo y contraseña';
     return;
   }
-
   document.getElementById('errorClave').innerText = 'Entrando...';
-
-  try {
-    // 1. Buscar usuario en Firebase, no en localStorage
+  try{
+    const { getAuth, signInWithEmailAndPassword } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js");
     const { doc, getDoc } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
-    const ref = doc(window.db, "usuarios", usuario);
-    const snap = await getDoc(ref);
 
+    const cred = await signInWithEmailAndPassword(getAuth(), correo, clave);
+    if(!cred.user.emailVerified){
+      document.getElementById('errorClave').innerText = 'Todavía no verificaste tu correo. Revisá tu Gmail y dale click al link de Google.';
+      return;
+    }
+    const snap = await getDoc(doc(window.db, "usuarios", cred.user.uid));
     if(!snap.exists()){
-      document.getElementById('errorClave').innerText = 'Correo o contraseña incorrectos';
+      document.getElementById('errorClave').innerText = 'No tenés datos de suscripción, hablá con el admin';
       return;
     }
-
-    let encontrado = snap.data();
-
-    if(encontrado.clave !== clave){
-      document.getElementById('errorClave').innerText = 'Correo o contraseña incorrectos';
-      return;
-    }
-
-    // 2. SUSPENDIDO - siempre se deja, no se toca
-    if(encontrado.suspendido){
+    let u = snap.data();
+    if(u.suspendido){
       document.getElementById('errorClave').innerText = '⛔ Tu cuenta está suspendida. Contactá al administrador.';
       return;
     }
-
-    // 3. CONTROL DE DÍAS - fecha del servidor, no del celular
-    // fechaVence la pone Firebase cuando se crea la cuenta
-    // Prueba = 7 días, Mensual = 30 días
+    let vence = u.fechaVence ? u.fechaVence.toDate() : null;
     let ahora = new Date();
-    let vence = encontrado.fechaVence ? encontrado.fechaVence.toDate() : null;
-
     if(vence && ahora > vence){
-      document.getElementById('errorClave').innerText = '⏰ Tu periodo terminó el ' + vence.toLocaleDateString('es-ES') + '. Contactá al administrador para renovar.';
+      document.getElementById('errorClave').innerText = '⏰ Tu periodo terminó el ' + vence.toLocaleDateString('es-ES') + '. Contactá al administrador.';
       return;
     }
-
-    // 4. AVISO DE CUÁNTOS DÍAS QUEDAN
     if(vence){
-      let diasQuedan = Math.ceil((vence - ahora) / (1000 * 60 * 60 * 24));
-      let fechaCreacion = encontrado.fechaCreacion ? encontrado.fechaCreacion.toDate().toLocaleDateString('es-ES') : 'Sin fecha';
-      let empresa = encontrado.empresa || 'Sin empresa';
-
-      console.log('Usuario:', encontrado.nombre, '| Empresa:', empresa, '| Creado:', fechaCreacion, '| Quedan:', diasQuedan, 'días | Plan:', encontrado.plan);
-
-      if(diasQuedan <= 2){
-        alert('⚠️ Te quedan ' + diasQuedan + ' días de tu plan ' + (encontrado.plan || 'prueba') + '. Contactá al administrador para renovar.');
-      }
+      let dias = Math.ceil((vence - ahora) / (1000*60*60*24));
+      if(dias <= 2) alert('⚠️ Te quedan ' + dias + ' días de tu plan ' + (u.plan || 'prueba'));
     }
-
-    // 5. Entrar - igual que antes
-    let usuarioActual = 'inst_' + encontrado.correo.toLowerCase();
     document.getElementById('errorClave').innerText = '';
     localStorage.setItem('climaserv_login','ok');
-    localStorage.setItem('climaserv_user', encontrado.nombre);
-    localStorage.setItem('climaserv_usuario_actual', usuarioActual);
-    // Guard
-
+    localStorage.setItem('climaserv_usuario_actual','inst_' + correo);
+    // acá dejá tu código que ya tenés para mostrar la app, no lo borres
+    document.getElementById('login').style.display = 'none';
+    document.getElementById('app').classList.remove('hidden');
+  }catch(e){
+    console.error(e);
+    document.getElementById('errorClave').innerText = 'Correo o contraseña incorrectos';
+  }
+}
   function cargarDatosUsuario(){
   let keyTrab = claveUsuario('climaserv_trabajos');
   let keyInv = claveUsuario('climaserv_inv_5');
