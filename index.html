@@ -138,23 +138,94 @@ function salirAdmin(){
   document.getElementById('panelAdmin').classList.add('hidden');
   document.getElementById('login').style.display = 'flex';
 }
- function cargarInstaladores(){
-  let usuarios = JSON.parse(localStorage.getItem('friosolutions_users') || '[]');
-  let box = document.getElementById('listaInstaladores');
-  if(!usuarios.length){
-    box.innerHTML = '<p class="text-xs text-gray-500">Todavía no hay cuentas creadas en este celular.</p>';
-    return;
+ async function cargarInstaladores(){
+  let lista = document.getElementById('listaInstaladores');
+  if(!lista) return;
+  lista.innerHTML = '<p class="text-xs text-gray-500">Cargando instaladores...</p>';
+
+  try{
+    const { collection, getDocs, doc, updateDoc, Timestamp } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+    const snap = await getDocs(collection(window.db, "usuarios"));
+    if(snap.empty){
+      lista.innerHTML = '<p class="text-sm font-bold">Todavía no hay usuarios en Firebase.</p>';
+      return;
+    }
+
+    let html = '';
+    snap.forEach(d => {
+      let u = d.data();
+      let correo = d.id;
+      let vence = u.fechaVence ? u.fechaVence.toDate() : null;
+      let creado = u.creadoEl || (u.fechaCreacion ? u.fechaCreacion.toDate().toLocaleDateString('es-ES') : 'Sin fecha');
+      let venceTexto = vence ? vence.toLocaleDateString('es-ES') : 'Sin vencimiento';
+      let diasQuedan = vence ? Math.ceil((vence - new Date()) / (1000*60*60*24)) : 0;
+      let estaVencido = vence && new Date() > vence;
+      let estadoTexto = u.suspendido ? '⛔ SUSPENDIDO' : (estaVencido ? '⏰ VENCIDO' : '✅ ACTIVO');
+      let colorEstado = u.suspendido ? 'bg-red-100 text-red-700' : (estaVencido ? 'bg-yellow-100 text-yellow-700' : 'bg-green-100 text-green-700');
+
+      html += `
+      <div class="bg-white rounded-2xl p-4 shadow">
+        <div class="flex justify-between items-start">
+          <div>
+            <p class="font-black text-sm">${u.nombre || 'Sin nombre'}</p>
+            <p class="text-xs text-gray-500">${correo}</p>
+            <p class="text-xs font-bold mt-1">🏢 Empresa: ${u.empresa || 'Sin empresa'} | 📞 ${u.celular || 'Sin celular'}</p>
+            <p class="text-xs mt-1">📅 Creado: ${creado} | ⏰ Vence: ${venceTexto}</p>
+            <p class="text-xs font-black">Plan: ${u.plan || 'prueba'} | Quedan: ${diasQuedan} días</p>
+          </div>
+          <span class="text-[11px] font-black px-2 py-1 rounded-full ${colorEstado}">${estadoTexto}</span>
+        </div>
+        <div class="flex gap-2 mt-3 flex-wrap">
+          <button onclick="cambiarSuspension('${correo}', ${!u.suspendido})" class="px-3 py-2 rounded-full text-xs font-black ${u.suspendido ? 'bg-green-500 text-white' : 'bg-red-500 text-white'}">${u.suspendido ? '✅ Reactivar' : '⛔ Suspender'}</button>
+          <button onclick="cambiarPlan('${correo}', 'prueba')" class="px-3 py-2 rounded-full text-xs font-black bg-blue-100">7 días Prueba</button>
+          <button onclick="cambiarPlan('${correo}', 'mensual')" class="px-3 py-2 rounded-full text-xs font-black bg-purple-600 text-white">30 días Mensual</button>
+        </div>
+      </div>`;
+    });
+    lista.innerHTML = html;
+
+  }catch(e){
+    console.error(e);
+    lista.innerHTML = '<p class="text-xs text-red-600">Error al cargar de Firebase. Revisá tu internet y las reglas de Firestore.</p>';
   }
-  box.innerHTML = usuarios.map((u,i) => `
-    <div class="bg-white rounded-2xl p-4">
-      <p class="text-sm font-bold">${u.nombre}</p>
-      <p class="text-xs text-gray-500">${u.correo}</p>
-      <p class="text-xs mt-1">Estado: ${u.suspendido ? '⛔ Suspendido' : '✅ Activo'}</p>
-      <button onclick="cambiarSuspension(${i})" class="mt-2 bg-black text-white px-3 py-2 rounded-full text-xs font-black">
-        ${u.suspendido ? 'Reactivar' : 'Suspender'}
-      </button>
-    </div>
-  `).join('');
+}
+
+async function cambiarSuspension(correo, suspender){
+  try{
+    const { doc, updateDoc } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+    await updateDoc(doc(window.db, "usuarios", correo), { suspendido: suspender });
+    alert(suspender ? '⛔ Suspendido' : '✅ Reactivado');
+    cargarInstaladores();
+  }catch(e){
+    console.error(e);
+    alert('Error al cambiar suspensión');
+  }
+}
+
+async function cambiarPlan(correo, plan){
+  try{
+    const { doc, updateDoc, Timestamp } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+    let ahora = new Date();
+    let vence = new Date();
+    if(plan === 'prueba') vence.setDate(ahora.getDate() + 7);
+    if(plan === 'mensual') vence.setDate(ahora.getDate() + 30);
+    await updateDoc(doc(window.db, "usuarios", correo), {
+      plan: plan,
+      fechaVence: Timestamp.fromDate(vence)
+    });
+    alert('✅ Plan cambiado a ' + plan + ' - Vence: ' + vence.toLocaleDateString('es-ES'));
+    cargarInstaladores();
+  }catch(e){
+    console.error(e);
+    alert('Error al cambiar plan');
+  }
+}
+
+// Cuando abrís el Panel Admin, que cargue la lista
+function mostrarPanelAdmin(){
+  document.getElementById('login').style.display = 'none';
+  document.getElementById('panelAdmin').classList.remove('hidden');
+  cargarInstaladores();
 }
 function cambiarSuspension(i){
   let usuarios = JSON.parse(localStorage.getItem('friosolutions_users') || '[]');
@@ -162,7 +233,7 @@ function cambiarSuspension(i){
   localStorage.setItem('friosolutions_users', JSON.stringify(usuarios));
   cargarInstaladores();
 } 
-const CLAVE = "Friosreina";
+
   
 function verClave(id, btn){
   let input = document.getElementById(id);
