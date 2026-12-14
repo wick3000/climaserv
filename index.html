@@ -104,19 +104,53 @@ function toqueLogo(){
   }
 }
 function mostrarPanelAdmin(){
-  document.getElementById('login').style.display = 'none';
-  document.getElementById('panelAdmin').classList.remove('hidden');
-  cargarInstaladores();
+  // Ahora abre el login de admin, ya no abre el panel directo
+  document.getElementById('panelLoginAdmin').classList.remove('hidden');
+}
+function cerrarLoginAdmin(){
+  document.getElementById('panelLoginAdmin').classList.add('hidden');
+  document.getElementById('adminCorreo').value = '';
+  document.getElementById('adminClave').value = '';
+  document.getElementById('errorAdmin').innerText = '';
+}
+async function entrarAdmin(){
+  let correo = document.getElementById('adminCorreo').value.trim().toLowerCase();
+  let clave = document.getElementById('adminClave').value;
+  if(!correo || !clave){
+    document.getElementById('errorAdmin').innerText = 'Poné correo y contraseña de admin';
+    return;
+  }
+  document.getElementById('errorAdmin').innerText = 'Verificando...';
+  try{
+    const { getAuth, signInWithEmailAndPassword, signOut } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js");
+    const { doc, getDoc } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+    const auth = getAuth();
+    const cred = await signInWithEmailAndPassword(auth, correo, clave);
+    const snap = await getDoc(doc(window.db, "usuarios", cred.user.uid));
+    let u = snap.exists() ? snap.data() : {};
+    if(u.role !== 'admin' && u.rol !== 'admin' && u.plan !== 'admin'){
+      await signOut(auth);
+      document.getElementById('errorAdmin').innerText = '⛔ No tenés permiso de administrador';
+      return;
+    }
+    cerrarLoginAdmin();
+    document.getElementById('login').style.display = 'none';
+    document.getElementById('panelAdmin').classList.remove('hidden');
+    cargarInstaladores();
+    await signOut(auth);
+  }catch(e){
+    console.error(e);
+    document.getElementById('errorAdmin').innerText = 'Correo o contraseña incorrectos';
+  }
 }
 function salirAdmin(){
   document.getElementById('panelAdmin').classList.add('hidden');
   document.getElementById('login').style.display = 'flex';
 }
- async function cargarInstaladores(){
+async function cargarInstaladores(){
   let lista = document.getElementById('listaInstaladores');
   if(!lista) return;
   lista.innerHTML = '<p class="text-xs text-gray-500">Cargando instaladores...</p>';
-
   try{
     const { collection, getDocs } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
     const snap = await getDocs(collection(window.db, "usuarios"));
@@ -124,7 +158,6 @@ function salirAdmin(){
       lista.innerHTML = '<p class="text-sm font-bold">Todavía no hay usuarios en Firebase.</p>';
       return;
     }
-
     let html = '';
     snap.forEach(d => {
       let u = d.data();
@@ -135,9 +168,11 @@ function salirAdmin(){
       let venceTexto = vence ? vence.toLocaleDateString('es-ES') : 'Sin vencimiento';
       let diasQuedan = vence ? Math.ceil((vence - new Date()) / (1000*60*60*24)) : 0;
       let estaVencido = vence && new Date() > vence;
-      let estadoTexto = u.suspendido ? '⛔ SUSPENDIDO' : (estaVencido ? '⏰ VENCIDO' : '✅ ACTIVO');
-      let colorEstado = u.suspendido ? 'bg-red-100 text-red-700' : (estaVencido ? 'bg-yellow-100 text-yellow-700' : 'bg-green-100 text-green-700');
-
+      let esAdmin = (u.role === 'admin' || u.rol === 'admin' || u.plan === 'admin');
+      let estadoTexto = esAdmin ? '👑 ADMIN' : (u.suspendido ? '⛔ SUSPENDIDO' : (estaVencido ? '⏰ VENCIDO' : '✅ ACTIVO'));
+      let colorEstado = esAdmin ? 'bg-purple-100 text-purple-700' : (u.suspendido ? 'bg-red-100 text-red-700' : (estaVencido ? 'bg-yellow-100 text-yellow-700' : 'bg-green-100 text-green-700'));
+      let venceTextoMostrar = esAdmin ? 'Sin vencimiento' : venceTexto;
+      let diasTexto = esAdmin ? 'Sin vencimiento' : diasQuedan + ' días';
       html += `
       <div class="bg-white rounded-2xl p-4 shadow">
         <div class="flex justify-between items-start">
@@ -145,29 +180,38 @@ function salirAdmin(){
             <p class="font-black text-sm">${u.nombre || 'Sin nombre'}</p>
             <p class="text-xs text-gray-500">${correo}</p>
             <p class="text-xs font-bold mt-1">🏢 Empresa: ${u.empresa || 'Sin empresa'} | 📞 ${u.celular || 'Sin celular'}</p>
-            <p class="text-xs mt-1">📅 Creado: ${creado} | ⏰ Vence: ${venceTexto}</p>
-            <p class="text-xs font-black">Plan: ${u.plan || 'prueba'} | Quedan: ${diasQuedan} días</p>
+            <p class="text-xs mt-1">📅 Creado: ${creado} | ⏰ Vence: ${venceTextoMostrar}</p>
+            <p class="text-xs font-black">Plan: ${u.plan || 'prueba'} | Quedan: ${diasTexto}</p>
           </div>
           <span class="text-[11px] font-black px-2 py-1 rounded-full ${colorEstado}">${estadoTexto}</span>
         </div>
         <div class="flex gap-2 mt-3 flex-wrap">
+          ${esAdmin ? '<p class="text-xs font-black text-purple-700">👑 Cuenta Admin - No se puede suspender ni cambiar plan</p>' : `
           <button onclick="cambiarSuspension('${uid}', ${!u.suspendido})" class="px-3 py-2 rounded-full text-xs font-black ${u.suspendido ? 'bg-green-500 text-white' : 'bg-red-500 text-white'}">${u.suspendido ? '✅ Reactivar' : '⛔ Suspender'}</button>
           <button onclick="cambiarPlan('${uid}', 'prueba')" class="px-3 py-2 rounded-full text-xs font-black bg-blue-100">7 días Prueba</button>
           <button onclick="cambiarPlan('${uid}', 'mensual')" class="px-3 py-2 rounded-full text-xs font-black bg-purple-600 text-white">30 días Mensual</button>
+          `}
         </div>
       </div>`;
     });
     lista.innerHTML = html;
-
   }catch(e){
     console.error(e);
     lista.innerHTML = '<p class="text-xs text-red-600">Error al cargar de Firebase. Revisá tu internet y las reglas de Firestore.</p>';
   }
 }
-async function cambiarSuspension(correo, suspender){
+async function cambiarSuspension(uid, suspender){
   try{
-    const { doc, updateDoc } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
-    await updateDoc(doc(window.db, "usuarios", correo), { suspendido: suspender });
+    const { doc, getDoc, updateDoc } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+    const snap = await getDoc(doc(window.db, "usuarios", uid));
+    if(snap.exists()){
+      let u = snap.data();
+      if(u.role === 'admin' || u.rol === 'admin' || u.plan === 'admin'){
+        alert('👑 No se puede suspender al admin');
+        return;
+      }
+    }
+    await updateDoc(doc(window.db, "usuarios", uid), { suspendido: suspender });
     alert(suspender ? '⛔ Suspendido' : '✅ Reactivado');
     cargarInstaladores();
   }catch(e){
@@ -175,15 +219,22 @@ async function cambiarSuspension(correo, suspender){
     alert('Error al cambiar suspensión');
   }
 }
-
-async function cambiarPlan(correo, plan){
+async function cambiarPlan(uid, plan){
   try{
-    const { doc, updateDoc, Timestamp } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+    const { doc, getDoc, updateDoc, Timestamp } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+    const snap = await getDoc(doc(window.db, "usuarios", uid));
+    if(snap.exists()){
+      let u = snap.data();
+      if(u.role === 'admin' || u.rol === 'admin' || u.plan === 'admin'){
+        alert('👑 No se puede cambiar el plan del admin');
+        return;
+      }
+    }
     let ahora = new Date();
     let vence = new Date();
     if(plan === 'prueba') vence.setDate(ahora.getDate() + 7);
     if(plan === 'mensual') vence.setDate(ahora.getDate() + 30);
-    await updateDoc(doc(window.db, "usuarios", correo), {
+    await updateDoc(doc(window.db, "usuarios", uid), {
       plan: plan,
       fechaVence: Timestamp.fromDate(vence)
     });
@@ -194,8 +245,6 @@ async function cambiarPlan(correo, plan){
     alert('Error al cambiar plan');
   }
 }
-
-  
 function verClave(id, btn){
   let input = document.getElementById(id);
   if(input.type === 'password'){
@@ -206,7 +255,6 @@ function verClave(id, btn){
     btn.innerText = '👁️';
   }
 }
-
 function mostrarRegistro(){
   document.getElementById('pantallaLogin').classList.add('hidden');
   document.getElementById('pantallaLogin').classList.remove('flex');
@@ -227,7 +275,6 @@ function mostrarLogin(){
   let l = document.getElementById('pantallaLogin');
   l.classList.remove('hidden'); l.classList.add('flex');
 }
-
 async function crearCuenta(){
   let nombre = document.getElementById('regNombre').value.trim();
   let correo = document.getElementById('regUsuario').value.trim().toLowerCase();
@@ -262,7 +309,7 @@ async function crearCuenta(){
 
     // SIN clave, Google la guarda encriptada
     await setDoc(doc(window.db, "usuarios", cred.user.uid), {
-      nombre: nombre, correo: correo, suspendido: false, plan: 'prueba',
+      nombre: nombre, correo: correo, suspendido: false, plan: 'prueba', role: 'usuario',
       fechaCreacion: serverTimestamp(), fechaVence: Timestamp.fromDate(vence),
       empresa: perfil.empresa || '', celular: perfil.celular || '',
       creadoEl: ahora.toISOString().slice(0,10)
@@ -278,7 +325,7 @@ async function crearCuenta(){
     else document.getElementById('errorRegistro').innerText = 'Error: ' + e.message;
   }
 }
-function mostrarOlvide(){
+ function mostrarOlvide(){
   document.getElementById('pantallaLogin').classList.add('hidden');
   document.getElementById('pantallaLogin').classList.remove('flex');
   document.getElementById('pantallaRegistro').classList.add('hidden');
@@ -307,14 +354,25 @@ async function enviarCodigoRecuperar(){
 }
 // AQUÍ ABAJO DEJÁS TU entrar() QUE YA TENÉS, NO LO BORRES
 </script>
+<div id="panelLoginAdmin" class="hidden fixed inset-0 bg-black bg-opacity-70 z-[60] flex items-center justify-center p-4">
+  <div class="bg-white rounded-2xl p-5 w-full max-w-xs text-black">
+    <h2 class="text-lg font-black text-center">🔐 Acceso Admin</h2>
+    <p class="text-xs text-gray-500 text-center mt-1">Solo el administrador</p>
+    <input id="adminCorreo" type="text" placeholder="Correo admin" class="mt-4 w-full p-3 rounded-xl border text-center font-bold">
+    <input id="adminClave" type="password" placeholder="Contraseña admin" class="mt-3 w-full p-3 rounded-xl border text-center">
+    <p id="errorAdmin" class="text-xs text-red-600 mt-2 text-center"></p>
+    <button onclick="entrarAdmin()" class="mt-3 w-full bg-black text-white py-3 rounded-xl font-black">Entrar como Admin</button>
+    <button onclick="cerrarLoginAdmin()" class="mt-2 w-full py-2 text-xs font-bold text-gray-500">Cancelar</button>
+  </div>
+</div>
 <div id="panelAdmin" class="hidden fixed inset-0 bg-gray-100 z-50 overflow-y-auto p-4 text-black">
   <div class="flex justify-between items-center">
     <h1 class="text-xl font-black">🔐 Panel Admin - Suscripciones</h1>
     <button onclick="salirAdmin()" class="bg-black text-white px-3 py-2 rounded-full text-xs font-black">Salir</button>
   </div>
-  <p class="text-xs text-gray-500 mt-1">Modo prueba: sin contraseña por ahorita.</p>
- <div id="listaInstaladores" class="mt-4 space-y-3"></div> 
-</div>  
+  <p class="text-xs text-gray-500 mt-1">Solo administrador. Solo suscripciones.</p>
+  <div id="listaInstaladores" class="mt-4 space-y-3"></div>
+</div>
 <div id="app" class="hidden">
 <header class="bg-blue-600 text-white p-4">
 <div class="flex justify-between items-center">
