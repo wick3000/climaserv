@@ -793,6 +793,28 @@ async function entrar(){
     document.getElementById('errorClave').innerText = 'Correo o contraseña incorrectos';
   }
 }
+  // Revalidar al abrir la app - pregunta a Firebase si sigue activo
+async function revalidarAlAbrir(){
+  try{
+    const { getAuth, onAuthStateChanged, signOut } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js");
+    const { doc, getDoc } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+    onAuthStateChanged(getAuth(), async (user)=>{
+      if(!user) return; // no hay nadie logueado, que se quede en login
+      const snap = await getDoc(doc(window.db, "usuarios", user.uid));
+      if(!snap.exists()){ await signOut(getAuth()); return; }
+      let u = snap.data();
+      let vence = u.fechaVence && u.fechaVence.toDate ? u.fechaVence.toDate() : (u.fechaVence ? new Date(u.fechaVence) : null);
+      if(u.suspendido || (vence && new Date() > vence)){
+        await signOut(getAuth());
+        localStorage.removeItem('climaserv_login');
+        document.getElementById('login').style.display = 'flex';
+        document.getElementById('app').classList.add('hidden');
+        document.getElementById('errorClave').innerText = '⛔ Tu cuenta está suspendida o vencida. Contactá al administrador.';
+      }
+    });
+  }catch(e){ console.log(e); }
+}
+revalidarAlAbrir();
   function cargarDatosUsuario(){
   let keyTrab = claveUsuario('climaserv_trabajos');
   let keyInv = claveUsuario('climaserv_inv_5');
