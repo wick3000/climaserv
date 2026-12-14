@@ -754,11 +754,21 @@ async function entrar(){
     }
     let u = snap.data();
     let esAdmin = (u.role === 'admin' || u.rol === 'admin' || u.plan === 'admin');
-    if(u.suspendido && !esAdmin){
+    // SOLO ADMIN: no entra a la app de instalador, solo al panel admin
+    if(esAdmin){
+      document.getElementById('errorClave').innerText = '👑 Esta cuenta es solo admin. Tocá 5 veces el logo para entrar al panel admin.';
+      return;
+    }
+    if(u.suspendido || u.suspended){
       document.getElementById('errorClave').innerText = '⛔ Tu cuenta está suspendida. Contactá al administrador.';
       return;
     }
-    let vence = esAdmin ? null : (u.fechaVence ? u.fechaVence.toDate() : null);
+    let venceRaw = u.fechaVence || u.ExpiresDate || null;
+    let vence = null;
+    try{
+      if(venceRaw && venceRaw.toDate) vence = venceRaw.toDate();
+      else if(venceRaw) vence = new Date(venceRaw);
+    }catch(e){ vence = null; }
     let ahora = new Date();
     if(vence && ahora > vence){
       document.getElementById('errorClave').innerText = '⏰ Tu periodo terminó el ' + vence.toLocaleDateString('es-ES') + '. Contactá al administrador.';
