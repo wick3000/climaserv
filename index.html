@@ -1,7 +1,7 @@
 Inicio 
 
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" translate="no" class="notranslate">
 <head>
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -669,19 +669,16 @@ function guardarPerfilEmpresa(){
 function entrar(){
   let usuario = document.getElementById('usuarioInput').value.trim().toLowerCase();
   let clave = document.getElementById('claveInput').value;
-
   let usuarios = JSON.parse(localStorage.getItem('friosolutions_users') || '[]');
   let encontrado = usuarios.find(u => u.correo.toLowerCase() === usuario && u.clave === clave);
   if(!encontrado){
     document.getElementById('errorClave').innerText = 'Correo o contraseña incorrectos';
     return;
   }
-
   if(encontrado.suspendido){
     document.getElementById('errorClave').innerText = '⛔ Tu cuenta está suspendida. Contactá al administrador.';
     return;
   }
-
   let usuarioActual = 'inst_' + encontrado.correo.toLowerCase();
   document.getElementById('errorClave').innerText = '';
   localStorage.setItem('climaserv_login','ok');
@@ -693,7 +690,7 @@ function entrar(){
   cargarDatosUsuario();
   render();
 }
-function cargarDatosUsuario(){
+  function cargarDatosUsuario(){
   let keyTrab = claveUsuario('climaserv_trabajos');
   let keyInv = claveUsuario('climaserv_inv_5');
   let keyFac = claveUsuario('climaserv_facturas');
