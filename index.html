@@ -132,11 +132,36 @@ function toqueLogo(){
 function mostrarPanelAdmin(){
   document.getElementById('login').style.display = 'none';
   document.getElementById('panelAdmin').classList.remove('hidden');
+  cargarInstaladores();
 }
 function salirAdmin(){
   document.getElementById('panelAdmin').classList.add('hidden');
   document.getElementById('login').style.display = 'flex';
 }
+ function cargarInstaladores(){
+  let usuarios = JSON.parse(localStorage.getItem('friosolutions_users') || '[]');
+  let box = document.getElementById('listaInstaladores');
+  if(!usuarios.length){
+    box.innerHTML = '<p class="text-xs text-gray-500">Todavía no hay cuentas creadas en este celular.</p>';
+    return;
+  }
+  box.innerHTML = usuarios.map((u,i) => `
+    <div class="bg-white rounded-2xl p-4">
+      <p class="text-sm font-bold">${u.nombre}</p>
+      <p class="text-xs text-gray-500">${u.correo}</p>
+      <p class="text-xs mt-1">Estado: ${u.suspendido ? '⛔ Suspendido' : '✅ Activo'}</p>
+      <button onclick="cambiarSuspension(${i})" class="mt-2 bg-black text-white px-3 py-2 rounded-full text-xs font-black">
+        ${u.suspendido ? 'Reactivar' : 'Suspender'}
+      </button>
+    </div>
+  `).join('');
+}
+function cambiarSuspension(i){
+  let usuarios = JSON.parse(localStorage.getItem('friosolutions_users') || '[]');
+  usuarios[i].suspendido = !usuarios[i].suspendido;
+  localStorage.setItem('friosolutions_users', JSON.stringify(usuarios));
+  cargarInstaladores();
+} 
 const CLAVE = "Friosreina";
   
 function verClave(id, btn){
@@ -285,10 +310,7 @@ function cambiarClave(){
     <button onclick="salirAdmin()" class="bg-black text-white px-3 py-2 rounded-full text-xs font-black">Salir</button>
   </div>
   <p class="text-xs text-gray-500 mt-1">Modo prueba: sin contraseña por ahorita.</p>
-  <div class="mt-4 bg-white rounded-2xl p-4">
-    <p class="text-sm font-bold">Instaladores</p>
-    <p class="text-xs text-gray-500 mt-2">Nombre - Teléfono - Vence - Estado - Suspender / Reactivar</p>
-  </div>
+ <div id="listaInstaladores" class="mt-4 space-y-3"></div> 
 </div>  
 <div id="app" class="hidden">
 <header class="bg-blue-600 text-white p-4">
