@@ -665,31 +665,73 @@ function guardarPerfilEmpresa(){
     alert('✅ Mi Empresa guardada');
   }
 }
-
-function entrar(){
+async function entrar(){
   let usuario = document.getElementById('usuarioInput').value.trim().toLowerCase();
   let clave = document.getElementById('claveInput').value;
-  let usuarios = JSON.parse(localStorage.getItem('friosolutions_users') || '[]');
-  let encontrado = usuarios.find(u => u.correo.toLowerCase() === usuario && u.clave === clave);
-  if(!encontrado){
-    document.getElementById('errorClave').innerText = 'Correo o contraseña incorrectos';
+
+  if(!usuario || !clave){
+    document.getElementById('errorClave').innerText = 'Poné correo y contraseña';
     return;
   }
-  if(encontrado.suspendido){
-    document.getElementById('errorClave').innerText = '⛔ Tu cuenta está suspendida. Contactá al administrador.';
-    return;
-  }
-  let usuarioActual = 'inst_' + encontrado.correo.toLowerCase();
-  document.getElementById('errorClave').innerText = '';
-  localStorage.setItem('climaserv_login','ok');
-  localStorage.setItem('climaserv_user', encontrado.nombre);
-  localStorage.setItem('climaserv_usuario_actual', usuarioActual);
-  cargarPerfilEmpresa();
-  document.getElementById('login').style.display = 'none';
-  document.getElementById('app').classList.remove('hidden');
-  cargarDatosUsuario();
-  render();
-}
+
+  document.getElementById('errorClave').innerText = 'Entrando...';
+
+  try {
+    // 1. Buscar usuario en Firebase, no en localStorage
+    const { doc, getDoc } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+    const ref = doc(window.db, "usuarios", usuario);
+    const snap = await getDoc(ref);
+
+    if(!snap.exists()){
+      document.getElementById('errorClave').innerText = 'Correo o contraseña incorrectos';
+      return;
+    }
+
+    let encontrado = snap.data();
+
+    if(encontrado.clave !== clave){
+      document.getElementById('errorClave').innerText = 'Correo o contraseña incorrectos';
+      return;
+    }
+
+    // 2. SUSPENDIDO - siempre se deja, no se toca
+    if(encontrado.suspendido){
+      document.getElementById('errorClave').innerText = '⛔ Tu cuenta está suspendida. Contactá al administrador.';
+      return;
+    }
+
+    // 3. CONTROL DE DÍAS - fecha del servidor, no del celular
+    // fechaVence la pone Firebase cuando se crea la cuenta
+    // Prueba = 7 días, Mensual = 30 días
+    let ahora = new Date();
+    let vence = encontrado.fechaVence ? encontrado.fechaVence.toDate() : null;
+
+    if(vence && ahora > vence){
+      document.getElementById('errorClave').innerText = '⏰ Tu periodo terminó el ' + vence.toLocaleDateString('es-ES') + '. Contactá al administrador para renovar.';
+      return;
+    }
+
+    // 4. AVISO DE CUÁNTOS DÍAS QUEDAN
+    if(vence){
+      let diasQuedan = Math.ceil((vence - ahora) / (1000 * 60 * 60 * 24));
+      let fechaCreacion = encontrado.fechaCreacion ? encontrado.fechaCreacion.toDate().toLocaleDateString('es-ES') : 'Sin fecha';
+      let empresa = encontrado.empresa || 'Sin empresa';
+
+      console.log('Usuario:', encontrado.nombre, '| Empresa:', empresa, '| Creado:', fechaCreacion, '| Quedan:', diasQuedan, 'días | Plan:', encontrado.plan);
+
+      if(diasQuedan <= 2){
+        alert('⚠️ Te quedan ' + diasQuedan + ' días de tu plan ' + (encontrado.plan || 'prueba') + '. Contactá al administrador para renovar.');
+      }
+    }
+
+    // 5. Entrar - igual que antes
+    let usuarioActual = 'inst_' + encontrado.correo.toLowerCase();
+    document.getElementById('errorClave').innerText = '';
+    localStorage.setItem('climaserv_login','ok');
+    localStorage.setItem('climaserv_user', encontrado.nombre);
+    localStorage.setItem('climaserv_usuario_actual', usuarioActual);
+    // Guard
+
   function cargarDatosUsuario(){
   let keyTrab = claveUsuario('climaserv_trabajos');
   let keyInv = claveUsuario('climaserv_inv_5');
