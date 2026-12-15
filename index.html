@@ -1561,7 +1561,9 @@ function imprimirGarantiaPDF(){
         if(err && (err.name === 'AbortError' || (err.message && err.message.includes('Abort')))) return;
         console.log('Compartir cancelado', err); 
       }    
-    })();       
+    })();
+  }catch(e){ alert('Error PDF: ' + e.message); }    
+}
 render();renderCal();mostrarModoAgregar();toggleSeriesInternas();cargarDistritosRuta();    
 // ===== REPORTES NUEVO - INTEGRADO =====    
 function cargarDistritosRep(){let dep=document.getElementById('repDepto').value;let sel=document.getElementById('repDist');if(!dep){sel.innerHTML='<option value="">Todo Distrito</option>';return;}let l=DISTRITOS[dep]||[];sel.innerHTML='<option value="">Todo Distrito</option>'+l.map(m=>`<option value="${m}">${m}</option>`).join('');}    
