@@ -2187,5 +2187,36 @@ if(!render._yaParcheado){
 }
 render();
 </script>    
-</body>    
+</body>  
+<script type="module">
+import { doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+async function guardarEnFirebase(){
+  let user = window.auth.currentUser; if(!user) return;
+  let perfil = {};
+  try{ perfil = JSON.parse(localStorage.getItem('climaserv_perfil_empresa_' + user.uid) || localStorage.getItem('climaserv_perfil_empresa') || '{}'); }catch(e){}
+  await setDoc(doc(window.db, "datos", user.uid), {
+    uid: user.uid, actualizado: new Date().toISOString(),
+    datos: datos, inventario: inventario, facturas: facturas,
+    gastos: gastos, CATALOGO: CATALOGO,
+    mantenimientosManuales: mantenimientosManuales,
+    trabajadores: trabajadores,
+    perfilEmpresa: perfil
+  }, {merge:true});
+}
+async function cargarDeFirebase(){
+  let user = window.auth.currentUser; if(!user) return false;
+  let snap = await getDoc(doc(window.db, "datos", user.uid));
+  if(!snap.exists()) return false;
+  let d = snap.data();
+  datos = d.datos || []; inventario = d.inventario || [];
+  facturas = d.facturas || []; gastos = d.gastos || [];
+  CATALOGO = d.CATALOGO || []; mantenimientosManuales = d.mantenimientosManuales || [];
+  trabajadores = d.trabajadores || [];
+  if(d.perfilEmpresa) localStorage.setItem('climaserv_perfil_empresa_' + user.uid, JSON.stringify(d.perfilEmpresa));
+  return true;
+}
+let _saveOriginal = save;
+window.save = function(){ _saveOriginal(); guardarEnFirebase(); };
+</script>  
 </html>
