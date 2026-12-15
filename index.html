@@ -2186,9 +2186,8 @@ if(!render._yaParcheado){
   render._yaParcheado = true;
 }
 render();
-</script>    
-</body>  
- <script type="module">
+</script>  
+<script type="module">
 import { doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
@@ -2235,5 +2234,6 @@ window.guardarPerfilEmpresa = function(){ _perfilOriginal(); setTimeout(guardarE
 
 // Al entrar, bajar de Firebase
 onAuthStateChanged(getAuth(), (u)=>{ if(u) setTimeout(cargarDeFirebase, 500); });
-</script>
+</script>  
+</body>  
 </html>
