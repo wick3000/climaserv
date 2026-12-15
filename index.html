@@ -1540,7 +1540,7 @@ function imprimirGarantiaPDF(){
     if(celularGar){ doc.text('Tel: ' + celularGar, 14, y); y += 6; }
     if(correoGar){ doc.text('Correo: ' + correoGar, 14, y); y += 6; }
     
-     (async ()=>{    
+         (async ()=>{    
       try{    
         const pdfBlob = doc.output('blob');    
         const file = new File([pdfBlob], nombreArchivo, { type: 'application/pdf' });    
@@ -1548,13 +1548,20 @@ function imprimirGarantiaPDF(){
           await navigator.share({ files: [file] });    
           return;    
         }    
-        doc.save(nombreArchivo);    
+        // Fallback Safari sin doc.save
+        const url = URL.createObjectURL(pdfBlob);    
+        const a = document.createElement('a');    
+        a.href = url;    
+        a.download = nombreArchivo;    
+        a.target = '_blank';    
+        document.body.appendChild(a);    
+        a.click();    
+        setTimeout(()=>{ URL.revokeObjectURL(url); a.remove(); }, 3000);    
       }catch(err){ 
-        // Si canceló el envío, no hacer nada, quedarse en la app
-        if(err && err.name === 'AbortError') return;
+        if(err && (err.name === 'AbortError' || (err.message && err.message.includes('Abort')))) return;
         console.log('Compartir cancelado', err); 
       }    
-    })();     
+    })();       
 render();renderCal();mostrarModoAgregar();toggleSeriesInternas();cargarDistritosRuta();    
 // ===== REPORTES NUEVO - INTEGRADO =====    
 function cargarDistritosRep(){let dep=document.getElementById('repDepto').value;let sel=document.getElementById('repDist');if(!dep){sel.innerHTML='<option value="">Todo Distrito</option>';return;}let l=DISTRITOS[dep]||[];sel.innerHTML='<option value="">Todo Distrito</option>'+l.map(m=>`<option value="${m}">${m}</option>`).join('');}    
