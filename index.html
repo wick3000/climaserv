@@ -2198,15 +2198,26 @@ import { doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 async function guardarEnFirebase(){
   let user = getAuth().currentUser; if(!user) return;
+  // 1. Primero leemos DIRECTO de lo que está en pantalla en Mi Empresa
   let perfil = {};
-  try{ perfil = JSON.parse(localStorage.getItem(claveUsuario('climaserv_perfil_empresa')) || '{}'); }catch(e){}
-  // Si está vacío, buscá en las otras llaves donde puede haber quedado
-  if(!perfil.empresa && !perfil.celular){
-    try{
-      let p2 = JSON.parse(localStorage.getItem('climaserv_perfil_empresa') || '{}');
-      if(p2.empresa || p2.celular) perfil = p2;
-    }catch(e){}
-  }
+  try{
+    let empEnPantalla = document.getElementById('pEmpresa') ? document.getElementById('pEmpresa').value.trim() : '';
+    let celEnPantalla = document.getElementById('pCelular') ? document.getElementById('pCelular').value.trim() : '';
+    if(empEnPantalla || celEnPantalla){
+      perfil.empresa = empEnPantalla;
+      perfil.celular = celEnPantalla;
+      // Completamos lo demás de la memoria para no perderlo
+      let pMem = {};
+      try{ pMem = JSON.parse(localStorage.getItem(claveUsuario('climaserv_perfil_empresa')) || '{}'); }catch(e){}
+      perfil.pais = pMem.pais || '';
+      perfil.asesor = pMem.asesor || '';
+      perfil.direccion = pMem.direccion || '';
+      perfil.correo = pMem.correo || '';
+      perfil.logo = pMem.logo || '';
+    } else {
+      perfil = JSON.parse(localStorage.getItem(claveUsuario('climaserv_perfil_empresa')) || '{}');
+    }
+  }catch(e){}
   await setDoc(doc(window.db, "datos", user.uid), {
     uid: user.uid, actualizado: new Date().toISOString(),
     datos: datos, inventario: inventario, facturas: facturas,
@@ -2214,7 +2225,7 @@ async function guardarEnFirebase(){
     mantenimientosManuales: mantenimientosManuales,
     trabajadores: trabajadores, perfilEmpresa: perfil
   }, {merge:true});
-  // Copia la empresa al perfil que ve el admin
+  // De Mi Empresa al admin, con lo de la pantalla
   try{
     const { updateDoc } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
     await updateDoc(doc(window.db, "usuarios", user.uid), {
@@ -2223,7 +2234,7 @@ async function guardarEnFirebase(){
     });
   }catch(e){ console.log('No se pudo sync empresa al admin', e); }
 }
-   
+  
 async function cargarDeFirebase(){
   let user = getAuth().currentUser; if(!user) return;
   let snap = await getDoc(doc(window.db, "datos", user.uid));
