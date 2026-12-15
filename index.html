@@ -2188,35 +2188,52 @@ if(!render._yaParcheado){
 render();
 </script>    
 </body>  
-<script type="module">
+ <script type="module">
 import { doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 async function guardarEnFirebase(){
-  let user = window.auth.currentUser; if(!user) return;
+  let user = getAuth().currentUser; if(!user) return;
   let perfil = {};
-  try{ perfil = JSON.parse(localStorage.getItem('climaserv_perfil_empresa_' + user.uid) || localStorage.getItem('climaserv_perfil_empresa') || '{}'); }catch(e){}
+  try{ perfil = JSON.parse(localStorage.getItem(claveUsuario('climaserv_perfil_empresa')) || '{}'); }catch(e){}
   await setDoc(doc(window.db, "datos", user.uid), {
     uid: user.uid, actualizado: new Date().toISOString(),
     datos: datos, inventario: inventario, facturas: facturas,
     gastos: gastos, CATALOGO: CATALOGO,
     mantenimientosManuales: mantenimientosManuales,
-    trabajadores: trabajadores,
-    perfilEmpresa: perfil
+    trabajadores: trabajadores, perfilEmpresa: perfil
   }, {merge:true});
 }
+   
 async function cargarDeFirebase(){
-  let user = window.auth.currentUser; if(!user) return false;
+  let user = getAuth().currentUser; if(!user) return;
   let snap = await getDoc(doc(window.db, "datos", user.uid));
-  if(!snap.exists()) return false;
+  if(!snap.exists()) return;
   let d = snap.data();
-  datos = d.datos || []; inventario = d.inventario || [];
-  facturas = d.facturas || []; gastos = d.gastos || [];
-  CATALOGO = d.CATALOGO || []; mantenimientosManuales = d.mantenimientosManuales || [];
-  trabajadores = d.trabajadores || [];
-  if(d.perfilEmpresa) localStorage.setItem('climaserv_perfil_empresa_' + user.uid, JSON.stringify(d.perfilEmpresa));
-  return true;
+  // NO llamamos a save() acá, porque save() borraría esto
+  localStorage.setItem(claveUsuario('climaserv_trabajos'), JSON.stringify(d.datos || []));
+  localStorage.setItem(claveUsuario('climaserv_inv_5'), JSON.stringify(d.inventario || []));
+  localStorage.setItem(claveUsuario('climaserv_facturas'), JSON.stringify(d.facturas || []));
+  localStorage.setItem(claveUsuario('climaserv_gastos'), JSON.stringify(d.gastos || []));
+  localStorage.setItem(claveUsuario('climaserv_catalogo'), JSON.stringify(d.CATALOGO || []));
+  localStorage.setItem(claveUsuario('mantenimientosManuales'), JSON.stringify(d.mantenimientosManuales || []));
+  localStorage.setItem(claveUsuario('climaserv_trabs'), JSON.stringify(d.trabajadores || []));
+  if(d.perfilEmpresa) localStorage.setItem(claveUsuario('climaserv_perfil_empresa'), JSON.stringify(d.perfilEmpresa));
+  if(typeof cargarDatosUsuario === 'function') cargarDatosUsuario();
+  trabajadores = JSON.parse(localStorage.getItem(claveUsuario('climaserv_trabs')) || '[]');
+  if(typeof cargarPerfilEmpresa === 'function') cargarPerfilEmpresa();
+  if(typeof render === 'function') render();
 }
+
+// Enganchar a TU save() real, sin romperlo
 let _saveOriginal = save;
 window.save = function(){ _saveOriginal(); guardarEnFirebase(); };
-</script>  
+
+// Enganchar también a Mi Empresa, que no pasa por save()
+let _perfilOriginal = guardarPerfilEmpresa;
+window.guardarPerfilEmpresa = function(){ _perfilOriginal(); setTimeout(guardarEnFirebase, 600); };
+
+// Al entrar, bajar de Firebase
+onAuthStateChanged(getAuth(), (u)=>{ if(u) setTimeout(cargarDeFirebase, 500); });
+</script>
 </html>
