@@ -1365,175 +1365,194 @@ const hoy=new Date().toISOString().slice(5,10);const cumples=datos.filter(d=>d.c
   garantiaHTML = html;  
   document.body.insertAdjacentHTML('beforeend', html);  
 }  
-function imprimirGarantiaPDF(){  
-  try{  
-    if(!garantiaHTML){ alert('No hay garantía abierta'); return; }  
-    let tmp = document.createElement('div');  
-    tmp.innerHTML = garantiaHTML;  
-    let celdas = [...tmp.querySelectorAll('td')].map(td=>td.innerText.trim());  
-    let d = {  
-      cliente: celdas[0]||'',  
-      telefono: celdas[1]||'',  
-      instalado: celdas[2]||'',  
-      hasta: celdas[3]||'',  
-      estado: celdas[4]||'',  
-      equipos: []  
-    };  
-    let tablas = tmp.querySelectorAll('table');  
-    let tablaEquipos = tablas[1] || tablas[0];  
-    d.equipos = [...tablaEquipos.querySelectorAll('tr')].slice(1).map(tr=>{  
-      let c = [...tr.querySelectorAll('td')].map(td=>td.innerText.trim().replace(/\n/g,' '));  
-      return {ubicacion:c[0]||'', equipo:c[1]||'', serie:c[2]||''};  
-    });  
-    const nombreArchivo = 'Garantia-Climaserv-' + (d.cliente||'') + '.pdf';  
-    const doc = new jspdf.jsPDF();  
-  
-    let y = 0;  
-    function salto(espacio){  
-      if(y + espacio > 285){  
-        doc.addPage();  
-        y = 15;  
-      }  
-    }  
-    function escribir(texto, size, bold, espacio){  
-      doc.setFontSize(size);  
-      doc.setFont(undefined, bold ? 'bold' : 'normal');  
-      let lineas = doc.splitTextToSize(texto, 182);  
-      salto(lineas.length * (espacio || 5) + 2);  
-      doc.text(lineas, 14, y);  
-      y += lineas.length * (espacio || 5) + 2;  
-    }  
-  
-    // ===== ENCABEZADO GRIS CON LETRAS BLANCAS =====  
-    doc.setFillColor(80,80,80);  
-    doc.rect(0, 0, 210, 32, 'F');  
-    doc.setTextColor(255,255,255);  
-    doc.setFontSize(13);  
-    doc.setFont(undefined, 'bold');  
-    doc.text('CLIMASERV EL PARAÍSO - CHALATENANGO', 105, 13, {align:'center'});  
-    doc.setFontSize(16);  
-    doc.text('CERTIFICADO DE GARANTÍA DE SUMINISTRO', 105, 23, {align:'center'});  
-    doc.setTextColor(0,0,0);  
-  
-    // ===== FECHA AL COSTADO SUPERIOR DERECHO DE LA PRIMERA TABLA =====  
-    let hoy = new Date();  
-    let dias = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];  
-    let meses = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];  
-    let diaNum = String(hoy.getDate()).padStart(2,'0');  
-    let fechaGenerado = dias[hoy.getDay()] + ' ' + diaNum + ' de ' + meses[hoy.getMonth()] + ' de ' + hoy.getFullYear();  
-    doc.setFontSize(9);  
-    doc.setFont(undefined, 'normal');  
-    doc.text('Fecha: ' + fechaGenerado, 196, 38, {align:'right'});  
-  
-    // ===== TABLA DE ARRIBA EN HORIZONTAL =====  
-    y = 46;  
-    let hTop = 8;  
-    let cols = [14, 52, 88, 122, 158];  
-    let anchos = [38, 36, 34, 36, 38];  
-  
-    function dibujarFilaTop(valores, esEncabezado){  
-      salto(hTop + 2);  
-      if(esEncabezado) doc.setFillColor(230,230,230);  
-      else doc.setFillColor(255,255,255);  
-      doc.rect(14, y-5, 182, hTop, 'FD');  
-      for(let i=1;i<cols.length;i++){  
-        doc.line(cols[i], y-5, cols[i], y+3);  
-      }  
-      doc.setTextColor(0,0,0);  
-      doc.setFont(undefined, esEncabezado ? 'bold' : 'normal');  
-      doc.setFontSize(8);  
-      valores.forEach((v,i)=>{  
-        let txt = doc.splitTextToSize(v||'', anchos[i]-4)[0]||'';  
-        doc.text(txt, cols[i]+2, y);  
-      });  
-      y += hTop;  
-    }  
-  
-    dibujarFilaTop(['Cliente', 'Telefono', 'Instalado', 'Garantia hasta', 'Estado'], true);  
-    dibujarFilaTop([d.cliente, d.telefono, d.instalado, d.hasta, d.estado], false);  
-    y += 6;  
-  
-    // ===== TABLA EQUIPOS - ENCABEZADO GRIS =====  
-    doc.setFont(undefined, 'bold');  
-    doc.setFontSize(11);  
-    doc.text('Equipos incluidos:', 14, y); y += 8;  
-  
-    let hFila = 8;  
-    function dibujarFila(c1, c2, c3, esEncabezado){  
-      salto(hFila + 2);  
-      if(esEncabezado) doc.setFillColor(80,80,80);  
-      else doc.setFillColor(255,255,255);  
-      doc.rect(14, y-5, 182, hFila, 'FD');  
-      doc.line(64, y-5, 64, y+3);  
-      doc.line(134, y-5, 134, y+3);  
-      if(esEncabezado) doc.setTextColor(255,255,255);  
-      else doc.setTextColor(0,0,0);  
-      doc.setFont(undefined, esEncabezado ? 'bold' : 'normal');  
-      doc.setFontSize(9);  
-      doc.text((doc.splitTextToSize(c1||'', 46)[0]||''), 16, y);  
-      doc.text((doc.splitTextToSize(c2||'', 66)[0]||''), 66, y);  
-      doc.text((doc.splitTextToSize(c3||'', 58)[0]||''), 136, y);  
-      doc.setTextColor(0,0,0);  
-      y += hFila;  
-    }  
-  
-    dibujarFila('Ubicación', 'Equipo', 'Serie', true);  
-    (d.equipos||[]).forEach(eq=>{  
-      dibujarFila(eq.ubicacion, eq.equipo, eq.serie, false);  
-    });  
-    y += 6;  
-  
-    // ===== GARANTÍA - ASI TAL CUAL =====  
-    escribir('GARANTÍA', 12, true, 6);  
-    y += 2;  
-    escribir('ClimaServ garantiza que los equipos descritos anteriormente están amparados contra defectos de fabricación y contra defectos en la instalación realizada por nuestro personal, por un período de 12 o 24 MESES a partir de la fecha de instalación.', 10, false, 5);  
-    y += 2;  
-    escribir('Si el equipo presentara algún defecto cubierto por esta garantía, ClimaServ se compromete a proporcionar los servicios técnicos necesarios para resolverlo, como también a proveer los repuestos necesarios, siempre que estos sean parte de la unidad.', 10, false, 5);  
-    y += 3;  
-  
-    escribir('ESTA GARANTÍA NO CUBRE:', 11, true, 6);  
-    y += 1;  
-    escribir('1. Daños causados por mala manipulación, mal uso, negligencia o instalación no autorizada.', 10, false, 5);  
-    escribir('2. Daños causados por voltajes incorrectos, variaciones de voltaje o falta de protección eléctrica.', 10, false, 5);  
-    escribir('3. Daños causados por falta de mantenimiento, por agentes externos, humedad, polvo excesivo, o desastres naturales.', 10, false, 5);  
-    escribir('4. Intervención de terceros no autorizados por ClimaServ.', 10, false, 5);  
-    escribir('5. Daños físicos en el equipo, controles remotos, o accesorios.', 10, false, 5);  
-    y += 3;  
-  
-    escribir('PARA HACER USO DE LA GARANTÍA:', 11, true, 6);  
-    y += 1;  
-    escribir('1. Presentar este certificado junto con la factura de compra.', 10, false, 5);  
-    escribir('2. El equipo deberá ser revisado únicamente por personal autorizado de ClimaServ.', 10, false, 5);  
-    escribir('3. La garantía es válida solo para el cliente y equipo indicado en este certificado.', 10, false, 5);  
-    y += 4;  
-  
-    // ===== GRACIAS - EN NEGRITA Y MÁS GRANDE =====  
-    escribir('Gracias por confiar en ClimaServ El Paraíso - Chalatenango.', 12, true, 6);  
-    escribir('Estamos para servirle.', 12, true, 6);  
-    y += 6;  
-  
-    if(y > 272){  
-      doc.addPage();  
-      y = 20;  
-    }  
-    y -= 2;  
-    doc.setFontSize(11);  
-    doc.setFont(undefined, 'normal');  
-    doc.text('Firma de conformidad cliente :________________', 14, y);  
-  
-    (async ()=>{  
-      try{  
-        const pdfBlob = doc.output('blob');  
-        const file = new File([pdfBlob], nombreArchivo, { type: 'application/pdf' });  
-        if(navigator.canShare && navigator.canShare({ files: [file] })){  
-          await navigator.share({ files: [file] });  
-          return;  
-        }  
-      }catch(err){ console.log('Compartir cancelado, descargando...', err); }  
-      doc.save(nombreArchivo);  
-    })();  
-  }catch(e){ alert('Error PDF: ' + e.message); }  
-}  
+function imprimirGarantiaPDF(){    
+  try{    
+    if(!garantiaHTML){ alert('No hay garantía abierta'); return; }    
+    let tmp = document.createElement('div');    
+    tmp.innerHTML = garantiaHTML;    
+    let celdas = [...tmp.querySelectorAll('td')].map(td=>td.innerText.trim());    
+    let d = {    
+      cliente: celdas[0]||'',    
+      telefono: celdas[1]||'',    
+      instalado: celdas[2]||'',    
+      hasta: celdas[3]||'',    
+      estado: celdas[4]||'',    
+      equipos: []    
+    };    
+    let tablas = tmp.querySelectorAll('table');    
+    let tablaEquipos = tablas[1] || tablas[0];    
+    d.equipos = [...tablaEquipos.querySelectorAll('tr')].slice(1).map(tr=>{    
+      let c = [...tr.querySelectorAll('td')].map(td=>td.innerText.trim().replace(/\n/g,' '));    
+      return {ubicacion:c[0]||'', equipo:c[1]||'', serie:c[2]||''};    
+    });
+
+    // ===== MI EMPRESA - DE CADA USUARIO =====
+    let perfilGar = {};
+    try{ perfilGar = JSON.parse(localStorage.getItem(claveUsuario('climaserv_perfil_empresa')) || '{}'); }catch(e){}
+    let nombreEmpresaGar = (perfilGar.empresa || 'CLIMASERV').trim() || 'CLIMASERV';
+    let direccionGar = (perfilGar.direccion || '').trim();
+    let celularGar = (perfilGar.celular || '').trim();
+    let correoGar = (perfilGar.correo || '').trim();
+
+    const nombreArchivo = 'Garantia-' + nombreEmpresaGar + '-' + (d.cliente||'') + '.pdf';    
+    const doc = new jspdf.jsPDF();    
+    
+    let y = 0;    
+    function salto(espacio){    
+      if(y + espacio > 285){    
+        doc.addPage();    
+        y = 15;    
+      }    
+    }    
+    function escribir(texto, size, bold, espacio){    
+      doc.setFontSize(size);    
+      doc.setFont(undefined, bold ? 'bold' : 'normal');    
+      let lineas = doc.splitTextToSize(texto, 182);    
+      salto(lineas.length * (espacio || 5) + 2);    
+      doc.text(lineas, 14, y);    
+      y += lineas.length * (espacio || 5) + 2;    
+    }    
+    
+    // ===== ENCABEZADO GRIS CON LETRAS BLANCAS =====
+    // ARRIBA: SOLO NOMBRE DE EMPRESA, SIN DIRECCION
+    doc.setFillColor(80,80,80);    
+    doc.rect(0, 0, 210, 32, 'F');    
+    doc.setTextColor(255,255,255);    
+    doc.setFontSize(13);    
+    doc.setFont(undefined, 'bold');    
+    doc.text(nombreEmpresaGar.toUpperCase(), 105, 13, {align:'center'});    
+    doc.setFontSize(16);    
+    doc.text('CERTIFICADO DE GARANTÍA DE SUMINISTRO', 105, 23, {align:'center'});    
+    doc.setTextColor(0,0,0);    
+    
+    // ===== FECHA AL COSTADO SUPERIOR DERECHO DE LA PRIMERA TABLA =====    
+    let hoy = new Date();    
+    let dias = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];    
+    let meses = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];    
+    let diaNum = String(hoy.getDate()).padStart(2,'0');    
+    let fechaGenerado = dias[hoy.getDay()] + ' ' + diaNum + ' de ' + meses[hoy.getMonth()] + ' de ' + hoy.getFullYear();    
+    doc.setFontSize(9);    
+    doc.setFont(undefined, 'normal');    
+    doc.text('Fecha: ' + fechaGenerado, 196, 38, {align:'right'});    
+    
+    // ===== TABLA DE ARRIBA EN HORIZONTAL =====    
+    y = 46;    
+    let hTop = 8;    
+    let cols = [14, 52, 88, 122, 158];    
+    let anchos = [38, 36, 34, 36, 38];    
+    
+    function dibujarFilaTop(valores, esEncabezado){    
+      salto(hTop + 2);    
+      if(esEncabezado) doc.setFillColor(230,230,230);    
+      else doc.setFillColor(255,255,255);    
+      doc.rect(14, y-5, 182, hTop, 'FD');    
+      for(let i=1;i<cols.length;i++){    
+        doc.line(cols[i], y-5, cols[i], y+3);    
+      }    
+      doc.setTextColor(0,0,0);    
+      doc.setFont(undefined, esEncabezado ? 'bold' : 'normal');    
+      doc.setFontSize(8);    
+      valores.forEach((v,i)=>{    
+        let txt = doc.splitTextToSize(v||'', anchos[i]-4)[0]||'';    
+        doc.text(txt, cols[i]+2, y);    
+      });    
+      y += hTop;    
+    }    
+    
+    dibujarFilaTop(['Cliente', 'Telefono', 'Instalado', 'Garantia hasta', 'Estado'], true);    
+    dibujarFilaTop([d.cliente, d.telefono, d.instalado, d.hasta, d.estado], false);    
+    y += 6;    
+    
+    // ===== TABLA EQUIPOS - ENCABEZADO GRIS =====    
+    doc.setFont(undefined, 'bold');    
+    doc.setFontSize(11);    
+    doc.text('Equipos incluidos:', 14, y); y += 8;    
+    
+    let hFila = 8;    
+    function dibujarFila(c1, c2, c3, esEncabezado){    
+      salto(hFila + 2);    
+      if(esEncabezado) doc.setFillColor(80,80,80);    
+      else doc.setFillColor(255,255,255);    
+      doc.rect(14, y-5, 182, hFila, 'FD');    
+      doc.line(64, y-5, 64, y+3);    
+      doc.line(134, y-5, 134, y+3);    
+      if(esEncabezado) doc.setTextColor(255,255,255);    
+      else doc.setTextColor(0,0,0);    
+      doc.setFont(undefined, esEncabezado ? 'bold' : 'normal');    
+      doc.setFontSize(9);    
+      doc.text((doc.splitTextToSize(c1||'', 46)[0]||''), 16, y);    
+      doc.text((doc.splitTextToSize(c2||'', 66)[0]||''), 66, y);    
+      doc.text((doc.splitTextToSize(c3||'', 58)[0]||''), 136, y);    
+      doc.setTextColor(0,0,0);    
+      y += hFila;    
+    }    
+    
+    dibujarFila('Ubicación', 'Equipo', 'Serie', true);    
+    (d.equipos||[]).forEach(eq=>{    
+      dibujarFila(eq.ubicacion, eq.equipo, eq.serie, false);    
+    });    
+    y += 6;    
+    
+    // ===== GARANTÍA - ASI TAL CUAL =====    
+    escribir('GARANTÍA', 12, true, 6);    
+    y += 2;    
+    escribir(nombreEmpresaGar + ' garantiza que los equipos descritos anteriormente están amparados contra defectos de fabricación y contra defectos en la instalación realizada por nuestro personal, por un período de 12 o 24 MESES a partir de la fecha de instalación.', 10, false, 5);    
+    y += 2;    
+    escribir('Si el equipo presentara algún defecto cubierto por esta garantía, ' + nombreEmpresaGar + ' se compromete a proporcionar los servicios técnicos necesarios para resolverlo, como también a proveer los repuestos necesarios, siempre que estos sean parte de la unidad.', 10, false, 5);    
+    y += 3;    
+    
+    escribir('ESTA GARANTÍA NO CUBRE:', 11, true, 6);    
+    y += 1;    
+    escribir('1. Daños causados por mala manipulación, mal uso, negligencia o instalación no autorizada.', 10, false, 5);    
+    escribir('2. Daños causados por voltajes incorrectos, variaciones de voltaje o falta de protección eléctrica.', 10, false, 5);    
+    escribir('3. Daños causados por falta de mantenimiento, por agentes externos, humedad, polvo excesivo, o desastres naturales.', 10, false, 5);    
+    escribir('4. Intervención de terceros no autorizados por ' + nombreEmpresaGar + '.', 10, false, 5);    
+    escribir('5. Daños físicos en el equipo, controles remotos, o accesorios.', 10, false, 5);    
+    y += 3;    
+    
+    escribir('PARA HACER USO DE LA GARANTÍA:', 11, true, 6);    
+    y += 1;    
+    escribir('1. Presentar este certificado junto con la factura de compra.', 10, false, 5);    
+    escribir('2. El equipo deberá ser revisado únicamente por personal autorizado de ' + nombreEmpresaGar + '.', 10, false, 5);    
+    escribir('3. La garantía es válida solo para el cliente y equipo indicado en este certificado.', 10, false, 5);    
+    y += 4;    
+    
+    // ===== GRACIAS - EN NEGRITA Y MÁS GRANDE =====
+    // SIN DIRECCION AQUI, SOLO EMPRESA
+    escribir('Gracias por confiar en ' + nombreEmpresaGar + '.', 12, true, 6);    
+    escribir('Estamos para servirle.', 12, true, 6);    
+    y += 6;    
+    
+    if(y > 272){    
+      doc.addPage();    
+      y = 20;    
+    }    
+    y -= 2;    
+    doc.setFontSize(11);    
+    doc.setFont(undefined, 'normal');    
+    doc.text('Firma de conformidad cliente :________________', 14, y);    
+
+    // ===== ABAJO DE FIRMA DE CONFORMIDAD: DIRECCION, CONTACTO, CORREO =====
+    y += 7;
+    doc.setFontSize(10);
+    doc.setFont(undefined, 'normal');
+    if(direccionGar){ doc.text(direccionGar, 14, y); y += 6; }
+    if(celularGar){ doc.text('Tel: ' + celularGar, 14, y); y += 6; }
+    if(correoGar){ doc.text('Correo: ' + correoGar, 14, y); y += 6; }
+    
+    (async ()=>{    
+      try{    
+        const pdfBlob = doc.output('blob');    
+        const file = new File([pdfBlob], nombreArchivo, { type: 'application/pdf' });    
+        if(navigator.canShare && navigator.canShare({ files: [file] })){    
+          await navigator.share({ files: [file] });    
+          return;    
+        }    
+      }catch(err){ console.log('Compartir cancelado, descargando...', err); }    
+      doc.save(nombreArchivo);    
+    })();    
+  }catch(e){ alert('Error PDF: ' + e.message); }    
+}
 render();renderCal();mostrarModoAgregar();toggleSeriesInternas();cargarDistritosRuta();    
 // ===== REPORTES NUEVO - INTEGRADO =====    
 function cargarDistritosRep(){let dep=document.getElementById('repDepto').value;let sel=document.getElementById('repDist');if(!dep){sel.innerHTML='<option value="">Todo Distrito</option>';return;}let l=DISTRITOS[dep]||[];sel.innerHTML='<option value="">Todo Distrito</option>'+l.map(m=>`<option value="${m}">${m}</option>`).join('');}    
