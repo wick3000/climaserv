@@ -2196,7 +2196,8 @@ render();
 <script type="module">
 import { doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-async function guardarEnFirebase(){
+
+ async function guardarEnFirebase(){
   let user = getAuth().currentUser; if(!user) return;
   // 1. Primero leemos DIRECTO de lo que está en pantalla en Mi Empresa
   let perfil = {};
@@ -2232,9 +2233,8 @@ async function guardarEnFirebase(){
       empresa: perfil.empresa || '',
       celular: perfil.celular || ''
     });
-  }catch(e){ console.log('No se pudo sync empresa al admin', e); }
-}
-  
+  }catch(e){ alert('Error al subir al admin: ' + e.message); }
+} 
 async function cargarDeFirebase(){
   let user = getAuth().currentUser; if(!user) return;
   let snap = await getDoc(doc(window.db, "datos", user.uid));
