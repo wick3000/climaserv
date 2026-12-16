@@ -2010,12 +2010,9 @@ function generarPDFDesdeModal(){
   try{
     const d = datos[cotIdx];
     if(!d) return alert('No hay datos');
-
-    // Total solo para el PDF, no se guarda en la lista
     const totalPDF = cotItemsTemp.reduce((a,it) => a + (Number(it.cant||0) * Number(it.precio||0)), 0);
     const tipoDoc = document.getElementById('cotTipo').value;
     const garantia = document.getElementById('cotGarantia').value;
-
     let perfilCot = {};
     try{ perfilCot = JSON.parse(localStorage.getItem(claveUsuario('climaserv_perfil_empresa')) || '{}'); }catch(e){}
     let nombreEmpresaCot = (perfilCot.empresa || 'CLIMASERV').trim() || 'CLIMASERV';
@@ -2023,8 +2020,6 @@ function generarPDFDesdeModal(){
     let asesorCot = (perfilCot.asesor || 'Alex Serrano').trim() || 'Alex Serrano';
     let celularCot = (perfilCot.celular || '').trim();
     let correoCot = (perfilCot.correo || '').trim();
-
-    // Misma descripción = 1 sola línea en PDF
     const agrupados = {};
     cotItemsTemp.forEach(it => {
       const clave = (it.desc||'').trim().toLowerCase();
@@ -2033,7 +2028,6 @@ function generarPDFDesdeModal(){
       agrupados[clave].precio = Number(it.precio||0);
     });
     const itemsPDF = Object.values(agrupados);
-
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF();
     doc.setFillColor(37, 99, 235);
@@ -2117,7 +2111,16 @@ function generarPDFDesdeModal(){
     doc.text('Email: ' + correoCot, 52, y, {align:'center'});
 
     // ===== DESPUES DE GENERAR, LOS EXTRAS DESAPARECEN, SOLO QUEDAN EQUIPOS =====
-    // La lista arriba queda independiente, sin duplicados, sin tocar d.monto
+    let fechaGrupo = d.fechaCotizacion || d.fechaTrabajo || d.fecha || '';
+    let grupo = datos.filter(x =>
+      x.cliente === d.cliente &&
+      (x.fechaCotizacion || x.fechaTrabajo || x.fecha || '') === fechaGrupo
+    );
+    if(grupo.length === 0) grupo = [d];
+    grupo.forEach(x => {
+      x.monto = Number(x.precioBase || 500);
+      x.extras = [];
+    });
     cotItemsTemp = cotItemsTemp.filter(it => it._esArrastrado);
     if(typeof save === 'function') save();
     cerrarCotizacion();
