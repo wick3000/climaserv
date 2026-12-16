@@ -1802,34 +1802,16 @@ function sonPareja(m1, m2, umbral = 0.8){
 }
 
 // Barrita: opciones de inventario de esa capacidad, pareadas por parecido
-function opcionesInventarioPorCap(cap, umbral = 0.8){
-  let capNum = String(cap || '').replace(/[^0-9]/g,'');
-  if(!capNum) return [];
-  let lista = (typeof inventario !== 'undefined' ? inventario : []).filter(x => String(x.capacidad || '').replace(/[^0-9]/g,'') === capNum);
-  let usados = new Set();
-  let opciones = [];
-  lista.forEach((a, i) => {
-    if(usados.has(i)) return;
-    usados.add(i);
-    let idxPareja = lista.findIndex((b, j) => j !== i && !usados.has(j) && sonPareja(a.modelo, b.modelo, umbral));
-    let desc = a.descripcion || '';
-    if(idxPareja >= 0){
-      usados.add(idxPareja);
-      let b = lista[idxPareja];
-      if(b.descripcion && b.descripcion !== desc){
-        desc = (typeof juntarSinRepetir !== 'undefined') ? juntarSinRepetir(desc, b.descripcion) : desc;
-      }
-    }
-    opciones.push({
-      modelo: a.modelo || '',
-      marca: a.marca || '',
-      desc: desc,
-      etiqueta: (a.marca || '') + ' - ' + (a.modelo || '') + ' - ' + desc
-    });
-  });
-  return opciones;
+function opcionesInventarioPorCap(cap){
+  return inventario.filter(it=>{
+    const c = parseInt((it.capacidad||it.btu||'').toString().replace(/\D/g,''))||0;
+    return c === cap;
+  }).map(it=>{
+    const desc = (it.descripcion || it.desc || '').trim();
+    // Solo la descripcion, sin marca ni modelo adelante para no repetir
+    return `<option value="${desc.replace(/"/g,'&quot;')}">${desc}</option>`;
+  }).join('');
 }
-
 // --- ABRIR: JALA LOS DEL MISMO CLIENTE + MISMA FECHA DE COTIZACIÓN ---
 function abrirCotizacion(idx){
   cotIdx = idx;
@@ -1856,36 +1838,35 @@ function abrirCotizacion(idx){
   document.getElementById('modalCotizacion').style.display = 'flex';
   pintarItemsCot();
 }
-
 function pintarItemsCot(){
   const div = document.getElementById('cotItems');
-  if(!div) return;
   div.innerHTML = '';
-  let total = 0;
-  cotItemsTemp.forEach((it, i) => {
-    total += (it.cant * it.precio);
-    if(i < cantidadArrastrados){
-      // ARRASTRADO: BARRA DESPLEGABLE DE INVENTARIO
-      let ops = opcionesInventarioPorCap(it.capacidad, 0.8);
-      let optsHtml = `<option value="">-- Elegir equipo ${it.capacidad || ''} --</option>` +
-        ops.map(o => `<option value="${(o.desc || '').replace(/"/g,'&quot;')}" ${it.desc === o.desc ? 'selected' : ''}>${o.etiqueta}</option>`).join('');
-      div.innerHTML += `<div style="display:flex;gap:8px;margin-bottom:8px">
-        <select onchange="cotItemsTemp[${i}].desc=this.value; pintarItemsCot()" style="flex:1;padding:10px;border:1px solid #ddd;border-radius:12px;font-weight:700">
-          ${optsHtml}
+  itemsCot.forEach((it, i)=>{
+    const esArrastrado = it.arrastrado === true;
+    const row = document.createElement('div');
+    // Todo en horizontal, espacios proporcionales
+    row.style.cssText = 'display:flex;gap:6px;align-items:center;margin-bottom:8px;width:100%';
+
+    if(esArrastrado){
+      row.innerHTML = `
+        <select onchange="cambiarItemCot(${i}, this.value)" style="flex:1 1 60%;min-width:0;max-width:60%;padding:10px;border-radius:10px;background:#eee;border:0;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
+          <option value="">-- Elegir equipo ${it.cap} BTU --</option>
+          ${opcionesInventarioPorCap(it.cap)}
         </select>
-        <input type="number" value="${it.cant}" oninput="cotItemsTemp[${i}].cant=parseFloat(this.value)||0;pintarItemsCot()" style="width:60px;padding:10px;border:1px solid #ddd;border-radius:12px;text-align:center;font-weight:700">
-        <input type="number" value="${it.precio}" oninput="cotItemsTemp[${i}].precio=parseFloat(this.value)||0;pintarItemsCot()" style="width:80px;padding:10px;border:1px solid #ddd;border-radius:12px;text-align:center;font-weight:700">
-      </div>`;
+        <input type="number" value="${it.cant}" onchange="cambiarCantCot(${i}, this.value)" style="flex:0 0 15%;max-width:15%;min-width:0;padding:10px;border-radius:10px;background:#eee;border:0;text-align:center;font-weight:700">
+        <input type="number" value="${it.precio}" onchange="cambiarPrecioCot(${i}, this.value)" style="flex:0 0 25%;max-width:25%;min-width:0;padding:10px;border-radius:10px;background:#eee;border:0;text-align:right;font-weight:700">`;
+      // Marcar el valor que ya tenia sin repetir
+      const sel = row.querySelector('select');
+      if(it.desc) sel.value = it.desc;
     } else {
-      // NUEVO: LIBRE PARA ESCRIBIR LO QUE QUIERAS
-      div.innerHTML += `<div style="display:flex;gap:8px;margin-bottom:8px">
-        <input value="${(it.desc||'').replace(/"/g,'&quot;')}" placeholder="Escribí lo que quieras..." oninput="cotItemsTemp[${i}].desc=this.value" style="flex:1;padding:10px;border:1px solid #ddd;border-radius:12px;font-weight:700">
-        <input type="number" value="${it.cant}" oninput="cotItemsTemp[${i}].cant=parseFloat(this.value)||0;pintarItemsCot()" style="width:60px;padding:10px;border:1px solid #ddd;border-radius:12px;text-align:center;font-weight:700">
-        <input type="number" value="${it.precio}" oninput="cotItemsTemp[${i}].precio=parseFloat(this.value)||0;pintarItemsCot()" style="width:80px;padding:10px;border:1px solid #ddd;border-radius:12px;text-align:center;font-weight:700">
-      </div>`;
+      row.innerHTML = `
+        <input value="${it.desc}" oninput="cambiarDescCot(${i}, this.value)" placeholder="Descripcion" style="flex:1 1 60%;min-width:0;max-width:60%;padding:10px;border-radius:10px;background:#eee;border:0;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
+        <input type="number" value="${it.cant}" onchange="cambiarCantCot(${i}, this.value)" style="flex:0 0 15%;max-width:15%;min-width:0;padding:10px;border-radius:10px;background:#eee;border:0;text-align:center;font-weight:700">
+        <input type="number" value="${it.precio}" onchange="cambiarPrecioCot(${i}, this.value)" style="flex:0 0 25%;max-width:25%;min-width:0;padding:10px;border-radius:10px;background:#eee;border:0;text-align:right;font-weight:700">`;
     }
+    div.appendChild(row);
   });
-  document.getElementById('cotTotal').textContent = 'Total: $' + total;
+  actualizarTotalCot();
 }
 
 function generarListaDescripcionCotizacion(){
