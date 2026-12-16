@@ -1837,11 +1837,19 @@ function opcionesInventarioPorCap(cap){
   }).join('');
 }
 // --- ABRIR: JALA LOS DEL MISMO CLIENTE + MISMA FECHA DE COTIZACIÓN ---
+function precioBaseDe(x, baseGrupo){
+  const pBase = Number(x.precioBase || x.precioEquipo || x.precioUnitario || 0);
+  if(pBase > 0) return pBase;
+  if(x.extras && x.extras.length > 0) return baseGrupo;
+  return Number(x.monto || 0) || baseGrupo;
+}
+
 function abrirCotizacion(idx){
   cotIdx = idx;
   const d = datos[idx];
   if(!d) return;
   document.getElementById('cotInfo').textContent = d.cliente + ' - ' + d.telefono + ' • ' + (d.departamento || '') + ' ' + (d.distrito || '');
+
   let fecha = d.fechaCotizacion || d.fechaTrabajo || d.fecha || '';
   let grupo = datos.filter(x =>
     x.cliente === d.cliente &&
@@ -1850,15 +1858,40 @@ function abrirCotizacion(idx){
   if(grupo.length === 0) grupo = [d];
   cantidadArrastrados = grupo.length;
 
-  cotItemsTemp = grupo.map(x => ({
-    desc: x.descripcionCotizacion || (x.capacidadTrabajo || '') + ' ' + (x.sistema || ''),
-    cant: 1,
-    precio: parseFloat(x.monto) || 0,
-    capacidad: x.capacidadTrabajo || x.capacidad || '',
-    _esArrastrado: true
-  }));
-  // Si el primero ya tenía extras, los sumamos como libres
-  if(d.extras) d.extras.forEach(e => cotItemsTemp.push({...e, _esArrastrado: false}));
+  const montosLimpios = grupo
+    .filter(x => !(x.extras && x.extras.length > 0))
+    .map(x => Number(x.monto || 0))
+    .filter(p => p > 0);
+  let baseGrupo = montosLimpios.length ? Math.min(...montosLimpios) : 0;
+
+  // Si todos ya están contaminados con 1215, lo recuperamos: (monto - extras) / equipos
+  if(baseGrupo === 0){
+    const ref = grupo[0];
+    const totalExtras = (ref.extras || []).reduce((a,e) => a + (Number(e.cant||0) * Number(e.precio||0)), 0);
+    const totalEquipos = Number(ref.monto || 0) - totalExtras;
+    if(totalEquipos > 0 && grupo.length > 0) baseGrupo = totalEquipos / grupo.length;
+  }
+
+  cotItemsTemp = grupo.map(x => {
+    const precio = precioBaseDe(x, baseGrupo);
+    if(!x.precioBase && precio > 0) x.precioBase = precio;
+    return {
+      desc: x.descripcionCotizacion || (x.capacidadTrabajo || '') + ' ' + (x.sistema || ''),
+      cant: 1,
+      precio: precio,
+      capacidad: x.capacidadTrabajo || x.capacidad || '',
+      _esArrastrado: true
+    };
+  });
+
+  let mejorExtras = [];
+  grupo.forEach(x => {
+    if((x.extras || []).length > mejorExtras.length) mejorExtras = x.extras;
+  });
+  const extrasUsar = (d.extras && d.extras.length > 0) ? d.extras : mejorExtras;
+  if(extrasUsar) extrasUsar.forEach(e => cotItemsTemp.push({...e, _esArrastrado: false}));
+
+  if(typeof save === 'function') save();
   document.getElementById('modalCotizacion').style.display = 'flex';
   pintarItemsCot();
 }
