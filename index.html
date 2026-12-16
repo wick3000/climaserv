@@ -896,7 +896,33 @@ function armarDescripcion(btu){
   let n = Number(String(btu).replace(/[^0-9]/g,'') || '12000');  
   let btuF = n.toLocaleString('en-US');  
   return 'MANEJADORA/CONDENSADORA ' + btuF + ' BTU GAS FREON R-410A • COMFORTSTAR';  
-}  
+}
+ function descPorSerie(serie){
+  if(!serie) return '';
+  let x = null;
+  if(typeof inventario !== 'undefined') x = inventario.find(v => v.serie === serie);
+  if(!x && typeof facturas !== 'undefined') x = facturas.find(v => v.serie === serie);
+  if(!x) return '';
+  if(x.descripcion) return x.descripcion;
+  if(x.desc) return x.desc;
+  let mod = x.modelo || x.codigo || '';
+  if(mod && typeof CATALOGO !== 'undefined'){
+    let c = CATALOGO.find(v => v.modelo === mod);
+    if(c && c.desc) return c.desc;
+  }
+  return '';
+}
+
+function armarDescripcionPorTrabajo(d){
+  let descM = descPorSerie(d.serieManejadora || d.serieM);
+  let descC = descPorSerie(d.serieCondensadora || d.serieC);
+  if(descM && descC){
+    if(descM === descC) return descM;
+    return descM + ' / ' + descC;
+  }
+  if(descM || descC) return descM || descC;
+  return armarDescripcion(btuDeEquipo(d));
+} 
   
 function modeloPorSerie(serie){  
   if(!serie) return '';  
@@ -969,7 +995,7 @@ function formatearLugaresFactura(listaTrabajos){
 function construirFilasFactura(d){  
   return [{  
     codigo: codigoDeEquipo(d),  
-    desc: armarDescripcion(btuDeEquipo(d)),  
+   desc: armarDescripcionPorTrabajo(d), 
     cant: 1,  
     precio: precioQueSePago({}, d)  
   }];  
