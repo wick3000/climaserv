@@ -543,6 +543,7 @@ async function enviarCodigoRecuperar(){
 <hr class="my-3"><p id="editandoInv" class="text-xs font-black text-orange-600 hidden">✏️ EDITANDO</p>    
 <label class="text-xs font-black">Modelo ▼</label><select id="invModelo" onchange="autollenarCatalogo()" class="w-full border-2 border-blue-400 p-3 rounded-xl my-2 bg-blue-50 font-black"></select>    
 <label class="text-xs font-black">Descripción</label><input id="invDesc" readonly class="w-full border p-3 rounded-xl mb-2 bg-gray-100">    
+<label class="text-xs font-black">Serie - 1 Serie = 1 equipo</label><input id="invSerie" placeholder="Ej: 370581 o B23A56" maxlength="6" style="text-transform: uppercase" class="w-full border-2 border-red-400 p-3 rounded-xl mb-2 font-mono font-black">
 <label class="text-xs font-black">Serie - 1 Serie = 1 equipo</label><input id="invSerie" placeholder="Ej: 370581" maxlength="6" inputmode="numeric" class="w-full border-2 border-red-400 p-3 rounded-xl mb-2 font-mono font-black">    
 <label class="text-xs font-black">Capacidad</label><input id="invCap" readonly class="w-full border p-3 rounded-xl mb-2 bg-gray-100">    
 <label class="text-xs font-black">Marca</label><input id="invMarca2" readonly class="w-full border p-3 rounded-xl mb-2 bg-gray-100">    
@@ -1295,9 +1296,58 @@ function cargarCatalogo(){let sel=document.getElementById('invModelo');if(!sel)r
 function autollenarCatalogo(){let modelo=document.getElementById('invModelo').value;let c=CATALOGO.find(x=>x.modelo===modelo);if(!c)return;document.getElementById('invDesc').value=c.desc;document.getElementById('invCap').value=c.cap;document.getElementById('invMarca2').value=c.marca;}    
 function mostrarModoAgregar(){document.getElementById('btnAgregarInv').classList.remove('hidden');document.getElementById('btnEditarInv').classList.add('hidden');document.getElementById('editandoInv').classList.add('hidden');}    
 function mostrarModoEditar(){document.getElementById('btnAgregarInv').classList.add('hidden');document.getElementById('btnEditarInv').classList.remove('hidden');document.getElementById('editandoInv').classList.remove('hidden');}    
-function guardarInventarioNuevo(){if(CATALOGO.length===0)return alert('Primero agregá en Catálogo');let serie=document.getElementById('invSerie').value.trim();if(!serie)return alert('Te faltó la Serie');if(facturas.some(i=>i.serie===serie))return alert('Esa Serie '+serie+' ya está en Factura.');let nuevo={modelo:document.getElementById('invModelo').value,descripcion:document.getElementById('invDesc').value,serie:serie,capacidad:document.getElementById('invCap').value,marca:document.getElementById('invMarca2').value,precioCosto:parseFloat(document.getElementById('invPrecioCosto').value||0),fecha:document.getElementById('invFecha').value,tipoFactura:document.getElementById('invTipoFactura').value,factura:document.getElementById('invFactura').value,garantia:document.getElementById('invGarantia').value,sucursal:document.getElementById('invSucursal').value};facturas.unshift({...nuevo});inventario.unshift({...nuevo});save();document.getElementById('invSerie').value='';document.getElementById('invPrecioCosto').value='';mostrarModoAgregar();alert('✅ Agregado - Serie '+serie);}    
+function guardarInventarioNuevo(){
+  if(CATALOGO.length===0) return alert('Primero agregá en Catálogo');
+  let serie = document.getElementById('invSerie').value.trim().toUpperCase();
+  if(!serie) return alert('Te faltó la Serie');
+  if(facturas.some(i=>i.serie===serie)) return alert('Esa Serie '+serie+' ya está en Factura.');
+  let nuevo = {
+    modelo: document.getElementById('invModelo').value,
+    descripcion: document.getElementById('invDesc').value,
+    serie: serie,
+    capacidad: document.getElementById('invCap').value,
+    marca: document.getElementById('invMarca2').value,
+    precioCosto: parseFloat(document.getElementById('invPrecioCosto').value||0),
+    fecha: document.getElementById('invFecha').value,
+    tipoFactura: document.getElementById('invTipoFactura').value,
+    factura: document.getElementById('invFactura').value,
+    garantia: document.getElementById('invGarantia').value,
+    sucursal: document.getElementById('invSucursal').value
+  };
+  facturas.unshift({...nuevo});
+  inventario.unshift({...nuevo});
+  save();
+  document.getElementById('invSerie').value='';
+  document.getElementById('invPrecioCosto').value='';
+  mostrarModoAgregar();
+  alert('✅ Agregado - Serie '+serie);
+}
 function editarInventario(i){let x=facturas[i];editandoInvIndex=i;editandoInvSerieOld=x.serie;document.getElementById('invFecha').value=x.fecha||'';document.getElementById('invTipoFactura').value=x.tipoFactura||'';document.getElementById('invFactura').value=x.factura||'';document.getElementById('invGarantia').value=x.garantia||'';document.getElementById('invSucursal').value=x.sucursal||'';document.getElementById('invModelo').value=x.modelo;document.getElementById('invDesc').value=x.descripcion;document.getElementById('invSerie').value=x.serie;document.getElementById('invCap').value=x.capacidad;document.getElementById('invMarca2').value=x.marca;document.getElementById('invPrecioCosto').value=x.precioCosto||'';mostrarModoEditar();showTab('factura');window.scrollTo(0,0);}    
-function guardarEdicionInventario(){if(editandoInvIndex<0)return alert('Primero tocá ✏️ Editar');let serie=document.getElementById('invSerie').value.trim();if(!serie)return alert('Te faltó la Serie');if(facturas.some((x,idx)=>idx!==editandoInvIndex&&x.serie===serie))return alert('Esa Serie ya está en otra fila.');let actualizado={modelo:document.getElementById('invModelo').value,descripcion:document.getElementById('invDesc').value,serie:serie,capacidad:document.getElementById('invCap').value,marca:document.getElementById('invMarca2').value,precioCosto:parseFloat(document.getElementById('invPrecioCosto').value||0),fecha:document.getElementById('invFecha').value,tipoFactura:document.getElementById('invTipoFactura').value,factura:document.getElementById('invFactura').value,garantia:document.getElementById('invGarantia').value,sucursal:document.getElementById('invSucursal').value};facturas[editandoInvIndex]=actualizado;let idxInv=inventario.findIndex(x=>x.serie===editandoInvSerieOld);if(idxInv>=0)inventario[idxInv]=actualizado;alert('✅ Editado');cancelarEditarInv();save();}    
+function guardarEdicionInventario(){
+  if(editandoInvIndex<0) return alert('Primero tocá ✏️ Editar');
+  let serie = document.getElementById('invSerie').value.trim().toUpperCase();
+  if(!serie) return alert('Te faltó la Serie');
+  if(facturas.some((x,idx)=>idx!==editandoInvIndex&&x.serie===serie)) return alert('Esa Serie ya está en otra fila.');
+  let actualizado = {
+    modelo: document.getElementById('invModelo').value,
+    descripcion: document.getElementById('invDesc').value,
+    serie: serie,
+    capacidad: document.getElementById('invCap').value,
+    marca: document.getElementById('invMarca2').value,
+    precioCosto: parseFloat(document.getElementById('invPrecioCosto').value||0),
+    fecha: document.getElementById('invFecha').value,
+    tipoFactura: document.getElementById('invTipoFactura').value,
+    factura: document.getElementById('invFactura').value,
+    garantia: document.getElementById('invGarantia').value,
+    sucursal: document.getElementById('invSucursal').value
+  };
+  facturas[editandoInvIndex]=actualizado;
+  let idxInv = inventario.findIndex(x=>x.serie===editandoInvSerieOld);
+  if(idxInv>=0) inventario[idxInv]=actualizado;
+  alert('✅ Editado');
+  cancelarEditarInv();
+  save();
+}
 function cancelarEditarInv(){editandoInvIndex=-1;editandoInvSerieOld='';document.getElementById('editandoInv').classList.add('hidden');document.getElementById('invSerie').value='';mostrarModoAgregar();}    
 function agregarOtroEquipo(telefono){let ultimo=datos.find(d=>d.telefono===telefono);if(!ultimo)return;cancelarEdicionTrabajo(true);fCliente.value=ultimo.cliente||'';fTelefono.value=ultimo.telefono||'';fCumple.value=ultimo.cumple||'';document.getElementById('fDepartamento').value='';document.getElementById('fDistrito').value='';document.getElementById('fFechaTrabajo').value='';document.getElementById('fCapacidadTrabajo').value='';document.getElementById('fSistema').value='';fFrecuencia.value=ultimo.frecuencia||'3';document.getElementById('fEstado').value='pendiente';document.getElementById('fMonto').value='';document.getElementById('fMontoPendiente').value='';toggleSeriesInternas();window.scrollTo(0,0);alert('Listo para agregar otro equipo a '+ultimo.cliente);}    
 function abrirPago(idx){let d=datos[idx];if(!d)return alert('No se encontró el trabajo');if(d.estado==='pagado'){alert('Ya está en verde ✓ Realizado - Instalado: '+(fechaInstalacionDe(d)||d.fechaTrabajo||'-'));return;}pagandoIndex=idx;let cap=d.capacidadTrabajo||'';let filtrados=[...inventario].filter(x=>x.serie&&(!cap||normCap(x.capacidad)===normCap(cap)));if(filtrados.length<2){alert('No tenés 2 equipos DISPONIBLES con esa Capacidad '+cap+' en Inventario.');return;}document.getElementById('modalTitulo').innerText='Instalación AC - Realizado';document.getElementById('modalSerieTexto').innerText='Cliente: '+d.cliente+' - Capacidad: '+cap+' - Cotizado: '+(fechaCotizacionDe(d)||'-');document.getElementById('modalCotizado').innerText='$'+d.monto;document.getElementById('modalVenta').innerText='$0';document.getElementById('modalVentaFinal').value='';document.getElementById('modalFechaInstalacion').value=new Date().toISOString().slice(0,10);document.getElementById('modalTrabajador').value=d.trabajador||'';document.getElementById('modalGarantiaProv').value=d.garantiaProv||'';let opts='<option value="">Elegir Serie ▼</option>'+filtrados.map(x=>`<option value="${x.serie}">${x.serie} - ${x.modelo} - ${x.capacidad} - $${x.precioCosto||0}</option>`).join('');document.getElementById('selectSerieManejadora').innerHTML=opts;document.getElementById('selectSerieCondensadora').innerHTML=opts;calcularCompraModal();document.getElementById('modalSerie').classList.remove('hidden');}    
