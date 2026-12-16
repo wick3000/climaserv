@@ -1996,7 +1996,7 @@ function generarPDFDesdeModal(){
     doc.text(nombreEmpresaCot.toUpperCase() + ' | ' + (d.tipoDoc || 'Consumidor Final'), 14, 16);
     doc.setTextColor(0, 0, 0);
     doc.setFontSize(12); doc.setFont(undefined, 'bold');
-    doc.text('Cotizacion - ' + (d.tipoDoc||''), 14, 32);
+    doc.text('Cotizacion', 14, 32);
     let y = 42;
     doc.setFontSize(11);
     doc.setFont(undefined, 'bold');
