@@ -1967,7 +1967,6 @@ async function compartirCotizacionPDF(idx){
     console.log('Compartir cancelado', err);
   }
 }
-
 function generarPDFDesdeModal(){
   try{
     const d = datos[cotIdx];
@@ -1978,15 +1977,25 @@ function generarPDFDesdeModal(){
     d.garantia = document.getElementById('cotGarantia').value;
     if(typeof save === 'function') save();
     cerrarCotizacion();
+
+    // ===== DATOS DE MI EMPRESA - IGUAL QUE FACTURA Y GARANTIA =====
+    let perfilCot = {};
+    try{ perfilCot = JSON.parse(localStorage.getItem(claveUsuario('climaserv_perfil_empresa')) || '{}'); }catch(e){}
+    let nombreEmpresaCot = (perfilCot.empresa || 'CLIMASERV').trim() || 'CLIMASERV';
+    let direccionCot = (perfilCot.direccion || 'El Paraiso - Chalatenango').trim() || 'El Paraiso - Chalatenango';
+    let asesorCot = (perfilCot.asesor || 'Alex Serrano').trim() || 'Alex Serrano';
+    let celularCot = (perfilCot.celular || '').trim();
+    let correoCot = (perfilCot.correo || '').trim();
+
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF();
     doc.setFillColor(37, 99, 235);
     doc.rect(0, 0, 210, 24, 'F');
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(18); doc.setFont(undefined, 'bold');
-    doc.text('CLIMASERV', 14, 16);
+    doc.text(nombreEmpresaCot.toUpperCase(), 14, 16);
     doc.setFontSize(10); doc.setFont(undefined, 'normal');
-    doc.text('El Paraiso - Chalatenango', 80, 16);
+    doc.text((d.tipoDoc || 'Consumidor Final'), 80, 16);
     doc.setTextColor(0, 0, 0);
     doc.setFontSize(12); doc.setFont(undefined, 'bold');
     doc.text('Cotizacion - ' + (d.tipoDoc||''), 14, 32);
@@ -2042,7 +2051,7 @@ function generarPDFDesdeModal(){
     doc.text('** Articulos con Menos de 3 UNDS en Existencias', 14, y); y += 5;
     doc.text('* Forma de pago: efectivo/transferencia bancaria', 14, y); y += 5;
     doc.text('* Para cliente nuevo: el pago es con el producto entregado, o trabajo realizado', 14, y); y += 5;
-    doc.text('* Tiempo de entrega: Inmediato, sujeto a disponibilidad en bodegas ClimaServ.', 14, y); y += 5;
+    doc.text('* Tiempo de entrega: Inmediato, sujeto a disponibilidad en bodegas ' + nombreEmpresaCot + '.', 14, y); y += 5;
     doc.text('* Validez de la oferta: 5 dias, o mientras duren existencias.', 14, y); y += 5;
     doc.text('* 1 o 2 años de garantia en equipos de A/C, valido unicamente por desperfecto', 14, y); y += 5;
     doc.text('  de fabrica, ver condiciones en certificado de garantia.', 14, y); y += 5;
@@ -2054,14 +2063,14 @@ function generarPDFDesdeModal(){
     doc.text('____________________', 52, y, {align:'center'});
     doc.text('____________________', 158, y, {align:'center'}); y += 6;
     doc.setFont(undefined, 'bold'); doc.setFontSize(10);
-    doc.text('Alex Serrano', 52, y, {align:'center'});
+    doc.text(asesorCot, 52, y, {align:'center'});
     doc.text('Aceptado Cliente', 158, y, {align:'center'}); y += 5;
     doc.setFont(undefined, 'normal'); doc.setFontSize(9);
-    doc.text('Asesor ClimaServ', 52, y, {align:'center'}); y += 5;
-    doc.text('El Paraiso - Chalatenango', 52, y, {align:'center'}); y += 5;
-    doc.text('Tel: PONER TU NUMERO AQUI', 52, y, {align:'center'}); y += 5;
-    doc.text('Email: PONER TU EMAIL AQUI', 52, y, {align:'center'});
-    const nombreArchivo = 'Cotizacion-Climaserv-' + (d.cliente||'') + '.pdf';
+    doc.text('Asesor ' + nombreEmpresaCot, 52, y, {align:'center'}); y += 5;
+    doc.text(direccionCot, 52, y, {align:'center'}); y += 5;
+    doc.text('Tel: ' + celularCot, 52, y, {align:'center'}); y += 5;
+    doc.text('Email: ' + correoCot, 52, y, {align:'center'});
+    const nombreArchivo = 'Cotizacion-' + nombreEmpresaCot + '-' + (d.cliente||'') + '.pdf';
     (async ()=>{
       try{
         const pdfBlob = doc.output('blob');
@@ -2088,6 +2097,7 @@ function generarPDFDesdeModal(){
 function enviarWhatsAppDesdeModal(){
   generarPDFDesdeModal();
 }
+
   async function pdfReportes() {  
   const tabla = document.querySelector('#repTabla table');  
   if (!tabla) { alert('Primero toca Filtrar en Reportes'); return; }  
