@@ -1836,7 +1836,6 @@ function opcionesInventarioPorCap(cap){
     return `<option value="${final.replace(/"/g,'&quot;')}">${final}</option>`;
   }).join('');
 }
-// --- ABRIR: JALA LOS DEL MISMO CLIENTE + MISMA FECHA DE COTIZACIÓN ---
 function precioBaseDe(x, baseGrupo){
   const pBase = Number(x.precioBase || x.precioEquipo || x.precioUnitario || 0);
   if(pBase > 0) return pBase;
@@ -1852,26 +1851,20 @@ function abrirCotizacion(idx){
 
   let fecha = d.fechaCotizacion || d.fechaTrabajo || d.fecha || '';
 
-  // Mismo cliente + misma fecha + trabajo PENDIENTE
-  let grupo = datos.filter(x => {
-    const mismoCliente = x.cliente === d.cliente;
-    const mismaFecha = (x.fechaCotizacion || x.fechaTrabajo || x.fecha || '') === fecha;
-    const estado = (x.estado || x.status || 'PENDIENTE').toString().toUpperCase();
-    const esPendiente = estado.includes('PENDIENTE');
-    return mismoCliente && mismaFecha && esPendiente;
-  });
+  // Solo para cotizar, juntamos. Arriba en la lista siguen independientes
+  let grupo = datos.filter(x =>
+    x.cliente === d.cliente &&
+    (x.fechaCotizacion || x.fechaTrabajo || x.fecha || '') === fecha
+  );
   if(grupo.length === 0) grupo = [d];
   cantidadArrastrados = grupo.length;
 
-  // Base = menor monto limpio, sin extras, ese es el precio real
   const montosLimpios = grupo
     .filter(x => !(x.extras && x.extras.length > 0))
     .map(x => Number(x.monto || 0))
     .filter(p => p > 0);
   let baseGrupo = montosLimpios.length ? Math.min(...montosLimpios) : 0;
 
-  // Si todos ya están contaminados con el total, lo recuperamos
-  // base = (monto - extras) / cantidad de equipos
   if(baseGrupo === 0){
     const ref = grupo[0];
     const totalExtrasRef = (ref.extras || []).reduce((a,e) => a + (Number(e.cant||0) * Number(e.precio||0)), 0);
@@ -1879,7 +1872,7 @@ function abrirCotizacion(idx){
     if(totalEquipos > 0 && grupo.length > 0) baseGrupo = totalEquipos / grupo.length;
   }
 
-  // Equipos arrastrados, con precioBase, nunca con monto total
+  // Equipos, cada uno con su precioBase
   cotItemsTemp = grupo.map(x => {
     const precio = precioBaseDe(x, baseGrupo);
     if(!x.precioBase && precio > 0) x.precioBase = precio;
@@ -1892,8 +1885,7 @@ function abrirCotizacion(idx){
     };
   });
 
-  // Extras: mezclar todos los extras de ese cliente, esa fecha, pendientes
-  // Base del uno + Cable del otro = quedan los 2, no se borra ninguno
+  // Extras, solo temporales para la cotización, mezclados de todo el grupo
   const mapaExtras = {};
   grupo.forEach(x => {
     (x.extras || []).forEach(e => {
@@ -1906,7 +1898,6 @@ function abrirCotizacion(idx){
   });
   Object.values(mapaExtras).forEach(e => cotItemsTemp.push({...e, _esArrastrado: false}));
 
-  if(typeof save === 'function') save();
   document.getElementById('modalCotizacion').style.display = 'flex';
   pintarItemsCot();
 }
@@ -2020,82 +2011,11 @@ function generarPDFDesdeModal(){
     const d = datos[cotIdx];
     if(!d) return alert('No hay datos');
 
-    // ===== 1. MISMA DESCRIPCION = 1 SOLA LINEA, PRECIO UNITARIO REAL =====
-    // Si hay 2 equipos iguales, no se suman los precios, se suma solo la cantidad
-    // Y si un item trae el total guardado como precio, lo convertimos a unitario: precio / cant
-    const agrupados = {};
-    cotItemsTemp.forEach(it=>{
-      const clave = (it.desc||'').trim().toLowerCase();
-      const cant = Number(it.cant||0);
-      let precioUnit = Number(it.precio||0);
-      // Si este item ya trae cantidad > 1 y su precio parece total, lo pasamos a unitario
-      // Ej: cant 2, precio 1215 -> en realidad puede ser total, unitario = 607.5, pero si hay otro item con 500, usamos 500
-      if(cant > 1 && precioUnit > 0){
-        // Lo guardamos como candidato, abajo nos quedamos con el menor (el unitario real)
-      }
-      if(!agrupados[clave]){
-        agrupados[clave] = { desc: it.desc, cant: 0, precio: precioUnit, candidatos: [] };
-      }
-      agrupados[clave].cant += cant;
-      // Guardamos todos los precios posibles para ese equipo
-      agrupados[clave].candidatos.push(precioUnit);
-      // Si el item tiene cant 1, ese precio SI es unitario seguro
-      if(cant === 1){
-        agrupados[clave].precio = precioUnit;
-      }
-    });
+    // Total solo para el PDF, no se guarda en la lista
+    const totalPDF = cotItemsTemp.reduce((a,it) => a + (Number(it.cant||0) * Number(it.precio||0)), 0);
+    const tipoDoc = document.getElementById('cotTipo').value;
+    const garantia = document.getElementById('cotGarantia').value;
 
-    // Ahora dejamos el precio unitario correcto para cada grupo
-    const itemsPDF = Object.values(agrupados).map(g=>{
-      let precioFinal = g.precio;
-      // Si no hubo ningun item con cant 1, el unitario es el menor candidato
-      // Ej: 2 items de 500 y 715, nos quedamos con 500, no con 1215
-      const candidatosUnitarios = g.candidatos.filter(p => p > 0);
-      if(candidatosUnitarios.length > 0){
-        const menor = Math.min(...candidatosUnitarios);
-        // Si el precio que teniamos es mayor que el menor y el menor parece unitario, usamos el menor
-        // Esto es lo que corrige el 1215 -> 500
-        if(precioFinal > menor){
-          // Si la cantidad es > 1 y precioFinal / cant es igual al menor, era total, usamos menor
-          // Si no, igual usamos el menor porque el total nunca va en precio unitario
-          precioFinal = menor;
-        }
-      }
-      return { desc: g.desc, cant: g.cant, precio: precioFinal };
-    });
-
-    // ===== 2. DEJAMOS LAS LINEAS YA AGRUPADAS Y GUARDADAS =====
-    // Asi si le volves a enviar otra cotizacion, ya te aparece 1 linea, Cant 2, no 2 lineas repetidas
-    // Y no se borra nada
-    cotItemsTemp = itemsPDF.map(it => ({ desc: it.desc, cant: it.cant, precio: it.precio }));
-
-    d.extras = cotItemsTemp.slice(cantidadArrastrados);
-    d.monto = cotItemsTemp.reduce((a,it)=>a + (it.cant*it.precio),0);
-    d.tipoDoc = document.getElementById('cotTipo').value;
-    d.garantia = document.getElementById('cotGarantia').value;
-
-    // ===== 3. MISMO CLIENTE + MISMA FECHA = MISMO EN TODOS LOS TRABAJOS =====
-    // Independientemente del trabajo que toques, todos los de ese cliente de esa fecha llevan lo mismo
-    const clienteClave = (d.cliente||'').trim().toLowerCase();
-    const fechaClave = (d.fecha || d.dia || d.fechaTrabajo || d.fechaCita || '').toString().trim();
-    if(clienteClave){
-      datos.forEach(otro=>{
-        if(otro === d) return;
-        const otroCliente = (otro.cliente||'').trim().toLowerCase();
-        const otraFecha = (otro.fecha || otro.dia || otro.fechaTrabajo || otro.fechaCita || '').toString().trim();
-        if(otroCliente === clienteClave && otraFecha === fechaClave){
-          otro.extras = JSON.parse(JSON.stringify(cotItemsTemp.slice(cantidadArrastrados)));
-          otro.monto = d.monto;
-          otro.tipoDoc = d.tipoDoc;
-          otro.garantia = d.garantia;
-        }
-      });
-    }
-
-    if(typeof save === 'function') save();
-    cerrarCotizacion();
-
-    // ===== DATOS DE MI EMPRESA - IGUAL QUE FACTURA Y GARANTIA =====
     let perfilCot = {};
     try{ perfilCot = JSON.parse(localStorage.getItem(claveUsuario('climaserv_perfil_empresa')) || '{}'); }catch(e){}
     let nombreEmpresaCot = (perfilCot.empresa || 'CLIMASERV').trim() || 'CLIMASERV';
@@ -2104,13 +2024,23 @@ function generarPDFDesdeModal(){
     let celularCot = (perfilCot.celular || '').trim();
     let correoCot = (perfilCot.correo || '').trim();
 
+    // Misma descripción = 1 sola línea en PDF
+    const agrupados = {};
+    cotItemsTemp.forEach(it => {
+      const clave = (it.desc||'').trim().toLowerCase();
+      if(!agrupados[clave]) agrupados[clave] = { desc: it.desc, cant: 0, precio: Number(it.precio||0) };
+      agrupados[clave].cant += Number(it.cant||0);
+      agrupados[clave].precio = Number(it.precio||0);
+    });
+    const itemsPDF = Object.values(agrupados);
+
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF();
     doc.setFillColor(37, 99, 235);
     doc.rect(0, 0, 210, 24, 'F');
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(18); doc.setFont(undefined, 'bold');
-    doc.text(nombreEmpresaCot.toUpperCase() + ' | ' + (d.tipoDoc || 'Consumidor Final'), 14, 16);
+    doc.text(nombreEmpresaCot.toUpperCase() + ' | ' + (tipoDoc || 'Consumidor Final'), 14, 16);
     doc.setTextColor(0, 0, 0);
     doc.setFontSize(12); doc.setFont(undefined, 'bold');
     doc.text('Cotizacion', 14, 32);
@@ -2134,7 +2064,7 @@ function generarPDFDesdeModal(){
     doc.setFont(undefined, 'bold');
     doc.text('Garantia:', 14, y);
     doc.setFont(undefined, 'normal');
-    doc.text((d.garantia||''), 36, y);
+    doc.text((garantia||''), 36, y);
     y += 7;
     doc.setFontSize(10); doc.setTextColor(100,100,100);
     doc.text('Fecha: ' + new Date().toLocaleDateString(), 14, y);
@@ -2156,7 +2086,7 @@ function generarPDFDesdeModal(){
       alternateRowStyles: { fillColor: [241, 245, 249] }
     });
     y = doc.lastAutoTable.finalY + 8;
-    doc.setFontSize(14); doc.text('Total: $' + d.monto, 196, y, {align:'right'});
+    doc.setFontSize(14); doc.text('Total: $' + totalPDF.toFixed(2), 196, y, {align:'right'});
     y += 10;
     doc.setFont(undefined, 'bold'); doc.setFontSize(10);
     doc.text('CONDICIONES GENERALES DE SUMINISTRO:', 14, y);
@@ -2185,6 +2115,13 @@ function generarPDFDesdeModal(){
     doc.text(direccionCot, 52, y, {align:'center'}); y += 5;
     doc.text('Tel: ' + celularCot, 52, y, {align:'center'}); y += 5;
     doc.text('Email: ' + correoCot, 52, y, {align:'center'});
+
+    // ===== DESPUES DE GENERAR, LOS EXTRAS DESAPARECEN, SOLO QUEDAN EQUIPOS =====
+    // La lista arriba queda independiente, sin duplicados, sin tocar d.monto
+    cotItemsTemp = cotItemsTemp.filter(it => it._esArrastrado);
+    if(typeof save === 'function') save();
+    cerrarCotizacion();
+
     const nombreArchivo = 'Cotizacion-' + nombreEmpresaCot + '-' + (d.cliente||'') + '.pdf';
     (async ()=>{
       try{
