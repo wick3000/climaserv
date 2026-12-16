@@ -1803,41 +1803,36 @@ function sonPareja(m1, m2, umbral = 0.8){
 
 // Barrita: opciones de inventario de esa capacidad, pareadas por parecido
 function opcionesInventarioPorCap(cap){
-  // 1. Solo lo del trabajo pendiente, filtrado por 12,000
   const lista = inventario.filter(it=>{
     const c = parseInt((it.capacidad||it.btu||'').toString().replace(/\D/g,''))||0;
     return c === cap;
   });
 
-  // 2. Columna modelo: casi iguales = pareja
-  // Quitamos las ultimas 2 letras para agrupar los casi iguales, ej: SORX y PORX quedan en el mismo grupo
+  // Modelo casi igual = pareja
   const grupos = {};
   lista.forEach(it=>{
     const modelo = (it.modelo || it.codigo || '').toString().trim().toUpperCase();
-    const clave = modelo.slice(0, -2); // casi igual, no exacto
+    const clave = modelo.slice(0, -2);
     if(!grupos[clave]) grupos[clave] = [];
     grupos[clave].push(it);
   });
 
-  // 3. Columna descripcion: lo repetido una sola vez, lo diferente se junta con /
+  const yaSalieron = new Set();
   return Object.values(grupos).map(grupo=>{
-    if(grupo.length === 1){
-      const desc = (grupo[0].descripcion || grupo[0].desc || '').trim();
-      return `<option value="${desc.replace(/"/g,'&quot;')}">${desc}</option>`;
-    }
-    // Si son pareja, juntamos
     const descs = grupo.map(it => (it.descripcion || it.desc || '').trim());
-    // Buscamos desde donde se repite, ej: desde "12KBTU" en adelante todo se repite
-    const partes = descs.map(d => d.split(' '));
-    // Parte diferente = lo que va antes de 12KBTU
-    const diferentes = descs.map(d=>{
+    // Lo diferente, pero SIN repetir: si hay 3 CONDENSADOR, queda 1 solo
+    const diferentes = [...new Set(descs.map(d=>{
       const idx = d.indexOf('12KBTU');
       return idx !== -1 ? d.slice(0, idx).trim() : d;
-    });
-    // Parte repetida = desde 12KBTU en adelante, solo una vez
+    }).filter(Boolean))];
+
     const idxRep = descs[0].indexOf('12KBTU');
     const repetida = idxRep !== -1 ? descs[0].slice(idxRep).trim() : '';
     const final = diferentes.join(' / ') + ' ' + repetida;
+
+    // Si esta final ya salió, no la repetimos otra vez
+    if(yaSalieron.has(final)) return '';
+    yaSalieron.add(final);
     return `<option value="${final.replace(/"/g,'&quot;')}">${final}</option>`;
   }).join('');
 }
