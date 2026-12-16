@@ -1987,6 +1987,20 @@ function generarPDFDesdeModal(){
     let celularCot = (perfilCot.celular || '').trim();
     let correoCot = (perfilCot.correo || '').trim();
 
+    // ===== MISMA DESCRIPCION = 1 SOLA LINEA EN PDF =====
+    // Si hay 2 equipos iguales, se juntan: Cant 2, Precio 500, Total 1000
+    // No se usa el total viejo 1215 como precio, siempre el precio unitario 500
+    const agrupados = {};
+    cotItemsTemp.forEach(it=>{
+      const clave = (it.desc||'').trim();
+      if(!agrupados[clave]) agrupados[clave] = { desc: it.desc, cant: 0, precio: Number(it.precio||0) };
+      agrupados[clave].cant += Number(it.cant||0);
+      // Siempre dejamos el precio unitario, nunca el total
+      if(Number(it.precio||0) < 1000) agrupados[clave].precio = Number(it.precio||0);
+    });
+    const itemsPDF = Object.values(agrupados);
+    d.monto = itemsPDF.reduce((a,it)=>a + (it.cant*it.precio),0);
+
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF();
     doc.setFillColor(37, 99, 235);
@@ -2024,7 +2038,7 @@ function generarPDFDesdeModal(){
     doc.setTextColor(0,0,0);
     const startY = y + 8;
     const head = [['Cant', 'Descripcion', 'Precio Unit.', 'Total']];
-    const body = cotItemsTemp.map((it)=>[
+    const body = itemsPDF.map((it)=>[
       String(it.cant||''),
       String(it.desc||''),
       '$' + Number(it.precio||0).toFixed(2),
