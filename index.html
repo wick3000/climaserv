@@ -1851,27 +1851,35 @@ function abrirCotizacion(idx){
   document.getElementById('cotInfo').textContent = d.cliente + ' - ' + d.telefono + ' • ' + (d.departamento || '') + ' ' + (d.distrito || '');
 
   let fecha = d.fechaCotizacion || d.fechaTrabajo || d.fecha || '';
-  let grupo = datos.filter(x =>
-    x.cliente === d.cliente &&
-    (x.fechaCotizacion || x.fechaTrabajo || x.fecha || '') === fecha
-  );
+
+  // Mismo cliente + misma fecha + trabajo PENDIENTE
+  let grupo = datos.filter(x => {
+    const mismoCliente = x.cliente === d.cliente;
+    const mismaFecha = (x.fechaCotizacion || x.fechaTrabajo || x.fecha || '') === fecha;
+    const estado = (x.estado || x.status || 'PENDIENTE').toString().toUpperCase();
+    const esPendiente = estado.includes('PENDIENTE');
+    return mismoCliente && mismaFecha && esPendiente;
+  });
   if(grupo.length === 0) grupo = [d];
   cantidadArrastrados = grupo.length;
 
+  // Base = menor monto limpio, sin extras, ese es el precio real
   const montosLimpios = grupo
     .filter(x => !(x.extras && x.extras.length > 0))
     .map(x => Number(x.monto || 0))
     .filter(p => p > 0);
   let baseGrupo = montosLimpios.length ? Math.min(...montosLimpios) : 0;
 
-  // Si todos ya están contaminados con 1215, lo recuperamos: (monto - extras) / equipos
+  // Si todos ya están contaminados con el total, lo recuperamos
+  // base = (monto - extras) / cantidad de equipos
   if(baseGrupo === 0){
     const ref = grupo[0];
-    const totalExtras = (ref.extras || []).reduce((a,e) => a + (Number(e.cant||0) * Number(e.precio||0)), 0);
-    const totalEquipos = Number(ref.monto || 0) - totalExtras;
+    const totalExtrasRef = (ref.extras || []).reduce((a,e) => a + (Number(e.cant||0) * Number(e.precio||0)), 0);
+    const totalEquipos = Number(ref.monto || 0) - totalExtrasRef;
     if(totalEquipos > 0 && grupo.length > 0) baseGrupo = totalEquipos / grupo.length;
   }
 
+  // Equipos arrastrados, con precioBase, nunca con monto total
   cotItemsTemp = grupo.map(x => {
     const precio = precioBaseDe(x, baseGrupo);
     if(!x.precioBase && precio > 0) x.precioBase = precio;
@@ -1884,12 +1892,19 @@ function abrirCotizacion(idx){
     };
   });
 
-  let mejorExtras = [];
+  // Extras: mezclar todos los extras de ese cliente, esa fecha, pendientes
+  // Base del uno + Cable del otro = quedan los 2, no se borra ninguno
+  const mapaExtras = {};
   grupo.forEach(x => {
-    if((x.extras || []).length > mejorExtras.length) mejorExtras = x.extras;
+    (x.extras || []).forEach(e => {
+      const clave = (e.desc||'').trim().toLowerCase();
+      if(!clave) return;
+      if(!mapaExtras[clave]) mapaExtras[clave] = { desc: e.desc, cant: 0, precio: Number(e.precio||0) };
+      mapaExtras[clave].cant += Number(e.cant||0);
+      mapaExtras[clave].precio = Number(e.precio||0);
+    });
   });
-  const extrasUsar = (d.extras && d.extras.length > 0) ? d.extras : mejorExtras;
-  if(extrasUsar) extrasUsar.forEach(e => cotItemsTemp.push({...e, _esArrastrado: false}));
+  Object.values(mapaExtras).forEach(e => cotItemsTemp.push({...e, _esArrastrado: false}));
 
   if(typeof save === 'function') save();
   document.getElementById('modalCotizacion').style.display = 'flex';
