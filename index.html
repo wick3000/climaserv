@@ -1783,263 +1783,294 @@ function analizarPeriodoClimaserv(actual, anterior){
   else if(porcIngresos>=10) recomendacion="Se recomienda mantener la estrategia actual y aprovechar el crecimiento para consolidar nuevos clientes.";  
   return { comparativa:{ ingresosActual:actual.ingresos, ingresosAnterior:anterior.ingresos, porcIngresos, egresosActual:actual.egresos, egresosAnterior:anterior.egresos, totalActual, totalAnterior, porcTotal, trabajosActual:actual.trabajos, trabajosAnterior:anterior.trabajos, porcTrabajos, promedioActual:promActual, promedioAnterior:promAnterior, porcPromedio, clientesNuevos }, dialogos:dialogosFinales, vamosMal, recomendacion };  
 }  
-  async function compartirCotizacionPDF(idx){  
-  const d = datos[idx];  
-  if(!d) return alert('No se encontró la cotización');  
-  if(d.estado !== 'pendiente') return alert('Solo se comparte si está pendiente');  
-  
-  const { jsPDF } = window.jspdf;  
-  const doc = new jsPDF();  
-  doc.setFontSize(16);  
-  doc.text('CLIMASERV - El Paraíso', 14, 15);  
-  doc.setFontSize(10);  
-  doc.text('Cotización', 14, 22);  
-  doc.text('Cliente: ' + (d.cliente||''), 14, 30);  
-  doc.text('Teléfono: ' + (d.telefono||''), 14, 37);  
-  doc.text('Equipo: ' + (d.capacidadTrabajo||'') + ' - ' + (d.sistema||''), 14, 44);  
-  doc.text('Ubicación: ' + (d.departamento||'') + ' - ' + (d.distrito||''), 14, 51);  
-  doc.text('Fecha cotización: ' + (fechaCotizacionDe(d)||d.fechaTrabajo||''), 14, 58);  
-  doc.setFont(undefined, 'bold');  
-  doc.setFontSize(14);  
-  doc.text('Total: $' + (d.monto||0), 14, 68);   
-  // MISMA LÓGICA DE TU REPORTE BUENO, ALEX - COPIADA TAL CUAL  
-    
-  const nombreArchivo = `Cotizacion-Climaserv-${new Date().toISOString().slice(0,10)}.pdf`;  
-  try {  
-    const pdfBlob = doc.output('blob');  
-    const file = new File([pdfBlob], nombreArchivo, { type: 'application/pdf' });  
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {  
-      await navigator.share({ files: [file] });  
-      return;  
-    }  
-  } catch (err) { console.log('Compartir cancelado, descargando...', err); }  
-  doc.save(nombreArchivo);  
-}  
-  let cotIdx = -1;  
-let cotItemsTemp = [];  
-  
-function abrirCotizacion(idx){  
-  cotIdx = idx;  
-  const d = datos[idx];  
-  document.getElementById('cotInfo').textContent = d.cliente + ' - ' + d.telefono + ' • ' + d.departamento + ' ' + d.distrito;  
-  // Primer item = el equipo  
-  cotItemsTemp = [{desc: (d.capacidadTrabajo||'') + ' ' + (d.sistema||''), cant: 1, precio: parseFloat(d.monto)||0}];  
-  // Si ya tenía extras, los sumamos  
-  if(d.extras) d.extras.forEach(e=>cotItemsTemp.push({...e}));  
-  document.getElementById('modalCotizacion').style.display='flex';  
-  pintarItemsCot();  
-}  
-  
-function pintarItemsCot(){  
-  const div = document.getElementById('cotItems');  
-  div.innerHTML = '';  
-  let total = 0;  
-  cotItemsTemp.forEach((it,i)=>{  
-    total += (it.cant * it.precio);  
-    div.innerHTML += `<div style="display:flex;gap:8px;margin-bottom:8px">  
-      <input value="${(it.desc||'').replace(/"/g,'&quot;')}" list="listaDescripcionCotizacion" placeholder="Descripción del item..." class="item-desc" oninput="cotItemsTemp[${i}].desc=this.value" style="flex:1;padding:10px;border:1px solid #ddd;border-radius:12px;font-weight:700">  
-      <input type="number" value="${it.cant}" oninput="cotItemsTemp[${i}].cant=parseFloat(this.value)||0;pintarItemsCot()" style="width:60px;padding:10px;border:1px solid #ddd;border-radius:12px;text-align:center;font-weight:700">  
-      <input type="number" value="${it.precio}" oninput="cotItemsTemp[${i}].precio=parseFloat(this.value)||0;pintarItemsCot()" style="width:80px;padding:10px;border:1px solid #ddd;border-radius:12px;text-align:center;font-weight:700">  
-    </div>`;  
-  });  
-     generarListaDescripcionCotizacion();  
-  document.getElementById('cotTotal').textContent = 'Total: $' + total;  
-}  
-function generarListaDescripcionCotizacion(){  
-  let dl = document.getElementById('listaDescripcionCotizacion');  
-  if(!dl) return;  
-  let grupos = {};  
-  (CATALOGO||[]).forEach(c => {  
-    let desc = (c.desc || '').toUpperCase();  
-    let esManejadora = desc.includes('MANEJADORA');  
-    let esCondensadora = desc.includes('CONDENSADOR') || desc.includes('CONDENSADORA');  
-    if(!esManejadora && !esCondensadora) return;  
-    let gas = '';  
-    if(desc.includes('R410')) gas = 'R410A';  
-    else if(desc.includes('R32')) gas = 'R32';  
-    else if(desc.includes('R22')) gas = 'R22';  
-    else gas = 'SIN-GAS';  
-    let voltaje = (desc.match(/230\/1\/60|220\/1\/60|110\/1\/60|208\/1\/60/) || [''])[0];  
-    let capLimpia = (c.cap || '').trim();  
-    let marca = (c.marca || '').trim().toUpperCase();  
-    let llave = normCap(capLimpia) + '|' + marca + '|' + gas + '|' + voltaje;  
-    if(!grupos[llave]) grupos[llave] = { cap: capLimpia, marca, gas, voltaje };  
-    if(esManejadora) grupos[llave].tieneManejadora = true;  
-    if(esCondensadora) grupos[llave].tieneCondensadora = true;  
-  });  
-  let opciones = [];  
-  for(let k in grupos){  
-    let g = grupos[k];  
-    if(g.tieneManejadora && g.tieneCondensadora){  
-      opciones.push(`${g.cap} - ${g.marca} - ${g.gas} ${g.voltaje} - Manejadora/Condensadora`);  
-    }  
-  }  
-  dl.innerHTML = opciones.map(o => `<option value="${o}"></option>`).join('');  
-}  
-function agregarItemCot(){  
-  cotItemsTemp.push({desc:'', cant:1, precio:0});  
-  pintarItemsCot();  
-}  
-  
-function eliminarItemCot(){  
-  if(cotItemsTemp.length <= 1){  
-    return alert('No se puede eliminar el equipo principal');  
-  }  
-  cotItemsTemp.pop();  
-  pintarItemsCot();  
-}  
-  
-function cerrarCotizacion(){  
-  document.getElementById('modalCotizacion').style.display='none';  
-}  
-function generarPDFDesdeModal(){  
-  try{  
-    const d = datos[cotIdx];  
-    if(!d) return alert('No hay datos');  
-    d.extras = cotItemsTemp.slice(1);  
-    d.monto = cotItemsTemp.reduce((a,it)=>a + (it.cant*it.precio),0);  
-    d.tipoDoc = document.getElementById('cotTipo').value;  
-    d.garantia = document.getElementById('cotGarantia').value;  
-    cerrarCotizacion();  
-    // MISMA LOGICA DE TU REPORTE BUENO, ALEX - COPIADA TAL CUAL  
-    const { jsPDF } = window.jspdf;  
-    const doc = new jsPDF();  
-        // ===== ENCABEZADO CON DISEÑO =====  
-    doc.setFillColor(37, 99, 235);  
-    doc.rect(0, 0, 210, 24, 'F');  
-    doc.setTextColor(255, 255, 255);  
-    doc.setFontSize(18); doc.setFont(undefined, 'bold');  
-    doc.text('CLIMASERV', 14, 16);  
-    doc.setFontSize(10); doc.setFont(undefined, 'normal');  
-    doc.text('El Paraiso - Chalatenango', 80, 16);  
-    doc.setTextColor(0, 0, 0);  
-    doc.setFontSize(12); doc.setFont(undefined, 'bold');  
-    doc.text('Cotizacion - ' + (d.tipoDoc||''), 14, 32);  
-  
-    // ===== DATOS DEL CLIENTE =====  
-    let y = 42;  
-    doc.setFontSize(11);  
-    doc.setFont(undefined, 'bold');  
-    doc.text('Cliente:', 14, y);  
-    doc.setFont(undefined, 'normal');  
-    doc.text((d.cliente||''), 36, y);  
-    y += 7;  
-    doc.setFont(undefined, 'bold');  
-    doc.text('Telefono:', 14, y);  
-    doc.setFont(undefined, 'normal');  
-    doc.text((d.telefono||''), 36, y);  
-    y += 7;  
-    doc.setFont(undefined, 'bold');  
-    doc.text('Ubicacion:', 14, y);  
-    doc.setFont(undefined, 'normal');  
-    doc.text((d.departamento||d.ubicacion||''), 36, y);  
-    y += 7;  
-    doc.setFont(undefined, 'bold');  
-    doc.text('Garantia:', 14, y);  
-    doc.setFont(undefined, 'normal');  
-    doc.text((d.garantia||''), 36, y);  
-    y += 7;  
-    doc.setFontSize(10); doc.setTextColor(100,100,100);  
-    doc.text('Fecha: ' + new Date().toLocaleDateString(), 14, y);  
-    doc.setTextColor(0,0,0);  
-    const startY = y + 8;  
-    const head = [['Cant', 'Descripcion', 'Precio Unit.', 'Total']];  
-    const body = cotItemsTemp.map((it)=>[  
-      String(it.cant||''),  
-      String(it.desc||''),  
-      '$' + Number(it.precio||0).toFixed(2),  
-      '$' + Number((it.cant||0)*(it.precio||0)).toFixed(2)  
-    ]);  
-    doc.autoTable({  
-      head: head,  
-      body: body,  
-      startY: startY,  
-      styles: { fontSize: 10, cellPadding: 3 },  
-      headStyles: { fillColor: [51, 65, 85], textColor: 255, fontStyle: 'bold' },  
-      alternateRowStyles: { fillColor: [241, 245, 249] },  
-      didParseCell: function(data){  
-        if(data.section === 'body'){  
-          if(data.row.index % 2 === 1){  
-            data.cell.styles.fillColor = [241, 245, 249];  
-          } else {  
-            data.cell.styles.fillColor = [255, 255, 255];  
-          }  
-        }  
-      }  
-    });  
-    y = doc.lastAutoTable.finalY + 8;  
-    doc.setFontSize(14); doc.text('Total: $' + d.monto, 196, y, {align:'right'});  
-    // CONDICIONES CLIMASERV  
-y += 10;  
-doc.setFont(undefined, 'bold');  
-doc.setFontSize(10);  
-doc.text('CONDICIONES GENERALES DE SUMINISTRO:', 14, y);  
-y += 6;  
-doc.setFont(undefined, 'normal');  
-doc.setFontSize(9);  
-doc.text('** PRECIOS UNITARIOS NO INCLUYEN IVA', 14, y);  
-y += 5;  
-doc.text('** Articulos con Menos de 3 UNDS en Existencias', 14, y);  
-y += 5;  
-doc.text('* Forma de pago: efectivo/transferencia bancaria', 14, y);  
-y += 5;  
-doc.text('* Para cliente nuevo: el pago es con el producto entregado, o trabajo realizado', 14, y);  
-y += 5;  
-doc.text('* Tiempo de entrega: Inmediato, sujeto a disponibilidad en bodegas ClimaServ.', 14, y);  
-y += 5;  
-doc.text('* Validez de la oferta: 5 dias, o mientras duren existencias.', 14, y);  
-y += 5;  
-doc.text('* 1 o 2 años de garantia en equipos de A/C, valido unicamente por desperfecto', 14, y);  
-y += 5;  
-doc.text('  de fabrica, ver condiciones en certificado de garantia.', 14, y);  
-y += 5;  
-doc.setFontSize(11);  
-doc.text('Agradeciendo su atencion y esperando nuestra cotizacion sea conveniente', 14, y);  
-y += 6;  
-doc.text('a los intereses de su vivienda o empresa, aprovechamos la ocasion para saludarles y suscribirnos.', 14, y);  
-  // FIRMAS CENTRADAS - ADAPTADO CLIMASERV  
-y += 14;  
-doc.setFontSize(10);  
-doc.text('Atentamente,', 105, y, {align:'center'});  
-y += 14;  
-// Lineas  
-doc.text('____________________', 52, y, {align:'center'});  
-doc.text('____________________', 158, y, {align:'center'});  
-y += 6;  
-doc.setFont(undefined, 'bold');  
-doc.setFontSize(10);  
-doc.text('Alex Serrano', 52, y, {align:'center'});  
-doc.text('Aceptado Cliente', 158, y, {align:'center'});  
-y += 5;  
-doc.setFont(undefined, 'normal');  
-doc.setFontSize(9);  
-doc.text('Asesor ClimaServ', 52, y, {align:'center'});  
-y += 5;  
-doc.text('El Paraiso - Chalatenango', 52, y, {align:'center'});  
-y += 5;  
-doc.text('Tel: PONER TU NUMERO AQUI', 52, y, {align:'center'});  
-y += 5;  
-doc.text('Email: PONER TU EMAIL AQUI', 52, y, {align:'center'});  
-    // MISMA LOGICA DE COMPARTIR DEL REPORTE, ALEX  
-    const nombreArchivo = 'Cotizacion-Climaserv-' + (d.cliente||'') + '.pdf';  
-    (async ()=>{  
-      try{  
-        const pdfBlob = doc.output('blob');  
-        const file = new File([pdfBlob], nombreArchivo, { type: 'application/pdf' });  
-        if(navigator.canShare && navigator.canShare({ files: [file] })){  
-          await navigator.share({ files: [file] });  
-          render();  
-          return;  
-        }  
-      }catch(err){ console.log('Compartir cancelado, descargando...', err); }  
-      doc.save(nombreArchivo);  
-      render();  
-    })();  
-  }catch(e){ alert('Error PDF: ' + e.message); }  
-}  
-function enviarWhatsAppDesdeModal(){  
-  generarPDFDesdeModal();  
-}  
+ // ===== COTIZACIÓN COMPLETA - CORREGIDA - TODO JUNTO =====
+let cotIdx = -1;
+let cotItemsTemp = [];
+let cantidadArrastrados = 0;
+
+// --- PAREJA POR PARECIDO, SIN LETRAS FIJAS ---
+function parecido(m1, m2){
+  if(!m1 || !m2) return 0;
+  let comun = codigoEnComun(m1, m2);
+  let masCorto = Math.min(String(m1).length, String(m2).length);
+  if(!masCorto) return 0;
+  return comun.length / masCorto;
+}
+
+function sonPareja(m1, m2, umbral = 0.8){
+  return parecido(m1, m2) >= umbral;
+}
+
+// Barrita: opciones de inventario de esa capacidad, pareadas por parecido
+function opcionesInventarioPorCap(cap, umbral = 0.8){
+  let capNum = String(cap || '').replace(/[^0-9]/g,'');
+  if(!capNum) return [];
+  let lista = (typeof inventario !== 'undefined' ? inventario : []).filter(x => String(x.capacidad || '').replace(/[^0-9]/g,'') === capNum);
+  let usados = new Set();
+  let opciones = [];
+  lista.forEach((a, i) => {
+    if(usados.has(i)) return;
+    usados.add(i);
+    let idxPareja = lista.findIndex((b, j) => j !== i && !usados.has(j) && sonPareja(a.modelo, b.modelo, umbral));
+    let desc = a.descripcion || '';
+    if(idxPareja >= 0){
+      usados.add(idxPareja);
+      let b = lista[idxPareja];
+      if(b.descripcion && b.descripcion !== desc){
+        desc = (typeof juntarSinRepetir !== 'undefined') ? juntarSinRepetir(desc, b.descripcion) : desc;
+      }
+    }
+    opciones.push({
+      modelo: a.modelo || '',
+      marca: a.marca || '',
+      desc: desc,
+      etiqueta: (a.marca || '') + ' - ' + (a.modelo || '') + ' - ' + desc
+    });
+  });
+  return opciones;
+}
+
+// --- ABRIR: JALA LOS DEL MISMO CLIENTE + MISMA FECHA DE COTIZACIÓN ---
+function abrirCotizacion(idx){
+  cotIdx = idx;
+  const d = datos[idx];
+  if(!d) return;
+  document.getElementById('cotInfo').textContent = d.cliente + ' - ' + d.telefono + ' • ' + (d.departamento || '') + ' ' + (d.distrito || '');
+  let fecha = d.fechaCotizacion || d.fechaTrabajo || d.fecha || '';
+  let grupo = datos.filter(x =>
+    x.cliente === d.cliente &&
+    (x.fechaCotizacion || x.fechaTrabajo || x.fecha || '') === fecha
+  );
+  if(grupo.length === 0) grupo = [d];
+  cantidadArrastrados = grupo.length;
+
+  cotItemsTemp = grupo.map(x => ({
+    desc: x.descripcionCotizacion || (x.capacidadTrabajo || '') + ' ' + (x.sistema || ''),
+    cant: 1,
+    precio: parseFloat(x.monto) || 0,
+    capacidad: x.capacidadTrabajo || x.capacidad || '',
+    _esArrastrado: true
+  }));
+  // Si el primero ya tenía extras, los sumamos como libres
+  if(d.extras) d.extras.forEach(e => cotItemsTemp.push({...e, _esArrastrado: false}));
+  document.getElementById('modalCotizacion').style.display = 'flex';
+  pintarItemsCot();
+}
+
+function pintarItemsCot(){
+  const div = document.getElementById('cotItems');
+  if(!div) return;
+  div.innerHTML = '';
+  let total = 0;
+  cotItemsTemp.forEach((it, i) => {
+    total += (it.cant * it.precio);
+    if(i < cantidadArrastrados){
+      // ARRASTRADO: BARRA DESPLEGABLE DE INVENTARIO
+      let ops = opcionesInventarioPorCap(it.capacidad, 0.8);
+      let optsHtml = `<option value="">-- Elegir equipo ${it.capacidad || ''} --</option>` +
+        ops.map(o => `<option value="${(o.desc || '').replace(/"/g,'&quot;')}" ${it.desc === o.desc ? 'selected' : ''}>${o.etiqueta}</option>`).join('');
+      div.innerHTML += `<div style="display:flex;gap:8px;margin-bottom:8px">
+        <select onchange="cotItemsTemp[${i}].desc=this.value; pintarItemsCot()" style="flex:1;padding:10px;border:1px solid #ddd;border-radius:12px;font-weight:700">
+          ${optsHtml}
+        </select>
+        <input type="number" value="${it.cant}" oninput="cotItemsTemp[${i}].cant=parseFloat(this.value)||0;pintarItemsCot()" style="width:60px;padding:10px;border:1px solid #ddd;border-radius:12px;text-align:center;font-weight:700">
+        <input type="number" value="${it.precio}" oninput="cotItemsTemp[${i}].precio=parseFloat(this.value)||0;pintarItemsCot()" style="width:80px;padding:10px;border:1px solid #ddd;border-radius:12px;text-align:center;font-weight:700">
+      </div>`;
+    } else {
+      // NUEVO: LIBRE PARA ESCRIBIR LO QUE QUIERAS
+      div.innerHTML += `<div style="display:flex;gap:8px;margin-bottom:8px">
+        <input value="${(it.desc||'').replace(/"/g,'&quot;')}" placeholder="Escribí lo que quieras..." oninput="cotItemsTemp[${i}].desc=this.value" style="flex:1;padding:10px;border:1px solid #ddd;border-radius:12px;font-weight:700">
+        <input type="number" value="${it.cant}" oninput="cotItemsTemp[${i}].cant=parseFloat(this.value)||0;pintarItemsCot()" style="width:60px;padding:10px;border:1px solid #ddd;border-radius:12px;text-align:center;font-weight:700">
+        <input type="number" value="${it.precio}" oninput="cotItemsTemp[${i}].precio=parseFloat(this.value)||0;pintarItemsCot()" style="width:80px;padding:10px;border:1px solid #ddd;border-radius:12px;text-align:center;font-weight:700">
+      </div>`;
+    }
+  });
+  document.getElementById('cotTotal').textContent = 'Total: $' + total;
+}
+
+function generarListaDescripcionCotizacion(){
+  // Ya no se usa, la barrita ahora sale de inventario. Se deja vacía para no romper nada.
+  let dl = document.getElementById('listaDescripcionCotizacion');
+  if(dl) dl.innerHTML = '';
+}
+
+function agregarItemCot(){
+  cotItemsTemp.push({desc:'', cant:1, precio:0, capacidad:'', _esArrastrado:false});
+  pintarItemsCot();
+}
+
+function eliminarItemCot(){
+  if(cotItemsTemp.length <= 1){
+    return alert('No se puede eliminar el equipo principal');
+  }
+  cotItemsTemp.pop();
+  pintarItemsCot();
+}
+
+function cerrarCotizacion(){
+  document.getElementById('modalCotizacion').style.display='none';
+}
+
+// --- COMPARTIR SIMPLE: YA CORREGIDO, SI CANCELÁS NO DESCARGA ---
+async function compartirCotizacionPDF(idx){
+  const d = datos[idx];
+  if(!d) return alert('No se encontró la cotización');
+  if(d.estado !== 'pendiente') return alert('Solo se comparte si está pendiente');
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  doc.setFontSize(16);
+  doc.text('CLIMASERV - El Paraíso', 14, 15);
+  doc.setFontSize(10);
+  doc.text('Cotización', 14, 22);
+  doc.text('Cliente: ' + (d.cliente||''), 14, 30);
+  doc.text('Teléfono: ' + (d.telefono||''), 14, 37);
+  doc.text('Equipo: ' + (d.capacidadTrabajo||'') + ' - ' + (d.sistema||''), 14, 44);
+  doc.text('Ubicación: ' + (d.departamento||'') + ' - ' + (d.distrito||''), 14, 51);
+  doc.text('Fecha cotización: ' + (fechaCotizacionDe(d)||d.fechaTrabajo||''), 14, 58);
+  doc.setFont(undefined, 'bold');
+  doc.setFontSize(14);
+  doc.text('Total: $' + (d.monto||0), 14, 68);
+  const nombreArchivo = `Cotizacion-Climaserv-${new Date().toISOString().slice(0,10)}.pdf`;
+  try{
+    const pdfBlob = doc.output('blob');
+    const file = new File([pdfBlob], nombreArchivo, { type: 'application/pdf' });
+    if(navigator.canShare && navigator.canShare({ files: [file] })){
+      await navigator.share({ files: [file] });
+      return;
+    }
+    // Si no se puede compartir, sí descarga
+    const url = URL.createObjectURL(pdfBlob);
+    const a = document.createElement('a');
+    a.href = url; a.download = nombreArchivo; a.target = '_blank';
+    document.body.appendChild(a); a.click();
+    setTimeout(()=>{ URL.revokeObjectURL(url); a.remove(); }, 3000);
+  }catch(err){
+    // Si canceló, NO descarga, solo se cierra tranquilo
+    if(err && (err.name === 'AbortError' || (err.message && err.message.includes('Abort')))) return;
+    console.log('Compartir cancelado', err);
+  }
+}
+
+function generarPDFDesdeModal(){
+  try{
+    const d = datos[cotIdx];
+    if(!d) return alert('No hay datos');
+    d.extras = cotItemsTemp.slice(cantidadArrastrados);
+    d.monto = cotItemsTemp.reduce((a,it)=>a + (it.cant*it.precio),0);
+    d.tipoDoc = document.getElementById('cotTipo').value;
+    d.garantia = document.getElementById('cotGarantia').value;
+    if(typeof save === 'function') save();
+    cerrarCotizacion();
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF();
+    doc.setFillColor(37, 99, 235);
+    doc.rect(0, 0, 210, 24, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(18); doc.setFont(undefined, 'bold');
+    doc.text('CLIMASERV', 14, 16);
+    doc.setFontSize(10); doc.setFont(undefined, 'normal');
+    doc.text('El Paraiso - Chalatenango', 80, 16);
+    doc.setTextColor(0, 0, 0);
+    doc.setFontSize(12); doc.setFont(undefined, 'bold');
+    doc.text('Cotizacion - ' + (d.tipoDoc||''), 14, 32);
+    let y = 42;
+    doc.setFontSize(11);
+    doc.setFont(undefined, 'bold');
+    doc.text('Cliente:', 14, y);
+    doc.setFont(undefined, 'normal');
+    doc.text((d.cliente||''), 36, y);
+    y += 7;
+    doc.setFont(undefined, 'bold');
+    doc.text('Telefono:', 14, y);
+    doc.setFont(undefined, 'normal');
+    doc.text((d.telefono||''), 36, y);
+    y += 7;
+    doc.setFont(undefined, 'bold');
+    doc.text('Ubicacion:', 14, y);
+    doc.setFont(undefined, 'normal');
+    doc.text((d.departamento||d.ubicacion||''), 36, y);
+    y += 7;
+    doc.setFont(undefined, 'bold');
+    doc.text('Garantia:', 14, y);
+    doc.setFont(undefined, 'normal');
+    doc.text((d.garantia||''), 36, y);
+    y += 7;
+    doc.setFontSize(10); doc.setTextColor(100,100,100);
+    doc.text('Fecha: ' + new Date().toLocaleDateString(), 14, y);
+    doc.setTextColor(0,0,0);
+    const startY = y + 8;
+    const head = [['Cant', 'Descripcion', 'Precio Unit.', 'Total']];
+    const body = cotItemsTemp.map((it)=>[
+      String(it.cant||''),
+      String(it.desc||''),
+      '$' + Number(it.precio||0).toFixed(2),
+      '$' + Number((it.cant||0)*(it.precio||0)).toFixed(2)
+    ]);
+    doc.autoTable({
+      head: head,
+      body: body,
+      startY: startY,
+      styles: { fontSize: 10, cellPadding: 3 },
+      headStyles: { fillColor: [51, 65, 85], textColor: 255, fontStyle: 'bold' },
+      alternateRowStyles: { fillColor: [241, 245, 249] }
+    });
+    y = doc.lastAutoTable.finalY + 8;
+    doc.setFontSize(14); doc.text('Total: $' + d.monto, 196, y, {align:'right'});
+    y += 10;
+    doc.setFont(undefined, 'bold'); doc.setFontSize(10);
+    doc.text('CONDICIONES GENERALES DE SUMINISTRO:', 14, y);
+    y += 6;
+    doc.setFont(undefined, 'normal'); doc.setFontSize(9);
+    doc.text('** PRECIOS UNITARIOS NO INCLUYEN IVA', 14, y); y += 5;
+    doc.text('** Articulos con Menos de 3 UNDS en Existencias', 14, y); y += 5;
+    doc.text('* Forma de pago: efectivo/transferencia bancaria', 14, y); y += 5;
+    doc.text('* Para cliente nuevo: el pago es con el producto entregado, o trabajo realizado', 14, y); y += 5;
+    doc.text('* Tiempo de entrega: Inmediato, sujeto a disponibilidad en bodegas ClimaServ.', 14, y); y += 5;
+    doc.text('* Validez de la oferta: 5 dias, o mientras duren existencias.', 14, y); y += 5;
+    doc.text('* 1 o 2 años de garantia en equipos de A/C, valido unicamente por desperfecto', 14, y); y += 5;
+    doc.text('  de fabrica, ver condiciones en certificado de garantia.', 14, y); y += 5;
+    doc.setFontSize(11);
+    doc.text('Agradeciendo su atencion y esperando nuestra cotizacion sea conveniente', 14, y); y += 6;
+    doc.text('a los intereses de su vivienda o empresa, aprovechamos la ocasion para saludarles y suscribirnos.', 14, y);
+    y += 14; doc.setFontSize(10);
+    doc.text('Atentamente,', 105, y, {align:'center'}); y += 14;
+    doc.text('____________________', 52, y, {align:'center'});
+    doc.text('____________________', 158, y, {align:'center'}); y += 6;
+    doc.setFont(undefined, 'bold'); doc.setFontSize(10);
+    doc.text('Alex Serrano', 52, y, {align:'center'});
+    doc.text('Aceptado Cliente', 158, y, {align:'center'}); y += 5;
+    doc.setFont(undefined, 'normal'); doc.setFontSize(9);
+    doc.text('Asesor ClimaServ', 52, y, {align:'center'}); y += 5;
+    doc.text('El Paraiso - Chalatenango', 52, y, {align:'center'}); y += 5;
+    doc.text('Tel: PONER TU NUMERO AQUI', 52, y, {align:'center'}); y += 5;
+    doc.text('Email: PONER TU EMAIL AQUI', 52, y, {align:'center'});
+    const nombreArchivo = 'Cotizacion-Climaserv-' + (d.cliente||'') + '.pdf';
+    (async ()=>{
+      try{
+        const pdfBlob = doc.output('blob');
+        const file = new File([pdfBlob], nombreArchivo, { type: 'application/pdf' });
+        if(navigator.canShare && navigator.canShare({ files: [file] })){
+          await navigator.share({ files: [file] });
+          if(typeof render === 'function') render();
+          return;
+        }
+        const url = URL.createObjectURL(pdfBlob);
+        const a = document.createElement('a');
+        a.href = url; a.download = nombreArchivo; a.target = '_blank';
+        document.body.appendChild(a); a.click();
+        setTimeout(()=>{ URL.revokeObjectURL(url); a.remove(); }, 3000);
+        if(typeof render === 'function') render();
+      }catch(err){
+        if(err && (err.name === 'AbortError' || (err.message && err.message.includes('Abort')))) return;
+        console.log('Compartir cancelado', err);
+      }
+    })();
+  }catch(e){ alert('Error PDF: ' + e.message); }
+}
+
+function enviarWhatsAppDesdeModal(){
+  generarPDFDesdeModal();
+}
   async function pdfReportes() {  
   const tabla = document.querySelector('#repTabla table');  
   if (!tabla) { alert('Primero toca Filtrar en Reportes'); return; }  
