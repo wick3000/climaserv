@@ -913,16 +913,33 @@ function armarDescripcion(btu){
   return '';
 }
 
+function juntarSinRepetir(descM, descC){
+  let norm = s => String(s||'').toUpperCase()
+    .replace(/(\d+)KBTU/g, '$1000 BTU')
+    .replace(/(\d+)K\b/g, '$1000')
+    .replace(/12000BTU/g, '12000 BTU')
+    .replace(/17SEER/g, '17 SEER')
+    .replace(/\s+/g, ' ').trim();
+  let a = norm(descM).split(' ');
+  let b = norm(descC).split(' ');
+  let quitar = ['SISTEMA','MINI-SPLIT','MINI','SPLIT','MANEJADORA','CONDENSADOR','CONDENSADORA','EVAPORADORA'];
+  let aLimpio = a.filter(w => !quitar.includes(w));
+  let bLimpio = b.filter(w => !quitar.includes(w));
+  let visto = new Set();
+  let unico = [];
+  [...aLimpio, ...bLimpio].forEach(w => {
+    if(!visto.has(w)){ visto.add(w); unico.push(w); }
+  });
+  return 'MANEJADORA / CONDENSADOR ' + unico.join(' ');
+}
+
 function armarDescripcionPorTrabajo(d){
   let descM = descPorSerie(d.serieManejadora || d.serieM);
   let descC = descPorSerie(d.serieCondensadora || d.serieC);
-  if(descM && descC){
-    if(descM === descC) return descM;
-    return descM + ' / ' + descC;
-  }
+  if(descM && descC) return juntarSinRepetir(descM, descC);
   if(descM || descC) return descM || descC;
   return armarDescripcion(btuDeEquipo(d));
-} 
+}
   
 function modeloPorSerie(serie){  
   if(!serie) return '';  
