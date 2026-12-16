@@ -1971,10 +1971,79 @@ function generarPDFDesdeModal(){
   try{
     const d = datos[cotIdx];
     if(!d) return alert('No hay datos');
+
+    // ===== 1. MISMA DESCRIPCION = 1 SOLA LINEA, PRECIO UNITARIO REAL =====
+    // Si hay 2 equipos iguales, no se suman los precios, se suma solo la cantidad
+    // Y si un item trae el total guardado como precio, lo convertimos a unitario: precio / cant
+    const agrupados = {};
+    cotItemsTemp.forEach(it=>{
+      const clave = (it.desc||'').trim().toLowerCase();
+      const cant = Number(it.cant||0);
+      let precioUnit = Number(it.precio||0);
+      // Si este item ya trae cantidad > 1 y su precio parece total, lo pasamos a unitario
+      // Ej: cant 2, precio 1215 -> en realidad puede ser total, unitario = 607.5, pero si hay otro item con 500, usamos 500
+      if(cant > 1 && precioUnit > 0){
+        // Lo guardamos como candidato, abajo nos quedamos con el menor (el unitario real)
+      }
+      if(!agrupados[clave]){
+        agrupados[clave] = { desc: it.desc, cant: 0, precio: precioUnit, candidatos: [] };
+      }
+      agrupados[clave].cant += cant;
+      // Guardamos todos los precios posibles para ese equipo
+      agrupados[clave].candidatos.push(precioUnit);
+      // Si el item tiene cant 1, ese precio SI es unitario seguro
+      if(cant === 1){
+        agrupados[clave].precio = precioUnit;
+      }
+    });
+
+    // Ahora dejamos el precio unitario correcto para cada grupo
+    const itemsPDF = Object.values(agrupados).map(g=>{
+      let precioFinal = g.precio;
+      // Si no hubo ningun item con cant 1, el unitario es el menor candidato
+      // Ej: 2 items de 500 y 715, nos quedamos con 500, no con 1215
+      const candidatosUnitarios = g.candidatos.filter(p => p > 0);
+      if(candidatosUnitarios.length > 0){
+        const menor = Math.min(...candidatosUnitarios);
+        // Si el precio que teniamos es mayor que el menor y el menor parece unitario, usamos el menor
+        // Esto es lo que corrige el 1215 -> 500
+        if(precioFinal > menor){
+          // Si la cantidad es > 1 y precioFinal / cant es igual al menor, era total, usamos menor
+          // Si no, igual usamos el menor porque el total nunca va en precio unitario
+          precioFinal = menor;
+        }
+      }
+      return { desc: g.desc, cant: g.cant, precio: precioFinal };
+    });
+
+    // ===== 2. DEJAMOS LAS LINEAS YA AGRUPADAS Y GUARDADAS =====
+    // Asi si le volves a enviar otra cotizacion, ya te aparece 1 linea, Cant 2, no 2 lineas repetidas
+    // Y no se borra nada
+    cotItemsTemp = itemsPDF.map(it => ({ desc: it.desc, cant: it.cant, precio: it.precio }));
+
     d.extras = cotItemsTemp.slice(cantidadArrastrados);
     d.monto = cotItemsTemp.reduce((a,it)=>a + (it.cant*it.precio),0);
     d.tipoDoc = document.getElementById('cotTipo').value;
     d.garantia = document.getElementById('cotGarantia').value;
+
+    // ===== 3. MISMO CLIENTE + MISMA FECHA = MISMO EN TODOS LOS TRABAJOS =====
+    // Independientemente del trabajo que toques, todos los de ese cliente de esa fecha llevan lo mismo
+    const clienteClave = (d.cliente||'').trim().toLowerCase();
+    const fechaClave = (d.fecha || d.dia || d.fechaTrabajo || d.fechaCita || '').toString().trim();
+    if(clienteClave){
+      datos.forEach(otro=>{
+        if(otro === d) return;
+        const otroCliente = (otro.cliente||'').trim().toLowerCase();
+        const otraFecha = (otro.fecha || otro.dia || otro.fechaTrabajo || otro.fechaCita || '').toString().trim();
+        if(otroCliente === clienteClave && otraFecha === fechaClave){
+          otro.extras = JSON.parse(JSON.stringify(cotItemsTemp.slice(cantidadArrastrados)));
+          otro.monto = d.monto;
+          otro.tipoDoc = d.tipoDoc;
+          otro.garantia = d.garantia;
+        }
+      });
+    }
+
     if(typeof save === 'function') save();
     cerrarCotizacion();
 
@@ -1986,20 +2055,6 @@ function generarPDFDesdeModal(){
     let asesorCot = (perfilCot.asesor || 'Alex Serrano').trim() || 'Alex Serrano';
     let celularCot = (perfilCot.celular || '').trim();
     let correoCot = (perfilCot.correo || '').trim();
-
-    // ===== MISMA DESCRIPCION = 1 SOLA LINEA EN PDF =====
-    // Si hay 2 equipos iguales, se juntan: Cant 2, Precio 500, Total 1000
-    // No se usa el total viejo 1215 como precio, siempre el precio unitario 500
-    const agrupados = {};
-    cotItemsTemp.forEach(it=>{
-      const clave = (it.desc||'').trim();
-      if(!agrupados[clave]) agrupados[clave] = { desc: it.desc, cant: 0, precio: Number(it.precio||0) };
-      agrupados[clave].cant += Number(it.cant||0);
-      // Siempre dejamos el precio unitario, nunca el total
-      if(Number(it.precio||0) < 1000) agrupados[clave].precio = Number(it.precio||0);
-    });
-    const itemsPDF = Object.values(agrupados);
-    d.monto = itemsPDF.reduce((a,it)=>a + (it.cant*it.precio),0);
 
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF();
@@ -2109,7 +2164,6 @@ function generarPDFDesdeModal(){
 function enviarWhatsAppDesdeModal(){
   generarPDFDesdeModal();
 }
-
   async function pdfReportes() {  
   const tabla = document.querySelector('#repTabla table');  
   if (!tabla) { alert('Primero toca Filtrar en Reportes'); return; }  
