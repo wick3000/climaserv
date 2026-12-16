@@ -922,17 +922,16 @@ function juntarSinRepetir(descM, descC){
     .replace(/\s+/g, ' ').trim();
   let a = norm(descM).split(' ');
   let b = norm(descC).split(' ');
-  let quitar = ['SISTEMA','MINI-SPLIT','MINI','SPLIT','MANEJADORA','CONDENSADOR','CONDENSADORA','EVAPORADORA'];
-  let aLimpio = a.filter(w => !quitar.includes(w));
-  let bLimpio = b.filter(w => !quitar.includes(w));
-  let visto = new Set();
-  let unico = [];
-  [...aLimpio, ...bLimpio].forEach(w => {
-    if(!visto.has(w)){ visto.add(w); unico.push(w); }
-  });
-  return 'MANEJADORA / CONDENSADOR ' + unico.join(' ');
+  let i = a.length - 1, j = b.length - 1, comun = [];
+  while(i >= 0 && j >= 0 && a[i] === b[j]){
+    comun.unshift(a[i]);
+    i--; j--;
+  }
+  let difM = a.slice(0, i+1).join(' ');
+  let difC = b.slice(0, j+1).join(' ');
+  if(difM && difC) return difM + ' / ' + difC + ' ' + comun.join(' ');
+  return (difM || difC) + ' ' + comun.join(' ');
 }
-
 function armarDescripcionPorTrabajo(d){
   let descM = descPorSerie(d.serieManejadora || d.serieM);
   let descC = descPorSerie(d.serieCondensadora || d.serieC);
