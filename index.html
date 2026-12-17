@@ -831,21 +831,7 @@ async function revalidarAlAbrir(){
   }catch(e){ console.log(e); }  
 }  
 revalidarAlAbrir();  
-  function cargarDatosUsuario(){  
-  let keyTrab = claveUsuario('climaserv_trabajos');  
-  let keyInv = claveUsuario('climaserv_inv_5');  
-  let keyFac = claveUsuario('climaserv_facturas');  
-  let keyGas = claveUsuario('climaserv_gastos');  
-  
-  datos = JSON.parse(localStorage.getItem(keyTrab) || '[]');  
-  inventario = JSON.parse(localStorage.getItem(keyInv) || '[]');  
-  facturas = JSON.parse(localStorage.getItem(keyFac) || '[]');  
-  gastos = JSON.parse(localStorage.getItem(keyGas) || '[]');  
-  CATALOGO = JSON.parse(localStorage.getItem(claveUsuario('climaserv_catalogo')) || '[]');  
-  mantenimientosManuales = JSON.parse(localStorage.getItem(claveUsuario('mantenimientosManuales')) || '[]');  
-  
-  if(facturas.length===0 && inventario.length>0){ facturas=[...inventario]; }  
-}  
+   
   
 function save(){  
   localStorage.setItem(claveUsuario('climaserv_trabajos'),JSON.stringify(datos));  
@@ -857,7 +843,12 @@ function save(){
   cargarDatosUsuario();  
   cargarPerfilEmpresa();  
   render();  
-}  
+}
+let mantenimientosManuales = [];
+try{
+  let k = (typeof claveUsuario === 'function') ? claveUsuario('mantenimientosManuales') : 'mantenimientosManuales';
+  mantenimientosManuales = JSON.parse(localStorage.getItem(k) || localStorage.getItem('mantenimientosManuales') || '[]');
+}catch(e){ mantenimientosManuales = []; }
 let CATALOGO=JSON.parse(localStorage.getItem('climaserv_catalogo')||'[]');  
 let datos=JSON.parse(localStorage.getItem('climaserv_trabajos')||'[]');      
 let inventario=JSON.parse(localStorage.getItem('climaserv_inv_5')||'[]');      
@@ -2403,12 +2394,7 @@ function arreglarHeredados(){
   if(typeof save === 'function') save();  
   if(typeof render === 'function') render();  
   alert('Listo, arreglé ' + count + ' mantenimientos heredados con: ' + nombre);  
-}  
-let mantenimientosManuales = [];  
-try{  
-  let k = (typeof claveUsuario === 'function') ? claveUsuario('mantenimientosManuales') : 'mantenimientosManuales';  
-  mantenimientosManuales = JSON.parse(localStorage.getItem(k) || localStorage.getItem('mantenimientosManuales') || '[]');  
-}catch(e){ mantenimientosManuales = []; }  
+}    
 function getModalAbierto(){  
   let todos = document.querySelectorAll('#modalMantenimientoNuevo');  
   for(let m of todos){ if(!m.classList.contains('hidden')) return m; }  
