@@ -2251,61 +2251,46 @@ function arreglarHeredados(){
   if(!nombre) return;
   nombre = nombre.trim();
   let count = 0;
-  // 1. Instalados por ClimaServ - como Miguel y María
   if(typeof datos !== 'undefined'){
     datos.forEach(d=>{
-      (d.historialMant||[]).forEach(h=>{
-        if(!h.por){ h.por = nombre; count++; }
-      });
+      (d.historialMant||[]).forEach(h=>{ if(!h.por){ h.por = nombre; count++; } });
       if((d.historialMant||[]).length && !d.ultimoMantPor) d.ultimoMantPor = nombre;
     });
-    if(typeof save === 'function') save();
   }
-  // 2. Clientes nuevos manuales
   if(typeof mantenimientosManuales !== 'undefined'){
     mantenimientosManuales.forEach(m=>{
-      (m.historialMant||[]).forEach(h=>{
-        if(!h.por){ h.por = nombre; count++; }
-      });
+      (m.historialMant||[]).forEach(h=>{ if(!h.por){ h.por = nombre; count++; } });
       if((m.historialMant||[]).length && !m.ultimoMantPor) m.ultimoMantPor = nombre;
     });
-    localStorage.setItem('mantenimientosManuales', JSON.stringify(mantenimientosManuales));
   }
+  if(typeof save === 'function') save();
   if(typeof render === 'function') render();
   alert('Listo, arreglé ' + count + ' mantenimientos heredados con: ' + nombre);
 }
- 
-// ===== MANTENIMIENTOS MANUALES - CLIENTE NUEVO, CORREGIDO =====
-let mantenimientosManuales = JSON.parse(localStorage.getItem('mantenimientosManuales') || '[]');
-
+let mantenimientosManuales = [];
+try{
+  let k = (typeof claveUsuario === 'function') ? claveUsuario('mantenimientosManuales') : 'mantenimientosManuales';
+  mantenimientosManuales = JSON.parse(localStorage.getItem(k) || localStorage.getItem('mantenimientosManuales') || '[]');
+}catch(e){ mantenimientosManuales = []; }
 function getModalAbierto(){
   let todos = document.querySelectorAll('#modalMantenimientoNuevo');
   for(let m of todos){ if(!m.classList.contains('hidden')) return m; }
   return document.getElementById('modalMantenimientoNuevo');
 }
-  try{
-  // 1. Manuales
+try{
   mantenimientosManuales.forEach(m=>{
-    let ya = false;
-    (m.historialMant||[]).forEach(h=>{
-      if(!h.por){ h.por = m.ultimoMantPor || 'william'; ya = true; }
-    });
-    if(ya && !m.ultimoMantPor) m.ultimoMantPor = 'william';
+    (m.historialMant||[]).forEach(h=>{ if(!h.por){ h.por = m.ultimoMantPor || 'william'; } });
+    if((m.historialMant||[]).length && !m.ultimoMantPor) m.ultimoMantPor = 'william';
   });
-  localStorage.setItem('mantenimientosManuales', JSON.stringify(mantenimientosManuales));
-  // 2. Instalados como Miguel y María
   if(typeof datos !== 'undefined'){
-    let cambio = false;
     datos.forEach(d=>{
-      (d.historialMant||[]).forEach(h=>{
-        if(!h.por){ h.por = d.ultimoMantPor || 'william'; cambio = true; }
-      });
-      if((d.historialMant||[]).length && !d.ultimoMantPor){ d.ultimoMantPor = 'william'; cambio = true; }
+      (d.historialMant||[]).forEach(h=>{ if(!h.por){ h.por = d.ultimoMantPor || 'william'; } });
+      if((d.historialMant||[]).length && !d.ultimoMantPor){ d.ultimoMantPor = 'william'; }
     });
-    if(cambio && typeof save === 'function') save();
   }
-}catch(e){} 
+}catch(e){}
 function mostrarModalMantenimientoNuevo(){
+  editandoManualId = null;
   let m = document.getElementById('modalMantenimientoNuevo');
   if(m) m.classList.remove('hidden');
   let f = document.getElementById('mnFecha');
@@ -2315,6 +2300,7 @@ function mostrarModalMantenimientoNuevo(){
 function cerrarModalMantenimientoNuevo(){
   let m = document.getElementById('modalMantenimientoNuevo');
   if(m) m.classList.add('hidden');
+  editandoManualId = null;
 }
 function cargarDistritosMant(){
   let deptoEl = document.getElementById('mnDepartamento');
@@ -2341,6 +2327,7 @@ function cargarDistritosMant(){
   sel.innerHTML = lista.map(d => `<option>${d}</option>`).join('');
   deptoEl.onchange = cargarDistritosMant;
 }
+let editandoManualId = null;
 function guardarMantenimientoNuevo(){
   let modal = document.getElementById('modalMantenimientoNuevo');
   let cliente = modal.querySelector('#mnCliente').value.trim();
@@ -2355,18 +2342,32 @@ function guardarMantenimientoNuevo(){
   let f = new Date(fecha + 'T12:00:00');
   f.setMonth(f.getMonth() + frecuencia);
   let proximo = f.toISOString().slice(0,10);
-  mantenimientosManuales.push({
-    cliente, telefono, departamento, distrito,
-    equipos, fechaUltimo: fecha, proximo: proximo,
-    frecuencia: frecuencia,
-    tipo: 'manual', id: Date.now(),
-    historialMant: []
-  });
-  localStorage.setItem('mantenimientosManuales', JSON.stringify(mantenimientosManuales));
+  if(editandoManualId){
+    let m = mantenimientosManuales.find(x => String(x.id) === String(editandoManualId));
+    if(m){ m.cliente = cliente; m.telefono = telefono; m.departamento = departamento; m.distrito = distrito; m.equipos = equipos; m.fechaUltimo = fecha; m.frecuencia = frecuencia; m.proximo = proximo; }
+    editandoManualId = null;
+  } else {
+    mantenimientosManuales.push({ cliente, telefono, departamento, distrito, equipos, fechaUltimo: fecha, proximo: proximo, frecuencia: frecuencia, tipo: 'manual', id: Date.now(), historialMant: [] });
+  }
   cerrarModalMantenimientoNuevo();
   modal.querySelector('#mnCliente').value = '';
   modal.querySelector('#mnTelefono').value = '';
-  render();
+  save();
+}
+function editarMantenimientoManual(id){
+  let m = mantenimientosManuales.find(x => String(x.id) === String(id));
+  if(!m) return alert('No encontré ese cliente');
+  editandoManualId = m.id;
+  let modal = document.getElementById('modalMantenimientoNuevo');
+  modal.querySelector('#mnCliente').value = m.cliente || '';
+  modal.querySelector('#mnTelefono').value = m.telefono || '';
+  modal.querySelector('#mnDepartamento').value = m.departamento || 'Chalatenango';
+  cargarDistritosMant();
+  setTimeout(()=>{ modal.querySelector('#mnDistrito').value = m.distrito || 'El Paraíso'; }, 50);
+  modal.querySelector('#mnEquipos').value = m.equipos || 1;
+  modal.querySelector('#mnFrecuencia').value = m.frecuencia || 3;
+  modal.querySelector('#mnFecha').value = m.fechaUltimo || '';
+  modal.classList.remove('hidden');
 }
 let manualMantId = null;
 function hacerMantenimientoManual(id){
@@ -2378,7 +2379,6 @@ function hacerMantenimientoManual(id){
   document.getElementById('inputManualMonto').value = '25';
   document.getElementById('modalManualMant').classList.remove('hidden');
 }
-// ===== ESTAS 2 ERAN LAS QUE TE FALTABAN =====
 function cerrarModalManualMant(){
   document.getElementById('modalManualMant').classList.add('hidden');
   manualMantId = null;
@@ -2398,15 +2398,13 @@ function confirmarMantenimientoManualModal(){
   let f = new Date(hoy + 'T12:00:00');
   f.setMonth(f.getMonth() + frecuencia);
   m.proximo = f.toISOString().slice(0,10);
-  localStorage.setItem('mantenimientosManuales', JSON.stringify(mantenimientosManuales));
   cerrarModalManualMant();
-  render();
+  save();
 }
 function eliminarMantenimientoManual(id){
   if(!confirm('¿Borrar este cliente de mantenimientos?')) return;
   mantenimientosManuales = mantenimientosManuales.filter(x => String(x.id) !== String(id));
-  localStorage.setItem('mantenimientosManuales', JSON.stringify(mantenimientosManuales));
-  render();
+  save();
 }
 if(!render._yaParcheado){
   let _renderOriginal = render;
@@ -2446,6 +2444,7 @@ if(!render._yaParcheado){
             ${m.ultimoMantPor?`<p class="text-xs font-black">🔧 Último mant. por: ${m.ultimoMantPor}</p>`:''}
             <div class="flex gap-2 mt-2">
               <button type="button" onclick="hacerMantenimientoManual(${m.id})" class="bg-green-600 text-white px-3 py-1 rounded-full font-black text-xs">Realizado<br>Mantenimiento</button>
+              <button type="button" onclick="editarMantenimientoManual(${m.id})" class="bg-yellow-100 text-yellow-700 px-3 py-1 rounded-full font-black text-xs">✏️ Editar</button>
               <button type="button" onclick="eliminarMantenimientoManual(${m.id})" class="bg-red-100 text-red-600 px-3 py-1 rounded-full font-black text-xs">🗑️ Borrar</button>
             </div>
           </div>
