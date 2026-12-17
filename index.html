@@ -793,23 +793,22 @@ async function entrar(){
     localStorage.setItem('climaserv_login','ok');
     localStorage.setItem('climaserv_usuario_actual','inst_' + correo);
     localStorage.setItem('climaserv_user', u.nombre || u.name || correo);
-    if(typeof cargarDatosUsuario === 'function') cargarDatosUsuario();
-    if(typeof cargarPerfilEmpresa === 'function') cargarPerfilEmpresa();
+    try{ if(typeof cargarDatosUsuario === 'function') cargarDatosUsuario(); }catch(e){ console.error('cargarDatos:', e); }
+    try{ if(typeof cargarPerfilEmpresa === 'function') cargarPerfilEmpresa(); }catch(e){ console.error('cargarPerfil:', e); }
     document.getElementById('login').style.display = 'none';
     document.getElementById('app').classList.remove('hidden');
   }catch(e){
     console.error(e);
-    document.getElementById('errorClave').innerText = 'Error cargando tus datos, intentá de nuevo';
+    document.getElementById('errorClave').innerText = 'Error cargando datos: ' + (e.code||'') + ' ' + e.message;
     return;
   }
-  // render() AFUERA del try, para que si la Ruta falla no te diga que la clave está mal
   try{
     if(typeof render === 'function') render();
   }catch(e){
     console.error('Error en render:', e);
     alert('Entraste, pero la lista falló: ' + e.message);
   }
-} 
+}
   // Revalidar al abrir la app - pregunta a Firebase si sigue activo  
 async function revalidarAlAbrir(){  
   try{  
