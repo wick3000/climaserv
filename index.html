@@ -809,6 +809,12 @@ async function entrar(){
     alert('Entraste, pero la lista falló: ' + e.message);
   }
 }
+  let mantenimientosManuales = [];
+try{
+  let k = (typeof claveUsuario === 'function') ? claveUsuario('mantenimientosManuales') : 'mantenimientosManuales';
+  mantenimientosManuales = JSON.parse(localStorage.getItem(k) || localStorage.getItem('mantenimientosManuales') || '[]');
+}catch(e){ mantenimientosManuales = []; }
+
   // Revalidar al abrir la app - pregunta a Firebase si sigue activo  
 async function revalidarAlAbrir(){  
   try{  
@@ -832,7 +838,27 @@ async function revalidarAlAbrir(){
 }  
 revalidarAlAbrir();  
    
-  
+function cargarDatosUsuario(){
+  let keyTrab = claveUsuario('climaserv_trabajos');
+  let keyInv = claveUsuario('climaserv_inv_5');
+  let keyFac = claveUsuario('climaserv_facturas');
+  let keyGas = claveUsuario('climaserv_gastos');
+
+  datos = JSON.parse(localStorage.getItem(keyTrab) || '[]');
+  inventario = JSON.parse(localStorage.getItem(keyInv) || '[]');
+  facturas = JSON.parse(localStorage.getItem(keyFac) || '[]');
+  gastos = JSON.parse(localStorage.getItem(keyGas) || '[]');
+  CATALOGO = JSON.parse(localStorage.getItem(claveUsuario('climaserv_catalogo')) || '[]');
+
+  // Mantenimientos: busca primero con tu llave de usuario, si no hay, busca con la llave vieja sin usuario
+  try{
+    let m1 = localStorage.getItem(claveUsuario('mantenimientosManuales'));
+    let m2 = localStorage.getItem('mantenimientosManuales');
+    mantenimientosManuales = JSON.parse(m1 || m2 || '[]');
+  }catch(e){ mantenimientosManuales = []; }
+
+  if(facturas.length===0 && inventario.length>0){ facturas=[...inventario]; }
+}  
 function save(){  
   localStorage.setItem(claveUsuario('climaserv_trabajos'),JSON.stringify(datos));  
   localStorage.setItem(claveUsuario('climaserv_inv_5'),JSON.stringify(inventario));  
@@ -844,11 +870,6 @@ function save(){
   cargarPerfilEmpresa();  
   render();  
 }
-let mantenimientosManuales = [];
-try{
-  let k = (typeof claveUsuario === 'function') ? claveUsuario('mantenimientosManuales') : 'mantenimientosManuales';
-  mantenimientosManuales = JSON.parse(localStorage.getItem(k) || localStorage.getItem('mantenimientosManuales') || '[]');
-}catch(e){ mantenimientosManuales = []; }
 let CATALOGO=JSON.parse(localStorage.getItem('climaserv_catalogo')||'[]');  
 let datos=JSON.parse(localStorage.getItem('climaserv_trabajos')||'[]');      
 let inventario=JSON.parse(localStorage.getItem('climaserv_inv_5')||'[]');      
@@ -872,7 +893,7 @@ function fechaInstalacionDe(d){return d.fechaInstalacion||(d.estado==='pagado'?d
 function infoMant(d){let baseStr=d.ultimoMant||fechaInstalacionDe(d)||d.fechaTrabajo||d.fecha;let base=parseFecha(baseStr?baseStr.slice(0,10):null);if(!base)return null;let vence=sumarDias(base,diasMant(d));let hoy=new Date();hoy.setHours(12,0,0,0);let dias=Math.round((vence-hoy)/(1000*60*60*24));return{base,vence,dias,baseStr:fmtFecha(base),venceStr:fmtFecha(vence)};}      
 function infoGarantia(d){if(!d.garantiaProv)return null;let vence=parseFecha(d.garantiaProv.slice(0,10));if(!vence)return null;let hoy=new Date();hoy.setHours(12,0,0,0);let dias=Math.round((vence-hoy)/(1000*60*60*24));return{vence,dias,venceStr:fmtFecha(vence)};}      
 function botonRealizado(idx,d){let info=infoMant(d);let pendiente=!info||info.dias<=30;let clase=pendiente?'bg-gray-300 text-gray-800':'bg-green-600 text-white';return `<button type="button" onclick="hacerMantenimiento(${idx})" class="${clase} btn-linea px-2 py-1 rounded-full font-black">Realizado<br>Mantenimiento</button>`;}      
-function botonRealizadoInstalacion(idx,d){let hecho=d.estado==='pagado';let clase=hecho?'bg-green-600 text-white':'bg-gray-300 text-gray-800';let texto=hecho?'Realizado<br>Instalación':'Realizado';return `<button type="button" onclick="abrirPago(${idx})" class="${clase} btn-linea px-2 py-1 rounded-full font-black">${texto}</button>`;}      
+function botonRealizadoInstalacion(idx,d){let hecho=d.estado==='pagado';let clase=hecho?'bg-green-600 text-white':'bg-gray-300 text-gray-800';let texto=hecho?'Realizado<br>Instalación':'Realizado';return `<button type="button" onclick="abrirPago(${idx})" class="${clase} btn-linea px-2 py-1 rounded-full font-black">${texto}</button>`;}
 // ============ INTEGRADO - 1 SOLA REGLA PARA LAS 2 FACTURAS ============    
 function botonFactura(idx,d){    
   if(d.estado !== 'pagado') return '';    
