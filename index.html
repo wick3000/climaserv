@@ -1313,8 +1313,31 @@ function confirmarMantenimientoModal(){
 }
 function marcarRutaHecha(idx){hacerMantenimiento(idx);}    
 function desmarcarRuta(idx){let fechaRuta=document.getElementById('rutaFecha').value||new Date().toISOString().slice(0,10);let d=datos[idx];if(d.rutaHecha)delete d.rutaHecha[fechaRuta];save();}    
-function avisarWhatsApp(d){let tel=(d.telefono||'').replace(/[^0-9]/g,'');let msg=`Hola ${d.cliente}, soy de Climaserv ❄️. Hoy paso a hacerle el mantenimiento a su aire ${d.capacidadTrabajo} en ${d.departamento}. ¿A qué hora le queda bien?`;window.open('https://wa.me/503'+tel+'?text='+encodeURIComponent(msg));}    
-function compartirRuta(){let fechaRuta=document.getElementById('rutaFecha').value||new Date().toISOString().slice(0,10);let dep=document.getElementById('rutaDep').value;let dis=document.getElementById('rutaDistrito')?document.getElementById('rutaDistrito').value:'todos';let itemsMant=datos.filter(d=>d.estado!=='pendiente').map(d=>({d,info:infoMant(d),tipo:'mant'})).filter(x=>x.info&&x.info.dias<=15);let itemsPend=datos.filter(d=>d.estado==='pendiente').map(d=>({d,info:infoMant(d),tipo:'pend'}));let items=[...itemsMant,...itemsPend];if(dep!=='todos')items=items.filter(x=>x.d.departamento===dep);if(dis!=='todos')items=items.filter(x=>x.d.distrito===dis);if(!items.length)return alert('No hay ruta para compartir.');let texto=`🚗 RUTA ${fechaRuta} - ${dep==='todos'?'Todos':dep} ${dis!=='todos'?' - '+dis:''}\n`+items.map((x,i)=>{if(x.tipo==='pend')return `${i+1}. INSTALAR - ${x.d.cliente} - ${x.d.telefono} - ${x.d.departamento} ${x.d.distrito||''} - ${x.d.capacidadTrabajo} - $${x.d.monto}`;return `${i+1}. MANT. - ${x.d.cliente} - ${x.d.telefono} - ${x.d.departamento} ${x.d.distrito||''} - ${x.d.capacidadTrabajo} - ${x.info.dias<0?Math.abs(x.info.dias)+' días sin mant.':x.info.dias+' días'}`;}).join('\n');window.open('https://wa.me/?text='+encodeURIComponent(texto));}    
+function avisarWhatsApp(d){let tel=(d.telefono||'').replace(/[^0-9]/g,'');let msg=`Hola ${d.cliente}, soy de Climaserv ❄️. Hoy paso a hacerle el mantenimiento a su aire ${d.capacidadTrabajo} en ${d.departamento}. ¿A qué hora le queda bien?`;window.open('https://wa.me/503'+tel+'?text='+encodeURIComponent(msg));}
+function compartirRuta(){
+  let fechaRuta=document.getElementById('rutaFecha').value||new Date().toISOString().slice(0,10);
+  let dep=document.getElementById('rutaDep').value;
+  let dis=document.getElementById('rutaDistrito')?document.getElementById('rutaDistrito').value:'todos';
+  let hoy = new Date(); hoy.setHours(12,0,0,0);
+  let itemsMant=datos.filter(d=>d.estado!=='pendiente').map(d=>({d,info:infoMant(d),tipo:'mant'})).filter(x=>x.info&&x.info.dias<=15);
+  let itemsPend=datos.filter(d=>d.estado==='pendiente').map(d=>({d,info:infoMant(d),tipo:'pend'}));
+  // MANUALES - los nuevos como Alex
+  let itemsManual = (typeof mantenimientosManuales!=='undefined'?mantenimientosManuales:[]).map(m=>{
+    let vence = new Date((m.proximo||'')+'T12:00:00');
+    let dias = Math.round((vence - hoy)/(1000*60*60*24));
+    return {d:m, info:{dias:dias}, tipo:'mantManual'};
+  }).filter(x=>x.info&&x.info.dias<=15);
+  let items=[...itemsMant,...itemsPend,...itemsManual];
+  if(dep!=='todos')items=items.filter(x=>x.d.departamento===dep);
+  if(dis!=='todos')items=items.filter(x=>x.d.distrito===dis);
+  if(!items.length)return alert('No hay ruta para compartir.');
+  let texto=`🚗 RUTA ${fechaRuta} - ${dep==='todos'?'Todos':dep} ${dis!=='todos'?' - '+dis:''}\n`+items.map((x,i)=>{
+    if(x.tipo==='pend')return `${i+1}. INSTALAR - ${x.d.cliente} - ${x.d.telefono} - ${x.d.departamento} ${x.d.distrito||''} - ${x.d.capacidadTrabajo} - $${x.d.monto}`;
+    if(x.tipo==='mantManual')return `${i+1}. MANT. MANUAL - ${x.d.cliente} - ${x.d.telefono||''} - ${x.d.departamento} ${x.d.distrito||''} - ${x.d.equipos||1} equipo(s) - ${x.info.dias<0?Math.abs(x.info.dias)+' días sin mant.':x.info.dias+' días'}`;
+    return `${i+1}. MANT. - ${x.d.cliente} - ${x.d.telefono} - ${x.d.departamento} ${x.d.distrito||''} - ${x.d.capacidadTrabajo} - ${x.info.dias<0?Math.abs(x.info.dias)+' días sin mant.':x.info.dias+' días'}`;
+  }).join('\n');
+  window.open('https://wa.me/?text='+encodeURIComponent(texto));
+}
 function capacidadesDisponibles(){let mapa=new Map();inventario.forEach(x=>{let c=(x.capacidad||'').trim();if(!c)return;let k=normCap(c);if(!mapa.has(k))mapa.set(k,c);});let lista=[...mapa.values()];lista.sort((a,b)=>parseInt(normCap(a)||0)-parseInt(normCap(b)||0));return lista;}    
 function cargarCapacidades(){let sel=document.getElementById('fCapacidadTrabajo');if(!sel)return;let actual=sel.value;let caps=capacidadesDisponibles();if(editandoTrabajoIndex>=0&&editandoTrabajoOriginal&&editandoTrabajoOriginal.capacidadTrabajo){let capEdit=(editandoTrabajoOriginal.capacidadTrabajo||'').trim();if(capEdit&&!caps.some(y=>normCap(y)===normCap(capEdit)))caps.push(capEdit);caps.sort((a,b)=>parseInt(normCap(a)||0)-parseInt(normCap(b)||0));}if(actual&&!caps.some(y=>normCap(y)===normCap(actual))){caps.push(actual);caps.sort((a,b)=>parseInt(normCap(a)||0)-parseInt(normCap(b)||0));}if(caps.length===0){sel.innerHTML='<option value="">-- Sin stock --</option>';}else{sel.innerHTML='<option value="">Elegir capacidad ▼</option>'+caps.map(c=>`<option value="${c}">${c}</option>`).join('');if(actual)sel.value=actual;}}    
 function toggleSeriesInternas(){let esPagado=document.getElementById('fEstado').value==='pagado';document.getElementById('boxSeriesInternas').classList.toggle('hidden',!esPagado);document.getElementById('boxVentaPendiente').classList.toggle('hidden',esPagado);let lab=document.getElementById('labelFechaTrabajo');if(lab){lab.innerText=esPagado?'Fecha de instalación':'Fecha de cotización';}if(esPagado){llenarSeriesTrabajo();calcularCompraAuto();}}    
