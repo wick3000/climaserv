@@ -1313,7 +1313,21 @@ function confirmarMantenimientoModal(){
 }
 function marcarRutaHecha(idx){hacerMantenimiento(idx);}    
 function desmarcarRuta(idx){let fechaRuta=document.getElementById('rutaFecha').value||new Date().toISOString().slice(0,10);let d=datos[idx];if(d.rutaHecha)delete d.rutaHecha[fechaRuta];save();}    
-function avisarWhatsApp(d){let tel=(d.telefono||'').replace(/[^0-9]/g,'');let msg=`Hola ${d.cliente}, soy de Climaserv ❄️. Hoy paso a hacerle el mantenimiento a su aire ${d.capacidadTrabajo} en ${d.departamento}. ¿A qué hora le queda bien?`;window.open('https://wa.me/503'+tel+'?text='+encodeURIComponent(msg));}
+function avisarWhatsApp(d){
+  let tel=(d.telefono||'').replace(/[^0-9]/g,'');
+  let nombreEmpresa = 'Climaserv';
+  try{
+    let p = JSON.parse(localStorage.getItem(claveUsuario('climaserv_perfil_empresa')) || '{}');
+    if(p.empresa) nombreEmpresa = p.empresa;
+  }catch(e){}
+  let msg='';
+  if(d.estado==='pendiente'){
+    msg=`Hola ${d.cliente}, soy de ${nombreEmpresa} ❄️. Hoy paso a hacerle la instalación de su aire ${d.capacidadTrabajo} en ${d.departamento}. ¿A qué hora le queda bien?`;
+  } else {
+    msg=`Hola ${d.cliente}, soy de ${nombreEmpresa} ❄️. Hoy paso a hacerle el mantenimiento a su aire ${d.capacidadTrabajo} en ${d.departamento}. ¿A qué hora le queda bien?`;
+  }
+  window.open('https://wa.me/503'+tel+'?text='+encodeURIComponent(msg));
+}
 function compartirRuta(){
   let fechaRuta=document.getElementById('rutaFecha').value||new Date().toISOString().slice(0,10);
   let dep=document.getElementById('rutaDep').value;
