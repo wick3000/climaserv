@@ -2285,7 +2285,7 @@ function generarPDFDesdeModal(){
           await navigator.share({ files: [file] });  
           if(typeof render === 'function') render();  
           return;  
-        }  
+      }  
         const url = URL.createObjectURL(pdfBlob);  
         const a = document.createElement('a');  
         a.href = url; a.download = nombreArchivo; a.target = '_blank';  
