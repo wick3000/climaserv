@@ -736,69 +736,80 @@ function guardarPerfilEmpresa(){
     alert('✅ Mi Empresa guardada');  
   }  
 }  
-async function entrar(){  
-  let correo = document.getElementById('usuarioInput').value.trim().toLowerCase();  
-  let clave = document.getElementById('claveInput').value;  
-  if(!correo || !clave){  
-    document.getElementById('errorClave').innerText = 'Poné correo y contraseña';  
-    return;  
-  }  
-  document.getElementById('errorClave').innerText = 'Entrando...';  
-  try{  
-    const { getAuth, signInWithEmailAndPassword } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js");  
-    const { doc, getDoc } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");  
-    const cred = await signInWithEmailAndPassword(getAuth(), correo, clave);  
-    if(!cred.user.emailVerified){  
-      document.getElementById('errorClave').innerText = 'Todavía no verificaste tu correo. Revisá tu Gmail y dale click al link de Google.';  
-      return;  
-    }  
-    const snap = await getDoc(doc(window.db, "usuarios", cred.user.uid));  
-    if(!snap.exists()){  
-      document.getElementById('errorClave').innerText = 'No tenés datos de suscripción, hablá con el admin';  
-      return;  
-    }  
-    let u = snap.data();  
-    let esAdmin = (u.role === 'admin' || u.rol === 'admin' || u.plan === 'admin');  
-    // SOLO ADMIN: no entra a la app de instalador, solo al panel admin  
-    if(esAdmin){  
-     document.getElementById('errorClave').innerText = '👑 Esta cuenta es solo admin. Contactá al administrador.';  
-      return;  
-    }  
-    if(u.suspendido || u.suspended){  
-      document.getElementById('errorClave').innerText = '⛔ Tu cuenta está suspendida. Contactá al administrador.';  
-      return;  
-    }  
-    let venceRaw = u.fechaVence || u.ExpiresDate || null;  
-    let vence = null;  
-    try{  
-      if(venceRaw && venceRaw.toDate) vence = venceRaw.toDate();  
-      else if(venceRaw) vence = new Date(venceRaw);  
-    }catch(e){ vence = null; }  
-    let ahora = new Date();  
-    if(vence && ahora > vence){  
-      document.getElementById('errorClave').innerText = '⏰ Tu periodo terminó el ' + vence.toLocaleDateString('es-ES') + '. Contactá al administrador.';  
-      return;  
-    }  
-    if(vence){  
-      let dias = Math.ceil((vence - ahora) / (1000*60*60*24));  
-      if(dias <= 2) alert('⚠️ Te quedan ' + dias + ' días de tu plan ' + (u.plan || 'prueba'));  
-    }  
-    document.getElementById('errorClave').innerText = '';  
-    localStorage.setItem('climaserv_login','ok');  
-    localStorage.setItem('climaserv_usuario_actual','inst_' + correo);  
-    // Guardar el nombre para que arriba diga "Usuario: Alex" y no siempre "Wick"  
-    localStorage.setItem('climaserv_user', u.nombre || u.name || correo);  
-    // Recargar datos del usuario que acaba de entrar, para no mostrar los de Wick  
-    if(typeof cargarDatosUsuario === 'function') cargarDatosUsuario();  
-    if(typeof cargarPerfilEmpresa === 'function') cargarPerfilEmpresa();  
-    if(typeof render === 'function') render();  
-    document.getElementById('login').style.display = 'none';  
-    document.getElementById('app').classList.remove('hidden');  
-  }catch(e){  
-    console.error(e);  
-    document.getElementById('errorClave').innerText = 'Correo o contraseña incorrectos';  
-  }  
-}  
+async function entrar(){
+  let correo = document.getElementById('usuarioInput').value.trim().toLowerCase();
+  let clave = document.getElementById('claveInput').value;
+  if(!correo || !clave){
+    document.getElementById('errorClave').innerText = 'Poné correo y contraseña';
+    return;
+  }
+  document.getElementById('errorClave').innerText = 'Entrando...';
+  let cred;
+  try{
+    const { getAuth, signInWithEmailAndPassword } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js");
+    cred = await signInWithEmailAndPassword(getAuth(), correo, clave);
+  }catch(e){
+    console.error(e);
+    document.getElementById('errorClave').innerText = 'Correo o contraseña incorrectos';
+    return;
+  }
+  if(!cred.user.emailVerified){
+    document.getElementById('errorClave').innerText = 'Todavía no verificaste tu correo. Revisá tu Gmail y dale click al link de Google.';
+    return;
+  }
+  try{
+    const { doc, getDoc } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+    const snap = await getDoc(doc(window.db, "usuarios", cred.user.uid));
+    if(!snap.exists()){
+      document.getElementById('errorClave').innerText = 'No tenés datos de suscripción, hablá con el admin';
+      return;
+    }
+    let u = snap.data();
+    let esAdmin = (u.role === 'admin' || u.rol === 'admin' || u.plan === 'admin');
+    if(esAdmin){
+      document.getElementById('errorClave').innerText = '👑 Esta cuenta es solo admin. Contactá al administrador.';
+      return;
+    }
+    if(u.suspendido || u.suspended){
+      document.getElementById('errorClave').innerText = '⛔ Tu cuenta está suspendida. Contactá al administrador.';
+      return;
+    }
+    let venceRaw = u.fechaVence || u.ExpiresDate || null;
+    let vence = null;
+    try{
+      if(venceRaw && venceRaw.toDate) vence = venceRaw.toDate();
+      else if(venceRaw) vence = new Date(venceRaw);
+    }catch(e){ vence = null; }
+    let ahora = new Date();
+    if(vence && ahora > vence){
+      document.getElementById('errorClave').innerText = '⏰ Tu periodo terminó el ' + vence.toLocaleDateString('es-ES') + '. Contactá al administrador.';
+      return;
+    }
+    if(vence){
+      let dias = Math.ceil((vence - ahora) / (1000*60*60*24));
+      if(dias <= 2) alert('⚠️ Te quedan ' + dias + ' días de tu plan ' + (u.plan || 'prueba'));
+    }
+    document.getElementById('errorClave').innerText = '';
+    localStorage.setItem('climaserv_login','ok');
+    localStorage.setItem('climaserv_usuario_actual','inst_' + correo);
+    localStorage.setItem('climaserv_user', u.nombre || u.name || correo);
+    if(typeof cargarDatosUsuario === 'function') cargarDatosUsuario();
+    if(typeof cargarPerfilEmpresa === 'function') cargarPerfilEmpresa();
+    document.getElementById('login').style.display = 'none';
+    document.getElementById('app').classList.remove('hidden');
+  }catch(e){
+    console.error(e);
+    document.getElementById('errorClave').innerText = 'Error cargando tus datos, intentá de nuevo';
+    return;
+  }
+  // render() AFUERA del try, para que si la Ruta falla no te diga que la clave está mal
+  try{
+    if(typeof render === 'function') render();
+  }catch(e){
+    console.error('Error en render:', e);
+    alert('Entraste, pero la lista falló: ' + e.message);
+  }
+} 
   // Revalidar al abrir la app - pregunta a Firebase si sigue activo  
 async function revalidarAlAbrir(){  
   try{  
@@ -1321,10 +1332,11 @@ function avisarWhatsApp(d){
     if(p.empresa) nombreEmpresa = p.empresa;  
   }catch(e){}  
   let msg='';  
+  let equipoTxt = d.capacidadTrabajo || ((d.equipos ? d.equipos + ' equipo(s)' : 'aire'));  
   if(d.estado==='pendiente'){  
-    msg=`Hola ${d.cliente}, soy de ${nombreEmpresa} ❄️. Hoy paso a hacerle la instalación de su aire ${d.capacidadTrabajo} en ${d.departamento}. ¿A qué hora le queda bien?`;  
+    msg=`Hola ${d.cliente}, soy de ${nombreEmpresa} ❄️. Hoy paso a hacerle la instalación de su aire ${equipoTxt} en ${d.departamento}. ¿A qué hora le queda bien?`;  
   } else {  
-    msg=`Hola ${d.cliente}, soy de ${nombreEmpresa} ❄️. Hoy paso a hacerle el mantenimiento a su aire ${d.capacidadTrabajo} en ${d.departamento}. ¿A qué hora le queda bien?`;  
+    msg=`Hola ${d.cliente}, soy de ${nombreEmpresa} ❄️. Hoy paso a hacerle el mantenimiento a su aire ${equipoTxt} en ${d.departamento}. ¿A qué hora le queda bien?`;  
   }  
   window.open('https://wa.me/503'+tel+'?text='+encodeURIComponent(msg));  
 }  
@@ -1335,11 +1347,10 @@ function compartirRuta(){
   let hoy = new Date(); hoy.setHours(12,0,0,0);  
   let itemsMant=datos.filter(d=>d.estado!=='pendiente').map(d=>({d,info:infoMant(d),tipo:'mant'})).filter(x=>x.info&&x.info.dias<=15);  
   let itemsPend=datos.filter(d=>d.estado==='pendiente').map(d=>({d,info:infoMant(d),tipo:'pend'}));  
-  // MANUALES - los nuevos como Alex  
-  let itemsManual = (typeof mantenimientosManuales!=='undefined'?mantenimientosManuales:[]).map(m=>{  
-    let vence = new Date((m.proximo||'')+'T12:00:00');  
-    let dias = Math.round((vence - hoy)/(1000*60*60*24));  
-    return {d:m, info:{dias:dias}, tipo:'mantManual'};  
+  let itemsManual=(typeof mantenimientosManuales!=='undefined'?mantenimientosManuales:[]).map(m=>{  
+    let vence=new Date((m.proximo||'')+'T12:00:00');  
+    let dias=Math.round((vence-hoy)/(1000*60*60*24));  
+    return {d:m, info:{dias:dias, venceStr:m.proximo||'-'}, tipo:'mantManual'};  
   }).filter(x=>x.info&&x.info.dias<=15);  
   let items=[...itemsMant,...itemsPend,...itemsManual];  
   if(dep!=='todos')items=items.filter(x=>x.d.departamento===dep);  
@@ -1352,6 +1363,91 @@ function compartirRuta(){
   }).join('\n');  
   window.open('https://wa.me/?text='+encodeURIComponent(texto));  
 }  
+function getItemsRutaCompleta(){
+  try{
+    let fechaRuta=document.getElementById('rutaFecha')?document.getElementById('rutaFecha').value||new Date().toISOString().slice(0,10):new Date().toISOString().slice(0,10);
+    let depRuta=document.getElementById('rutaDep')?document.getElementById('rutaDep').value||'todos':'todos';
+    let disRuta=document.getElementById('rutaDistrito')?document.getElementById('rutaDistrito').value:'todos';
+    let q=(document.getElementById('buscador')?document.getElementById('buscador').value||'':'').toLowerCase().trim();
+    let hoyRuta=new Date(); hoyRuta.setHours(12,0,0,0);
+    let infosMantLocal=[];
+    try{
+      if(typeof datos!=='undefined' && typeof infoMant==='function'){
+        infosMantLocal = datos.filter(d=>d.estado!=='pendiente').map(d=>({d, info:infoMant(d)}));
+      }
+    }catch(e){ infosMantLocal=[]; }
+    let rutaMant=infosMantLocal.filter(x=>x.info&&x.info.dias<=15).map(x=>({...x,tipo:'mant'}));
+    let rutaPend=[];
+    try{
+      if(typeof datos!=='undefined' && typeof infoMant==='function'){
+        rutaPend=datos.filter(d=>d.estado==='pendiente').map(d=>({d,info:infoMant(d),tipo:'pend'}));
+      }
+    }catch(e){ rutaPend=[]; }
+    let rutaManual=[];
+    try{
+      let listaManual=(typeof mantenimientosManuales!=='undefined'?mantenimientosManuales:[]);
+      rutaManual=listaManual.map(m=>{
+        let vence=new Date((m.proximo||'')+'T12:00:00');
+        let dias=Math.round((vence-hoyRuta)/(1000*60*60*24));
+        if(isNaN(dias)) dias=9999;
+        return {d:m, info:{dias:dias, venceStr:m.proximo||'-'}, tipo:'mantManual'};
+      }).filter(x=>x.info.dias<=15);
+    }catch(e){ rutaManual=[]; }
+    let rutaItems=[...rutaMant,...rutaPend,...rutaManual];
+    if(depRuta!=='todos')rutaItems=rutaItems.filter(x=>x.d.departamento===depRuta);
+    if(disRuta!=='todos')rutaItems=rutaItems.filter(x=>x.d.distrito===disRuta);
+    if(q){ rutaItems=rutaItems.filter(x=>{ let d=x.d; let todo=[d.cliente||'',d.telefono||'',d.capacidadTrabajo||'',d.departamento||'',d.distrito||'',d.serieManejadora||'',d.serieCondensadora||'',(d.equipos||'')].join(' ').toLowerCase(); return todo.includes(q); }); }
+    rutaItems=rutaItems.sort((a,b)=>{ if(a.tipo!==b.tipo)return a.tipo==='pend'?-1:1; return (a.info?a.info.dias:0)-(b.info?b.info.dias:0); });
+    return {fechaRuta, rutaItems};
+  }catch(e){
+    console.error('Error getItemsRutaCompleta:', e);
+    return {fechaRuta:new Date().toISOString().slice(0,10), rutaItems:[]};
+  }
+}
+function pintarRutaDiaCompleta(){
+  try{
+    let elResumen=document.getElementById('rutaResumen');
+    let elLista=document.getElementById('listaRutaDia');
+    if(!elLista) return;
+    let res=getItemsRutaCompleta();
+    let fechaRuta=res.fechaRuta;
+    let rutaItems=res.rutaItems||[];
+    let hechosRuta=rutaItems.filter(x=>x.tipo==='mant'&&x.d.rutaHecha&&x.d.rutaHecha[fechaRuta]);
+    let pendientesRuta=rutaItems.filter(x=>!(x.tipo==='mant'&&x.d.rutaHecha&&x.d.rutaHecha[fechaRuta]));
+    let mostrarRuta=(typeof filtroRuta!=='undefined'&&filtroRuta==='hechos')?hechosRuta:((typeof filtroRuta!=='undefined'&&filtroRuta==='pendientes')?pendientesRuta:rutaItems);
+    if(elResumen) elResumen.innerText=`📍 Todos • ${fechaRuta} • Total: ${rutaItems.length} • Pendientes: ${pendientesRuta.length} • Hechos: ${hechosRuta.length}`;
+    let btnRealizado=function(idx,d){ try{ if(typeof botonRealizado==='function') return botonRealizado(idx,d); }catch(e){} return ''; };
+    let btnRealizadoInst=function(idx,d){ try{ if(typeof botonRealizadoInstalacion==='function') return botonRealizadoInstalacion(idx,d); }catch(e){} return ''; };
+    let btnCancelarInst=function(idx){ try{ if(typeof botonCancelarInstalacion==='function') return botonCancelarInstalacion(idx); }catch(e){} return ''; };
+    elLista.innerHTML=mostrarRuta.map((item,i)=>{
+      try{
+        let d=item.d; let info=item.info||{dias:0,venceStr:'-'};
+        if(item.tipo==='pend'){
+          let idx=(typeof datos!=='undefined'?datos.indexOf(d):-1);
+          return `<div class="border bg-yellow-50 border-yellow-300 rounded-2xl p-3"><div class="flex justify-between"><p class="font-black text-lg">${i+1}. INSTALAR - ${d.cliente} - ${d.telefono}</p><span class="text-xs font-black text-yellow-600">PENDIENTE $${d.monto}</span></div><p class="text-xs font-bold">${d.departamento} ${d.distrito?'- '+d.distrito:''} • ${d.capacidadTrabajo} • ${d.sistema||''}</p><p class="text-xs font-bold">${d.serieManejadora||'-'} / ${d.serieCondensadora||'-'}</p><div class="fila-botones mt-2">${btnRealizadoInst(idx,d)}${btnCancelarInst(idx)}<button type="button" onclick="avisarWhatsApp(datos[${idx}])" class="bg-green-500 text-white btn-linea px-2 py-1 rounded-full font-black">💬 Ya voy</button></div></div>`;
+        }
+        if(item.tipo==='mantManual'){
+          let texto=info.dias>0?`${info.dias} días`:info.dias===0?`HOY toca`:`${Math.abs(info.dias)} días sin mant.`;
+          let clienteSafe=(d.cliente||'').replace(/'/g,"").replace(/"/g,"");
+          let depSafe=(d.departamento||'').replace(/'/g,"").replace(/"/g,"");
+          return `<div class="border bg-white rounded-2xl p-3"><div class="flex justify-between"><p class="font-black text-lg">${i+1}. MANT. MANUAL - ${d.cliente} - ${d.telefono||''}</p><span class="text-xs font-black ${info.dias<0?'text-red-600':'text-yellow-600'}">${texto}</span></div><p class="text-xs font-bold">${d.departamento} ${d.distrito?'- '+d.distrito:''} • ${d.equipos||1} equipo(s) • Último: ${d.fechaUltimo||'-'} • Toca: ${d.proximo||'-'}</p><div class="fila-botones mt-2"><button type="button" onclick="hacerMantenimientoManual(${d.id})" class="bg-green-600 text-white px-2 py-1 rounded-full font-black">✓ Realizado</button><button type="button" onclick="editarMantenimientoManual(${d.id})" class="bg-yellow-100 text-yellow-700 px-2 py-1 rounded-full font-black">✏️ Editar</button><button type="button" onclick="avisarWhatsApp({telefono:'${d.telefono||''}', cliente:'${clienteSafe}', departamento:'${depSafe}', capacidadTrabajo:'${d.equipos||1} equipo(s)', estado:'mant'})" class="bg-green-500 text-white btn-linea px-2 py-1 rounded-full font-black">💬 Ya voy</button></div></div>`;
+        }
+        let idx=(typeof datos!=='undefined'?datos.indexOf(d):-1);
+        let hecho=d.rutaHecha&&d.rutaHecha[fechaRuta];
+        let texto=info.dias>0?`${info.dias} días`:info.dias===0?`HOY toca`:`${Math.abs(info.dias)} días sin mant.`;
+        return `<div class="border ${hecho?'bg-green-50 border-green-300':'bg-white'} rounded-2xl p-3"><div class="flex justify-between"><p class="font-black text-lg">${i+1}. ${d.cliente} - ${d.telefono}</p><span class="text-xs font-black ${info.dias<0?'text-red-600':'text-yellow-600'}">${texto}</span></div><p class="text-xs font-black">${d.departamento} ${d.distrito?'- '+d.distrito:''} • ${d.capacidadTrabajo} • ${d.sistema||''} • Último: ${d.ultimoMant||'-'} • Toca: ${info.venceStr}</p><p class="text-xs font-bold">${d.serieManejadora||'-'} / ${d.serieCondensadora||'-'}</p><div class="fila-botones mt-2">${!hecho?`${btnRealizado(idx,d)}<button type="button" onclick="avisarWhatsApp(datos[${idx}])" class="bg-green-500 text-white btn-linea px-2 py-1 rounded-full font-black">💬 Ya voy</button>`:`${btnRealizado(idx,d)}<button type="button" onclick="desmarcarRuta(${idx})" class="bg-gray-200 btn-linea px-2 py-1 rounded-full font-black">↩️ Quitar</button>`}</div></div>`;
+      }catch(e2){
+        console.error('Error pintando item ruta:', e2);
+        return '';
+      }
+    }).join('')||'<p class="text-center text-gray-400 py-6 font-bold">Sin ruta.</p>';
+  }catch(e){
+    console.error('Error pintarRutaDiaCompleta:', e);
+    let elLista=document.getElementById('listaRutaDia');
+    if(elLista) elLista.innerHTML='<p class="text-center text-red-500 py-6 font-bold">Error en Ruta: '+e.message+'</p>';
+  }
+}  
+
 function capacidadesDisponibles(){let mapa=new Map();inventario.forEach(x=>{let c=(x.capacidad||'').trim();if(!c)return;let k=normCap(c);if(!mapa.has(k))mapa.set(k,c);});let lista=[...mapa.values()];lista.sort((a,b)=>parseInt(normCap(a)||0)-parseInt(normCap(b)||0));return lista;}      
 function cargarCapacidades(){let sel=document.getElementById('fCapacidadTrabajo');if(!sel)return;let actual=sel.value;let caps=capacidadesDisponibles();if(editandoTrabajoIndex>=0&&editandoTrabajoOriginal&&editandoTrabajoOriginal.capacidadTrabajo){let capEdit=(editandoTrabajoOriginal.capacidadTrabajo||'').trim();if(capEdit&&!caps.some(y=>normCap(y)===normCap(capEdit)))caps.push(capEdit);caps.sort((a,b)=>parseInt(normCap(a)||0)-parseInt(normCap(b)||0));}if(actual&&!caps.some(y=>normCap(y)===normCap(actual))){caps.push(actual);caps.sort((a,b)=>parseInt(normCap(a)||0)-parseInt(normCap(b)||0));}if(caps.length===0){sel.innerHTML='<option value="">-- Sin stock --</option>';}else{sel.innerHTML='<option value="">Elegir capacidad ▼</option>'+caps.map(c=>`<option value="${c}">${c}</option>`).join('');if(actual)sel.value=actual;}}      
 function toggleSeriesInternas(){let esPagado=document.getElementById('fEstado').value==='pagado';document.getElementById('boxSeriesInternas').classList.toggle('hidden',!esPagado);document.getElementById('boxVentaPendiente').classList.toggle('hidden',esPagado);let lab=document.getElementById('labelFechaTrabajo');if(lab){lab.innerText=esPagado?'Fecha de instalación':'Fecha de cotización';}if(esPagado){llenarSeriesTrabajo();calcularCompraAuto();}}      
@@ -1455,8 +1551,13 @@ document.getElementById('fTelefono').addEventListener('input',e=>{const txt=e.ta
 document.addEventListener('click',e=>{if(!e.target.closest('#fCliente')&&!e.target.closest('#sugCliente'))document.getElementById('sugCliente').style.display='none';if(!e.target.closest('#fTelefono')&&!e.target.closest('#sugTelefono'))document.getElementById('sugTelefono').style.display='none';});      
  function render(){let buscadorEl=document.getElementById('buscador');let qGuardada=buscadorEl?buscadorEl.value:'';cargarCatalogo();cargarCapacidades();if(buscadorEl&&buscadorEl.value!==qGuardada)buscadorEl.value=qGuardada;if(!document.getElementById('rutaFecha').value)document.getElementById('rutaFecha').value=new Date().toISOString().slice(0,10);const user=localStorage.getItem('climaserv_user')||localStorage.getItem('climaserv_usuario_actual')?.replace('inst_','')||'Jefe';const q=normTxt(qGuardada);let lista=datos.filter(d=>{if(!q)return true;let todo=[d.cliente||'',d.telefono||'',d.capacidadTrabajo||'',d.sistema||'',d.trabajador||'',d.departamento||'',d.distrito||'',d.fechaTrabajo||'',d.fechaCotizacion||'',d.fechaInstalacion||'',d.garantiaProv||'',String(d.monto||''),d.serieManejadora||'',d.serieCondensadora||'',(d.serieManejadora||'')+(d.serieCondensadora||'')].join(' ').toLowerCase();return todo.includes(q);});if(filtro==='pendiente')lista=lista.filter(d=>d.estado==='pendiente');if(filtro==='pagado')lista=lista.filter(d=>d.estado==='pagado');const total=datos.reduce((s,d)=>s+(d.monto||0),0);const pend=datos.filter(d=>d.estado==='pendiente').reduce((s,d)=>s+(d.monto||0),0);document.getElementById('statTotal').innerText='$'+total;document.getElementById('statPend').innerText='$'+pend;document.getElementById('statCob').innerText='$'+(total-pend);let g=calcularGananciaFiltrada();document.getElementById('statGanancia').innerText='$'+g.total;document.getElementById('statGananciaMesLetra').innerText=textoMesGanancia(g.mes,g.anio);document.getElementById('statGananciaDetalle').innerText=g.cant+' equipos';  
 (function(){let h=new Date();let m=document.getElementById('filtroGananciaMes');let a=document.getElementById('filtroGananciaAnio');if(m)m.value=String(h.getMonth()+1).padStart(2,'0');if(a)a.value=String(h.getFullYear());})();  
-const hoy=new Date().toISOString().slice(5,10);const cumples=datos.filter(d=>d.cumple&&d.cumple.slice(5,10)===hoy);document.getElementById('alertas').innerText=(pend>0?`${datos.filter(d=>d.estado==='pendiente').length} pendientes • `:'Todo al día • ')+`Usuario: ${user}`;document.getElementById('alertasCumple').innerText=cumples.length?`🎂 Hoy: ${cumples.map(c=>c.cliente).join(', ')}`:'Sin cumpleaños hoy.';let infosMant=datos.filter(d=>d.estado!=='pendiente').map(d=>({d,info:infoMant(d)})).filter(x=>x.info);let porVencerMant=infosMant.filter(x=>x.info.dias<=15&&x.info.dias>=0);let vencidosMant=infosMant.filter(x=>x.info.dias<0);document.getElementById('alertasMant').innerText=(porVencerMant.length||vencidosMant.length)?`${porVencerMant.length} por vencer • ${vencidosMant.length} vencidos`:'Ninguno.';let alertasPorDep={};[...porVencerMant,...vencidosMant].forEach(x=>{let dep=x.d.departamento||'Sin departamento';if(!alertasPorDep[dep])alertasPorDep[dep]=[];alertasPorDep[dep].push(x);});document.getElementById('alertasMantPorDep').innerHTML=Object.keys(alertasPorDep).length?Object.keys(alertasPorDep).map(dep=>{let items=alertasPorDep[dep].map(({d,info})=>`• ${d.cliente} - ${d.telefono} - ${d.capacidadTrabajo} - ${info.dias<0?Math.abs(info.dias)+' días sin mant.':info.dias+' días'}`).join('<br>');return `<div class="mt-1"><b>📍 ${dep} - ${alertasPorDep[dep].length}:</b><br>${items}</div>`;}).join(''):'';let infosGar=datos.map(d=>({d,info:infoGarantia(d)})).filter(x=>x.info);let garPorVencer=infosGar.filter(x=>x.info.dias<=30&&x.info.dias>=0);let garVencidas=infosGar.filter(x=>x.info.dias<0);document.getElementById('alertasGarantia').innerText=(garPorVencer.length||garVencidas.length)?`${garPorVencer.length} por vencer • ${garVencidas.length} vencidas`:'Ninguna.';document.getElementById('garVigentes').innerText=infosGar.filter(x=>x.info.dias>30).length;document.getElementById('garPorVencer').innerText=garPorVencer.length;document.getElementById('garVencidas').innerText=garVencidas.length;let listaGar=infosGar.slice().sort((a,b)=>a.info.dias-b.info.dias);if(filtroGar==='vigentes')listaGar=listaGar.filter(x=>x.info.dias>30);if(filtroGar==='porvencer')listaGar=listaGar.filter(x=>x.info.dias<=30&&x.info.dias>=0);if(filtroGar==='vencidas')listaGar=listaGar.filter(x=>x.info.dias<0);let gruposGar={};listaGar.forEach(x=>{let key=(x.d.telefono||x.d.cliente||'').trim()||x.d.cliente;if(!gruposGar[key])gruposGar[key]=[];gruposGar[key].push(x);});document.getElementById('listaGarantias').innerHTML=Object.values(gruposGar).map(grupo=>{let primero=grupo[0].d;let equiposHtml=grupo.map(({d,info})=>{let color=info.dias<0?'bg-red-50 border-red-300':(info.dias<=30?'bg-yellow-50 border-yellow-300':'bg-green-50 border-green-300');let texto=info.dias>0?`Quedan ${info.dias} días`:info.dias===0?`HOY vence`:`Vencida hace ${Math.abs(info.dias)} días`;return `<div class="border ${color} rounded-xl p-3 mt-2"><p class="text-xs font-black">${d.departamento||'-'} ${d.distrito?'- '+d.distrito:''} • ${d.capacidadTrabajo} • ${d.sistema||''} • Cotizado: ${(fechaCotizacionDe(d)||'-')} • Instalado: ${(fechaInstalacionDe(d)||'-')}</p><p class="text-xs font-black">Serie M: ${d.serieManejadora||'-'} • C: ${d.serieCondensadora||'-'}</p><p class="text-xs font-black">Garantía hasta: ${info.venceStr}</p><p class="text-sm font-black ${info.dias<0?'text-red-600':info.dias<=30?'text-yellow-600':'text-green-600'}">${texto}</p><button onclick="generarGarantia('${d.serieManejadora}')" class="w-full mt-2 bg-black text-white py-2 rounded-xl text-xs font-black">Generar Garantía</button></div>`;}).join('');return `<div class="bg-white p-4 rounded-2xl shadow border"><p class="font-black text-lg">${primero.cliente} - ${primero.telefono}</p><p class="text-xs text-gray-500 font-bold">Equipos: ${grupo.length}</p>${equiposHtml}</div>`;}).join('')||'<p class="text-center text-gray-400 py-6 font-bold">Sin garantías.</p>';let fechaRuta=document.getElementById('rutaFecha').value||new Date().toISOString().slice(0,10);let depRuta=document.getElementById('rutaDep').value||'todos';let disRuta=document.getElementById('rutaDistrito')?document.getElementById('rutaDistrito').value:'todos';let rutaMant=infosMant.filter(x=>x.info.dias<=30).map(x=>({...x,tipo:'mant'}));let rutaPend=datos.filter(d=>d.estado==='pendiente').map(d=>({d,info:infoMant(d),tipo:'pend'}));let rutaItems=[...rutaMant,...rutaPend];if(depRuta!=='todos')rutaItems=rutaItems.filter(x=>x.d.departamento===depRuta);if(disRuta!=='todos')rutaItems=rutaItems.filter(x=>x.d.distrito===disRuta);if(q){rutaItems=rutaItems.filter(x=>{let d=x.d;let todo=[d.cliente||'',d.telefono||'',d.capacidadTrabajo||'',d.departamento||'',d.distrito||'',d.serieManejadora||'',d.serieCondensadora||''].join(' ').toLowerCase();return todo.includes(q);});}rutaItems=rutaItems.sort((a,b)=>{if(a.tipo!==b.tipo)return a.tipo==='pend'?-1:1;return (a.info?a.info.dias:0)-(b.info?b.info.dias:0);});let hechosRuta=rutaItems.filter(x=>x.tipo==='mant'&&x.d.rutaHecha&&x.d.rutaHecha[fechaRuta]);let pendientesRuta=rutaItems.filter(x=>!(x.tipo==='mant'&&x.d.rutaHecha&&x.d.rutaHecha[fechaRuta]));let mostrarRuta=filtroRuta==='hechos'?hechosRuta:(filtroRuta==='pendientes'?pendientesRuta:rutaItems);document.getElementById('rutaResumen').innerText=`📍 ${depRuta==='todos'?'Todos':depRuta} ${disRuta!=='todos'?' - '+disRuta:''} • ${fechaRuta} • Total: ${rutaItems.length} • Pendientes: ${pendientesRuta.length} • Hechos: ${hechosRuta.length}`;document.getElementById('listaRutaDia').innerHTML=mostrarRuta.map((item,i)=>{let d=item.d;let info=item.info;let idx=datos.indexOf(d);if(item.tipo==='pend'){return `<div class="border bg-yellow-50 border-yellow-300 rounded-2xl p-3"><div class="flex justify-between"><p class="font-black text-lg">${i+1}. INSTALAR - ${d.cliente} - ${d.telefono}</p><span class="text-xs font-black text-yellow-600">PENDIENTE $${d.monto}</span></div><p class="text-xs font-bold">${d.departamento} ${d.distrito?'- '+d.distrito:''} • ${d.capacidadTrabajo} • ${d.sistema||''} • Cotizado: ${fechaCotizacionDe(d)||'-'}</p><p class="text-xs font-bold">${d.serieManejadora||'-'} / ${d.serieCondensadora||'-'}</p><div class="fila-botones mt-2">${botonRealizadoInstalacion(idx,d)}${botonCancelarInstalacion(idx)}<button type="button" onclick="avisarWhatsApp(datos[${idx}])" class="bg-green-500 text-white btn-linea px-2 py-1 rounded-full font-black">💬 Ya voy</button></div></div>`;}let hecho=d.rutaHecha&&d.rutaHecha[fechaRuta];let texto=info.dias>0?`${info.dias} días`:info.dias===0?`HOY toca`:`${Math.abs(info.dias)} días sin mant.`;return `<div class="border ${hecho?'bg-green-50 border-green-300':'bg-white'} rounded-2xl p-3"><div class="flex justify-between"><p class="font-black text-lg">${i+1}. ${d.cliente} - ${d.telefono}</p><span class="text-xs font-black ${info.dias<0?'text-red-600':'text-yellow-600'}">${texto}</span></div><p class="text-xs font-bold">${d.departamento} ${d.distrito?'- '+d.distrito:''} • ${d.capacidadTrabajo} • ${d.sistema||''} • Cotizado: ${fechaCotizacionDe(d)||'-'} • Instalado: ${fechaInstalacionDe(d)||'-'} • Último: ${d.ultimoMant||'-'} • Toca: ${info.venceStr}</p><p class="text-xs font-bold">${d.serieManejadora||'-'} / ${d.serieCondensadora||'-'}</p><div class="fila-botones mt-2">${!hecho?`${botonRealizado(idx,d)}<button type="button" onclick="avisarWhatsApp(datos[${idx}])" class="bg-green-500 text-white btn-linea px-2 py-1 rounded-full font-black">💬 Ya voy</button>`:`${botonRealizado(idx,d)}<button type="button" onclick="desmarcarRuta(${idx})" class="bg-gray-200 btn-linea px-2 py-1 rounded-full font-black">↩️ Quitar</button>`}</div></div>`;}).join('')||'<p class="text-center text-gray-400 py-6 font-bold">Sin ruta.</p>';document.getElementById('mantAlDia').innerText=infosMant.filter(x=>x.info.dias>30).length;document.getElementById('mantPorVencer').innerText=infosMant.filter(x=>x.info.dias<=30&&x.info.dias>=0).length;document.getElementById('mantVencidos').innerText=vencidosMant.length;let rutaItemsOld=[...infosMant.filter(x=>x.info.dias<=30)].sort((a,b)=>a.info.dias-b.info.dias);let gruposRuta={};rutaItemsOld.forEach(x=>{let dep=x.d.departamento||'Sin departamento';if(!gruposRuta[dep])gruposRuta[dep]=[];gruposRuta[dep].push(x);});document.getElementById('listaRuta').innerHTML=Object.keys(gruposRuta).length?Object.keys(gruposRuta).map(dep=>{let items=gruposRuta[dep].map(({d,info})=>{let idx=datos.indexOf(d);let texto=info.dias>0?`${info.dias} días`:info.dias===0?`HOY toca`:`${Math.abs(info.dias)} días sin mant.`;return `<div class="bg-white border rounded-xl p-2 flex justify-between items-center gap-1"><div class="min-w-0"><p class="text-xs font-black">${d.cliente} - ${d.telefono} - ${d.capacidadTrabajo}</p><p class="text-xs font-bold">${d.serieManejadora||'-'} / ${d.serieCondensadora||'-'} • ${texto}</p></div>${botonRealizado(idx,d)}</div>`;}).join('');return `<div class="border rounded-xl p-2"><h4 class="font-black text-sm">📍 ${dep} - ${gruposRuta[dep].length}</h4>${items}</div>`;}).join(''):'<p class="text-xs font-bold text-gray-500">Ninguno.</p>';let listaMant=infosMant.slice().sort((a,b)=>a.info.dias-b.info.dias);if(filtroMant==='porvencer')listaMant=listaMant.filter(x=>x.info.dias<=30&&x.info.dias>=0);if(filtroMant==='vencidos')listaMant=listaMant.filter(x=>x.info.dias<0);let gruposMant={};listaMant.forEach(x=>{let key=(x.d.telefono||x.d.cliente||'').trim()||x.d.cliente;if(!gruposMant[key])gruposMant[key]=[];gruposMant[key].push(x);});document.getElementById('listaMant').innerHTML=Object.values(gruposMant).map(grupo=>{let primero=grupo[0].d;let equiposHtml=grupo.map(({d,info})=>{let idx=datos.indexOf(d);let color=info.dias<0?'bg-red-50 border-red-300':(info.dias<=30?'bg-yellow-50 border-yellow-300':'bg-green-50 border-green-300');let textoDias=info.dias>0?`${info.dias} días`:info.dias===0?`HOY toca`:`${Math.abs(info.dias)} días sin mant.`;let hist=(d.historialMant||[]).map(h=>`${h.fecha} - $${h.costo}${h.por?' - '+h.por:''}`).join(' • ');let totalHist=(d.historialMant||[]).reduce((s,h)=>s+(h.costo||0),0);return `<div class="border ${color} rounded-xl p-3 mt-2"><p class="text-xs font-black">${d.departamento||'-'} ${d.distrito?'- '+d.distrito:''} • ${d.capacidadTrabajo} • ${d.sistema||''}</p><p class="text-xs font-black">Cotizado: ${fechaCotizacionDe(d)||'-'} • Instalado: ${fechaInstalacionDe(d)||'-'} • Último: ${d.ultimoMant||'-'}</p><p class="text-xs font-black">Serie M: ${d.serieManejadora||'-'} • C: ${d.serieCondensadora||'-'}</p><p class="text-xs font-black">Toca: ${info.venceStr} • Cada ${d.frecuencia||3} meses</p><p class="text-sm font-black ${info.dias<0?'text-red-600':info.dias<=30?'text-yellow-600':'text-green-600'}">${textoDias}</p><p class="text-xs font-bold">Historial: ${hist||'Sin mantenimientos'} • Total: $${totalHist}</p>${d.ultimoMantPor?`<p class="text-xs font-black">🔧 Último mant. por: ${d.ultimoMantPor}</p>`:''}<div class="mt-2">${botonRealizado(idx,d)}</div></div>`;}).join('');return `<div class="bg-white p-4 rounded-2xl shadow border"><p class="font-black text-lg">${primero.cliente} - ${primero.telefono}</p><p class="text-xs text-gray-500 font-bold">Equipos: ${grupo.length}</p>${equiposHtml}</div>`;}).join('')||'<p class="text-center text-gray-400 py-6 font-bold">Sin mantenimientos.</p>';let grupos={};lista.forEach(d=>{let key=(d.telefono||d.cliente||'').trim()||d.cliente;if(!grupos[key])grupos[key]=[];grupos[key].push(d);});document.getElementById('lista').innerHTML=Object.values(grupos).map(grupo=>{let primero=grupo[0];let totalCliente=grupo.reduce((s,d)=>s+(d.monto||0),0);let equiposHtml=grupo.map(d=>{let idx=datos.indexOf(d);let esPend=d.estado==='pendiente';let im=infoMant(d);let mantTxt=im?(im.dias<0?`🔴 ${Math.abs(im.dias)} días sin mant.`:im.dias<=30?`🟡 ${im.dias} días`:`🟢 ${im.dias} días`):'';let histMant=(d.historialMant||[]).map(h=>`${h.fecha} $${h.costo}${h.por?' - '+h.por:''}`).join(' • ');let ig=infoGarantia(d);let garTxt=ig?(ig.dias<0?`🔴 Garantía vencida`:ig.dias<=30?`🟡 Garantía en ${ig.dias} días`:`🟢 Garantía hasta ${ig.venceStr}`):'Sin garantía';return `<div class="border rounded-xl p-3 mt-2 ${esPend?'bg-yellow-50':'bg-green-50'}"><p class="text-xs font-black">Cotizado: ${(fechaCotizacionDe(d)||'-')} • Instalado: ${(fechaInstalacionDe(d)||'-')} • ${d.departamento||'-'} ${d.distrito?'- '+d.distrito:''} • ${d.capacidadTrabajo} • ${d.sistema||'-'}</p><p class="text-xs font-black ${esPend?'text-yellow-600':'text-green-600'}">${esPend?'⏳ PENDIENTE':'✅ PAGADO'} - $${d.monto} ${d.precioCompra!==undefined?`• Compra $${d.precioCompra} • Ganancia $${d.ganancia||0}`:''}</p>${esPend?'':`<p class="text-xs font-black">🔧 ${mantTxt} - Toca: ${im?im.venceStr:'-'}</p>`}<p class="text-xs font-black">🛡️ ${garTxt}</p>${histMant?`<p class="text-xs font-bold text-gray-600">Historial: ${histMant}</p>`:''}${d.ultimoMantPor?`<p class="text-xs font-black">🔧 Último mant. por: ${d.ultimoMantPor}</p>`:''}${d.serieManejadora?`<p class="text-sm font-black">M: ${d.serieManejadora} • C: ${d.serieCondensadora}</p>`:`<p class="text-xs text-gray-500 font-bold">Sin series - Dale Realizado</p>`} <div class="fila-botones mt-2">${esPend?`${botonRealizadoInstalacion(idx,d)}<button type="button" onclick="abrirCotizacion(${idx})" class="bg-green-600 text-white btn-linea px-2 py-1 rounded-full font-black">📤 Enviar Cotización</button>${botonCancelarInstalacion(idx)}`:`${botonRealizadoInstalacion(idx,d)}`} ${esPend?'':`${botonRealizado(idx,d)}`}<button type="button" onclick="editar(${idx})" class="bg-white border btn-linea px-2 py-1 rounded-full font-black">✏️ Editar</button>${botonFactura(idx,d)}</div></div>`;}).join('');return `<div class="bg-white p-4 rounded-2xl shadow"><p class="font-black text-lg">${primero.cliente} - ${primero.telefono}</p><p class="text-xs text-gray-500 font-bold">Cumple: ${primero.cumple||'-'} • Total: $${totalCliente} • Equipos: ${grupo.length}</p><button onclick="agregarOtroEquipo('${primero.telefono}')" class="w-full mt-2 bg-blue-600 text-white py-2 rounded-xl text-xs font-black">➕ Agregar otro equipo</button>${equiposHtml}</div>`;}).join('')||'<p class="text-center text-gray-400 py-6 font-bold">Sin registros</p>';let facFiltrado=facturas.filter(x=>(x.modelo||'').toLowerCase().includes(q)||(x.serie||'').toLowerCase().includes(q)||(x.descripcion||'').toLowerCase().includes(q)||(x.marca||'').toLowerCase().includes(q)||(x.factura||'').toLowerCase().includes(q));document.getElementById('totalInv5').innerText=inventario.length+' en bodega • '+facturas.length+' en Factura';document.getElementById('listaFactura').innerHTML=facFiltrado.map((x)=>{let idx=facturas.indexOf(x);let enInv=inventario.some(v=>v.serie===x.serie);return `<div class="border p-2 rounded-xl text-xs font-bold"><b class="font-black">${x.modelo} - Serie ${x.serie}</b> ${enInv?'<span class="bg-green-100 px-2 py-0.5 rounded-full text-xs font-black">En Inventario</span>':'<span class="bg-gray-200 px-2 py-0.5 rounded-full text-xs font-black">Ya vendido</span>'}<br>${x.fecha||'-'} • Factura: ${x.factura||'-'} (${x.tipoFactura||'-'}) • Garantía: ${x.garantia||'-'} • ${x.sucursal||'-'}<br>${x.descripcion} • ${x.capacidad} • ${x.marca} • $${x.precioCosto||0}<br><button onclick="editarInventario(${idx})" class="bg-yellow-100 px-3 py-1 rounded-full text-xs font-black mt-1">✏️ Editar</button></div>`;}).join('')||'<p class="text-xs text-gray-400">Sin facturas.</p>';let gruposInv={};inventario.forEach(x=>{let key=(x.modelo||'').trim().toLowerCase();if(!gruposInv[key])gruposInv[key]={modelo:x.modelo,descripcion:x.descripcion,capacidad:x.capacidad,marca:x.marca,cant:0};gruposInv[key].cant++;});let gruposArr=Object.values(gruposInv);document.getElementById('listaInv').innerHTML=gruposArr.map(g=>{let apartados=datos.filter(d=>d.estado==='pendiente'&&normCap(d.capacidadTrabajo)===normCap(g.capacidad)).length;let disponible=Math.max(0,g.cant-apartados);return `<tr class="border-b"><td class="p-2 border text-center font-black text-lg">${g.cant}</td><td class="p-2 border text-center font-black text-yellow-600">${apartados}</td><td class="p-2 border text-center font-black ${disponible===0?'text-red-600':'text-green-600'}">${disponible}</td><td class="p-2 border font-black">${g.modelo}</td><td class="p-2 border text-xs font-bold">${g.descripcion}</td><td class="p-2 border font-bold">${g.capacidad}</td><td class="p-2 border font-bold">${g.marca}</td></tr>`;}).join('')||'<tr><td colspan="7" class="p-2 text-center text-gray-400 font-bold">Sin inventario.</td></tr>';document.getElementById('listaGastos').innerHTML=gastos.map(x=>`<div class="border p-2 rounded-xl text-sm font-bold">${x.desc} - $${x.monto} - ${x.tipo}</div>`).join('');document.getElementById('listaTrab').innerHTML=trabajadores.map(x=>`<div class="border p-2 rounded-xl text-sm font-bold">${x.nombre} - clave: ${x.clave}</div>`).join('');}  
-  function generarGarantia(serie){    
+const hoy=new Date().toISOString().slice(5,10);const cumples=datos.filter(d=>d.cumple&&d.cumple.slice(5,10)===hoy);document.getElementById('alertas').innerText=(pend>0?`${datos.filter(d=>d.estado==='pendiente').length} pendientes • `:'Todo al día • ')+`Usuario: ${user}`;document.getElementById('alertasCumple').innerText=cumples.length?`🎂 Hoy: ${cumples.map(c=>c.cliente).join(', ')}`:'Sin cumpleaños hoy.';let infosMant=datos.filter(d=>d.estado!=='pendiente').map(d=>({d,info:infoMant(d)})).filter(x=>x.info);let porVencerMant=infosMant.filter(x=>x.info.dias<=15&&x.info.dias>=0);let vencidosMant=infosMant.filter(x=>x.info.dias<0);document.getElementById('alertasMant').innerText=(porVencerMant.length||vencidosMant.length)?`${porVencerMant.length} por vencer • ${vencidosMant.length} vencidos`:'Ninguno.';let alertasPorDep={};[...porVencerMant,...vencidosMant].forEach(x=>{let dep=x.d.departamento||'Sin departamento';if(!alertasPorDep[dep])alertasPorDep[dep]=[];alertasPorDep[dep].push(x);});document.getElementById('alertasMantPorDep').innerHTML=Object.keys(alertasPorDep).length?Object.keys(alertasPorDep).map(dep=>{let items=alertasPorDep[dep].map(({d,info})=>`• ${d.cliente} - ${d.telefono} - ${d.capacidadTrabajo} - ${info.dias<0?Math.abs(info.dias)+' días sin mant.':info.dias+' días'}`).join('<br>');return `<div class="mt-1"><b>📍 ${dep} - ${alertasPorDep[dep].length}:</b><br>${items}</div>`;}).join(''):'';let infosGar=datos.map(d=>({d,info:infoGarantia(d)})).filter(x=>x.info);let garPorVencer=infosGar.filter(x=>x.info.dias<=30&&x.info.dias>=0);let garVencidas=infosGar.filter(x=>x.info.dias<0);document.getElementById('alertasGarantia').innerText=(garPorVencer.length||garVencidas.length)?`${garPorVencer.length} por vencer • ${garVencidas.length} vencidas`:'Ninguna.';document.getElementById('garVigentes').innerText=infosGar.filter(x=>x.info.dias>30).length;document.getElementById('garPorVencer').innerText=garPorVencer.length;document.getElementById('garVencidas').innerText=garVencidas.length;let listaGar=infosGar.slice().sort((a,b)=>a.info.dias-b.info.dias);if(filtroGar==='vigentes')listaGar=listaGar.filter(x=>x.info.dias>30);if(filtroGar==='porvencer')listaGar=listaGar.filter(x=>x.info.dias<=30&&x.info.dias>=0);if(filtroGar==='vencidas')listaGar=listaGar.filter(x=>x.info.dias<0);let gruposGar={};listaGar.forEach(x=>{let key=(x.d.telefono||x.d.cliente||'').trim()||x.d.cliente;if(!gruposGar[key])gruposGar[key]=[];gruposGar[key].push(x);});document.getElementById('listaGarantias').innerHTML=Object.values(gruposGar).map(grupo=>{let primero=grupo[0].d;let equiposHtml=grupo.map(({d,info})=>{let color=info.dias<0?'bg-red-50 border-red-300':(info.dias<=30?'bg-yellow-50 border-yellow-300':'bg-green-50 border-green-300');let texto=info.dias>0?`Quedan ${info.dias} días`:info.dias===0?`HOY vence`:`Vencida hace ${Math.abs(info.dias)} días`;return `<div class="border ${color} rounded-xl p-3 mt-2"><p class="text-xs font-black">${d.departamento||'-'} ${d.distrito?'- '+d.distrito:''} • ${d.capacidadTrabajo} • ${d.sistema||''} • Cotizado: ${(fechaCotizacionDe(d)||'-')} • Instalado: ${(fechaInstalacionDe(d)||'-')}</p><p class="text-xs font-black">Serie M: ${d.serieManejadora||'-'} • C: ${d.serieCondensadora||'-'}</p><p class="text-xs font-black">Garantía hasta: ${info.venceStr}</p><p class="text-sm font-black ${info.dias<0?'text-red-600':info.dias<=30?'text-yellow-600':'text-green-600'}">${texto}</p><button onclick="generarGarantia('${d.serieManejadora}')" class="w-full mt-2 bg-black text-white py-2 rounded-xl text-xs font-black">Generar Garantía</button></div>`;}).join('');return `<div class="bg-white p-4 rounded-2xl shadow border"><p class="font-black text-lg">${primero.cliente} - ${primero.telefono}</p><p class="text-xs text-gray-500 font-bold">Equipos: ${grupo.length}</p>${equiposHtml}</div>`;}).join('')||'<p class="text-center text-gray-400 py-6 font-bold">Sin garantías.</p>';  
+pintarRutaDiaCompleta();  
+document.getElementById('mantAlDia').innerText=infosMant.filter(x=>x.info.dias>30).length;document.getElementById('mantPorVencer').innerText=infosMant.filter(x=>x.info.dias<=30&&x.info.dias>=0).length;document.getElementById('mantVencidos').innerText=vencidosMant.length;  
+let hoyRuta2=new Date(); hoyRuta2.setHours(12,0,0,0);  
+let rutaManualOld=(typeof mantenimientosManuales!=='undefined'?mantenimientosManuales:[]).map(m=>{let vence=new Date((m.proximo||'')+'T12:00:00');let dias=Math.round((vence-hoyRuta2)/(1000*60*60*24));return {d:m, info:{dias:dias, venceStr:m.proximo||'-'}};}).filter(x=>x.info.dias<=15);  
+let rutaItemsOld=[...infosMant.filter(x=>x.info.dias<=15),...rutaManualOld].sort((a,b)=>a.info.dias-b.info.dias);let gruposRuta={};rutaItemsOld.forEach(x=>{let dep=x.d.departamento||'Sin departamento';if(!gruposRuta[dep])gruposRuta[dep]=[];gruposRuta[dep].push(x);});document.getElementById('listaRuta').innerHTML=Object.keys(gruposRuta).length?Object.keys(gruposRuta).map(dep=>{let items=gruposRuta[dep].map(({d,info})=>{let idx=datos.indexOf(d);let texto=info.dias>0?`${info.dias} días`:info.dias===0?`HOY toca`:`${Math.abs(info.dias)} días sin mant.`;let esManual=(d.tipo==='manual');let btn=esManual?`<button type="button" onclick="hacerMantenimientoManual(${d.id})" class="bg-green-600 text-white px-2 py-1 rounded-full font-black text-xs">✓ Realizado</button>`:`${botonRealizado(idx,d)}`;return `<div class="bg-white border rounded-xl p-2 flex justify-between items-center gap-1"><div class="min-w-0"><p class="text-xs font-black">${d.cliente} - ${d.telefono} - ${d.capacidadTrabajo||((d.equipos||1)+' equipo(s)')}</p><p class="text-xs font-bold">${d.serieManejadora||'-'} / ${d.serieCondensadora||'-'} • ${texto}</p></div>${btn}</div>`;}).join('');return `<div class="border rounded-xl p-2"><h4 class="font-black text-sm">📍 ${dep} - ${gruposRuta[dep].length}</h4>${items}</div>`;}).join(''):'<p class="text-xs font-bold text-gray-500">Ninguno.</p>';let listaMant=infosMant.slice().sort((a,b)=>a.info.dias-b.info.dias);if(filtroMant==='porvencer')listaMant=listaMant.filter(x=>x.info.dias<=30&&x.info.dias>=0);if(filtroMant==='vencidos')listaMant=listaMant.filter(x=>x.info.dias<0);let gruposMant={};listaMant.forEach(x=>{let key=(x.d.telefono||x.d.cliente||'').trim()||x.d.cliente;if(!gruposMant[key])gruposMant[key]=[];gruposMant[key].push(x);});document.getElementById('listaMant').innerHTML=Object.values(gruposMant).map(grupo=>{let primero=grupo[0].d;let equiposHtml=grupo.map(({d,info})=>{let idx=datos.indexOf(d);let color=info.dias<0?'bg-red-50 border-red-300':(info.dias<=30?'bg-yellow-50 border-yellow-300':'bg-green-50 border-green-300');let textoDias=info.dias>0?`${info.dias} días`:info.dias===0?`HOY toca`:`${Math.abs(info.dias)} días sin mant.`;let hist=(d.historialMant||[]).map(h=>`${h.fecha} - $${h.costo}${h.por?' - '+h.por:''}`).join(' • ');let totalHist=(d.historialMant||[]).reduce((s,h)=>s+(h.costo||0),0);return `<div class="border ${color} rounded-xl p-3 mt-2"><p class="text-xs font-black">${d.departamento||'-'} ${d.distrito?'- '+d.distrito:''} • ${d.capacidadTrabajo} • ${d.sistema||''}</p><p class="text-xs font-black">Cotizado: ${fechaCotizacionDe(d)||'-'} • Instalado: ${fechaInstalacionDe(d)||'-'} • Último: ${d.ultimoMant||'-'}</p><p class="text-xs font-black">Serie M: ${d.serieManejadora||'-'} • C: ${d.serieCondensadora||'-'}</p><p class="text-xs font-black">Toca: ${info.venceStr} • Cada ${d.frecuencia||3} meses</p><p class="text-sm font-black ${info.dias<0?'text-red-600':info.dias<=30?'text-yellow-600':'text-green-600'}">${textoDias}</p><p class="text-xs font-bold">Historial: ${hist||'Sin mantenimientos'} • Total: $${totalHist}</p>${d.ultimoMantPor?`<p class="text-xs font-black">🔧 Último mant. por: ${d.ultimoMantPor}</p>`:''}<div class="mt-2">${botonRealizado(idx,d)}</div></div>`;}).join('');return `<div class="bg-white p-4 rounded-2xl shadow border"><p class="font-black text-lg">${primero.cliente} - ${primero.telefono}</p><p class="text-xs text-gray-500 font-bold">Equipos: ${grupo.length}</p>${equiposHtml}</div>`;}).join('')||'<p class="text-center text-gray-400 py-6 font-bold">Sin mantenimientos.</p>';let grupos={};lista.forEach(d=>{let key=(d.telefono||d.cliente||'').trim()||d.cliente;if(!grupos[key])grupos[key]=[];grupos[key].push(d);});document.getElementById('lista').innerHTML=Object.values(grupos).map(grupo=>{let primero=grupo[0];let totalCliente=grupo.reduce((s,d)=>s+(d.monto||0),0);let equiposHtml=grupo.map(d=>{let idx=datos.indexOf(d);let esPend=d.estado==='pendiente';let im=infoMant(d);let mantTxt=im?(im.dias<0?`🔴 ${Math.abs(im.dias)} días sin mant.`:im.dias<=30?`🟡 ${im.dias} días`:`🟢 ${im.dias} días`):'';let histMant=(d.historialMant||[]).map(h=>`${h.fecha} $${h.costo}${h.por?' - '+h.por:''}`).join(' • ');let ig=infoGarantia(d);let garTxt=ig?(ig.dias<0?`🔴 Garantía vencida`:ig.dias<=30?`🟡 Garantía en ${ig.dias} días`:`🟢 Garantía hasta ${ig.venceStr}`):'Sin garantía';return `<div class="border rounded-xl p-3 mt-2 ${esPend?'bg-yellow-50':'bg-green-50'}"><p class="text-xs font-black">Cotizado: ${(fechaCotizacionDe(d)||'-')} • Instalado: ${(fechaInstalacionDe(d)||'-')} • ${d.departamento||'-'} ${d.distrito?'- '+d.distrito:''} • ${d.capacidadTrabajo} • ${d.sistema||'-'}</p><p class="text-xs font-black ${esPend?'text-yellow-600':'text-green-600'}">${esPend?'⏳ PENDIENTE':'✅ PAGADO'} - $${d.monto} ${d.precioCompra!==undefined?`• Compra $${d.precioCompra} • Ganancia $${d.ganancia||0}`:''}</p>${esPend?'':`<p class="text-xs font-black">🔧 ${mantTxt} - Toca: ${im?im.venceStr:'-'}</p>`}<p class="text-xs font-black">🛡️ ${garTxt}</p>${histMant?`<p class="text-xs font-bold text-gray-600">Historial: ${histMant}</p>`:''}${d.ultimoMantPor?`<p class="text-xs font-black">🔧 Último mant. por: ${d.ultimoMantPor}</p>`:''}${d.serieManejadora?`<p class="text-sm font-black">M: ${d.serieManejadora} • C: ${d.serieCondensadora}</p>`:`<p class="text-xs text-gray-500 font-bold">Sin series - Dale Realizado</p>`} <div class="fila-botones mt-2">${esPend?`${botonRealizadoInstalacion(idx,d)}<button type="button" onclick="abrirCotizacion(${idx})" class="bg-green-600 text-white btn-linea px-2 py-1 rounded-full font-black">📤 Enviar Cotización</button>${botonCancelarInstalacion(idx)}`:`${botonRealizadoInstalacion(idx,d)}`} ${esPend?'':`${botonRealizado(idx,d)}`}<button type="button" onclick="editar(${idx})" class="bg-white border btn-linea px-2 py-1 rounded-full font-black">✏️ Editar</button>${botonFactura(idx,d)}</div></div>`;}).join('');return `<div class="bg-white p-4 rounded-2xl shadow"><p class="font-black text-lg">${primero.cliente} - ${primero.telefono}</p><p class="text-xs text-gray-500 font-bold">Cumple: ${primero.cumple||'-'} • Total: $${totalCliente} • Equipos: ${grupo.length}</p><button onclick="agregarOtroEquipo('${primero.telefono}')" class="w-full mt-2 bg-blue-600 text-white py-2 rounded-xl text-xs font-black">➕ Agregar otro equipo</button>${equiposHtml}</div>`;}).join('')||'<p class="text-center text-gray-400 py-6 font-bold">Sin registros</p>';let facFiltrado=facturas.filter(x=>(x.modelo||'').toLowerCase().includes(q)||(x.serie||'').toLowerCase().includes(q)||(x.descripcion||'').toLowerCase().includes(q)||(x.marca||'').toLowerCase().includes(q)||(x.factura||'').toLowerCase().includes(q));document.getElementById('totalInv5').innerText=inventario.length+' en bodega • '+facturas.length+' en Factura';document.getElementById('listaFactura').innerHTML=facFiltrado.map((x)=>{let idx=facturas.indexOf(x);let enInv=inventario.some(v=>v.serie===x.serie);return `<div class="border p-2 rounded-xl text-xs font-bold"><b class="font-black">${x.modelo} - Serie ${x.serie}</b> ${enInv?'<span class="bg-green-100 px-2 py-0.5 rounded-full text-xs font-black">En Inventario</span>':'<span class="bg-gray-200 px-2 py-0.5 rounded-full text-xs font-black">Ya vendido</span>'}<br>${x.fecha||'-'} • Factura: ${x.factura||'-'} (${x.tipoFactura||'-'}) • Garantía: ${x.garantia||'-'} • ${x.sucursal||'-'}<br>${x.descripcion} • ${x.capacidad} • ${x.marca} • $${x.precioCosto||0}<br><button onclick="editarInventario(${idx})" class="bg-yellow-100 px-3 py-1 rounded-full text-xs font-black mt-1">✏️ Editar</button></div>`;}).join('')||'<p class="text-xs text-gray-400">Sin facturas.</p>';let gruposInv={};inventario.forEach(x=>{let key=(x.modelo||'').trim().toLowerCase();if(!gruposInv[key])gruposInv[key]={modelo:x.modelo,descripcion:x.descripcion,capacidad:x.capacidad,marca:x.marca,cant:0};gruposInv[key].cant++;});let gruposArr=Object.values(gruposInv);document.getElementById('listaInv').innerHTML=gruposArr.map(g=>{let apartados=datos.filter(d=>d.estado==='pendiente'&&normCap(d.capacidadTrabajo)===normCap(g.capacidad)).length;let disponible=Math.max(0,g.cant-apartados);return `<tr class="border-b"><td class="p-2 border text-center font-black text-lg">${g.cant}</td><td class="p-2 border text-center font-black text-yellow-600">${apartados}</td><td class="p-2 border text-center font-black ${disponible===0?'text-red-600':'text-green-600'}">${disponible}</td><td class="p-2 border font-black">${g.modelo}</td><td class="p-2 border text-xs font-bold">${g.descripcion}</td><td class="p-2 border font-bold">${g.capacidad}</td><td class="p-2 border font-bold">${g.marca}</td></tr>`;}).join('')||'<tr><td colspan="7" class="p-2 text-center text-gray-400 font-bold">Sin inventario.</td></tr>';document.getElementById('listaGastos').innerHTML=gastos.map(x=>`<div class="border p-2 rounded-xl text-sm font-bold">${x.desc} - $${x.monto} - ${x.tipo}</div>`).join('');document.getElementById('listaTrab').innerHTML=trabajadores.map(x=>`<div class="border p-2 rounded-xl text-sm font-bold">${x.nombre} - clave: ${x.clave}</div>`).join('');}  
+function generarGarantia(serie){    
   let d0 = datos.find(x => x.serieManejadora === serie);    
   if(!d0){ alert('No se encontró el equipo'); return; }    
   let fechaInst = fechaInstalacionDe(d0) || '-';    
@@ -2365,32 +2466,37 @@ function cargarDistritosMant(){
   deptoEl.onchange = cargarDistritosMant;  
 }  
 let editandoManualId = null;  
-function guardarMantenimientoNuevo(){  
-  let modal = document.getElementById('modalMantenimientoNuevo');  
-  let cliente = modal.querySelector('#mnCliente').value.trim();  
-  let telefono = modal.querySelector('#mnTelefono').value.trim();  
-  let departamento = modal.querySelector('#mnDepartamento').value.trim();  
-  let distrito = modal.querySelector('#mnDistrito').value.trim();  
-  let equipos = Number(modal.querySelector('#mnEquipos').value || 1);  
-  let fecha = modal.querySelector('#mnFecha').value;  
-  if(!cliente) return alert('Poné el nombre del cliente');  
-  if(!fecha) return alert('Poné la fecha del último mantenimiento');  
-  let frecuencia = Number(modal.querySelector('#mnFrecuencia').value || 3);  
-  let f = new Date(fecha + 'T12:00:00');  
-  f.setMonth(f.getMonth() + frecuencia);  
-  let proximo = f.toISOString().slice(0,10);  
-  if(editandoManualId){  
-    let m = mantenimientosManuales.find(x => String(x.id) === String(editandoManualId));  
-    if(m){ m.cliente = cliente; m.telefono = telefono; m.departamento = departamento; m.distrito = distrito; m.equipos = equipos; m.fechaUltimo = fecha; m.frecuencia = frecuencia; m.proximo = proximo; }  
-    editandoManualId = null;  
-  } else {  
-    mantenimientosManuales.push({ cliente, telefono, departamento, distrito, equipos, fechaUltimo: fecha, proximo: proximo, frecuencia: frecuencia, tipo: 'manual', id: Date.now(), historialMant: [] });  
-  }  
-  cerrarModalMantenimientoNuevo();  
-  modal.querySelector('#mnCliente').value = '';  
-  modal.querySelector('#mnTelefono').value = '';  
-  save();  
-}  
+function guardarMantenimientoNuevo(){
+  let modal = document.getElementById('modalMantenimientoNuevo');
+  let cliente = modal.querySelector('#mnCliente').value.trim();
+  let telefono = modal.querySelector('#mnTelefono').value.trim();
+  let departamento = modal.querySelector('#mnDepartamento').value.trim();
+  let distrito = modal.querySelector('#mnDistrito').value.trim();
+  let equipos = Number(modal.querySelector('#mnEquipos').value || 1);
+  let fecha = modal.querySelector('#mnFecha').value;
+  let frecuencia = Number(modal.querySelector('#mnFrecuencia').value || 3);
+  if(!cliente){ alert('Falta el nombre del cliente'); return; }
+  if(!telefono){ alert('Falta el teléfono'); return; }
+  if(!departamento){ alert('Falta el departamento'); return; }
+  if(!distrito){ alert('Falta el distrito'); return; }
+  if(!equipos || equipos < 1){ alert('Falta cuántos equipos son'); return; }
+  if(!fecha){ alert('Poné la fecha del último mantenimiento'); return; }
+  if(!frecuencia || frecuencia < 1){ alert('Falta cada cuántos meses le toca'); return; }
+  let f = new Date(fecha + 'T12:00:00');
+  f.setMonth(f.getMonth() + frecuencia);
+  let proximo = f.toISOString().slice(0,10);
+  if(editandoManualId){
+    let m = mantenimientosManuales.find(x => String(x.id) === String(editandoManualId));
+    if(m){ m.cliente = cliente; m.telefono = telefono; m.departamento = departamento; m.distrito = distrito; m.equipos = equipos; m.fechaUltimo = fecha; m.frecuencia = frecuencia; m.proximo = proximo; }
+    editandoManualId = null;
+  } else {
+    mantenimientosManuales.push({ cliente, telefono, departamento, distrito, equipos, fechaUltimo: fecha, proximo: proximo, frecuencia: frecuencia, tipo: 'manual', id: Date.now(), historialMant: [] });
+  }
+  cerrarModalMantenimientoNuevo();
+  modal.querySelector('#mnCliente').value = '';
+  modal.querySelector('#mnTelefono').value = '';
+  save();
+}
 function editarMantenimientoManual(id){  
   let m = mantenimientosManuales.find(x => String(x.id) === String(id));  
   if(!m) return alert('No encontré ese cliente');  
