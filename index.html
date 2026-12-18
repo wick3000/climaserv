@@ -1335,32 +1335,26 @@ function confirmarMantenimientoModal(){
 }  
 function marcarRutaHecha(idx){hacerMantenimiento(idx);}      
 function desmarcarRuta(idx){let fechaRuta=document.getElementById('rutaFecha').value||new Date().toISOString().slice(0,10);let d=datos[idx];if(d.rutaHecha)delete d.rutaHecha[fechaRuta];save();}      
-function avisarWhatsApp(d){
-  let tel=(d.telefono||'').replace(/[^0-9]/g,'');
-  let nombreEmpresa = 'Climaserv';
-  try{
-    let p = JSON.parse(localStorage.getItem(claveUsuario('climaserv_perfil_empresa')) || '{}');
-    if(p.empresa) nombreEmpresa = p.empresa;
-  }catch(e){}
-  let msg='';
-  if(d.estado==='pendiente'){
-    // INSTALACIÓN
-    let cap = (d.capacidadTrabajo || d.btu || '').toString().trim();
-    if(cap){
-      msg=`Hola ${d.cliente}, soy de ${nombreEmpresa} ❄️. Hoy pasamos a instalarle su aire acondicionado de ${cap} en ${d.departamento}. ¿A qué hora le queda bien que lleguemos?`;
-    } else {
-      msg=`Hola ${d.cliente}, soy de ${nombreEmpresa} ❄️. Hoy pasamos a instalarle su aire acondicionado en ${d.departamento}. ¿A qué hora le queda bien que lleguemos?`;
-    }
-  } else {
-    // MANTENIMIENTO
-    let n = parseInt(d.equipos || 1);
-    if(n > 1){
-      msg=`Hola ${d.cliente}, soy de ${nombreEmpresa} ❄️. Hoy le toca el mantenimiento a sus ${n} equipos de aire acondicionado en ${d.departamento}. ¿A qué hora le queda bien que pasemos?`;
-    } else {
-      msg=`Hola ${d.cliente}, soy de ${nombreEmpresa} ❄️. Hoy le toca el mantenimiento a su aire acondicionado en ${d.departamento}. ¿A qué hora le queda bien que pasemos?`;
-    }
+function telefonoParaWhatsApp(telefono) {
+  let tel = (telefono || '').replace(/[^0-9]/g, '');
+  // USA: 18184385000 -> lo deja así
+  if (tel.length === 11 && tel.startsWith('1')) {
+    return tel;
   }
-  window.open('https://wa.me/503'+tel+'?text='+encodeURIComponent(msg));
+  // El Salvador: 70001234 -> le pone 503
+  if (tel.length === 8) {
+    return '503' + tel;
+  }
+  return tel;
+}
+function avisarWhatsApp(d){
+  let tel = telefonoParaWhatsApp(d.telefono);
+  if(!tel){
+    alert('Este cliente no tiene teléfono');
+    return;
+  }
+  let msg = 'Hola ' + (d.nombre || '') + ', le saluda Rio Solutions. Le recordamos su servicio de aire acondicionado. ¿Desea agendar mantenimiento?';
+  window.open('https://wa.me/' + tel + '?text=' + encodeURIComponent(msg), '_blank');
 }
 function compartirRuta(){  
   let fechaRuta=document.getElementById('rutaFecha').value||new Date().toISOString().slice(0,10);  
