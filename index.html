@@ -2610,6 +2610,11 @@ if(!render._yaParcheado){
       if(alDiaEl) alDiaEl.innerText = Number(alDiaEl.innerText||0) + manuales.filter(x => x.dias > 30).length;    
       if(porVencerEl) porVencerEl.innerText = Number(porVencerEl.innerText||0) + manuales.filter(x => x.dias <= 30 && x.dias >= 0).length;    
       if(vencidosEl) vencidosEl.innerText = Number(vencidosEl.innerText||0) + manuales.filter(x => x.dias < 0).length;    
+      let nombreEmpresaMant = 'ClimaServ';
+      try{
+        let pMant = JSON.parse(localStorage.getItem(claveUsuario('climaserv_perfil_empresa')) || '{}');
+        if(pMant.empresa) nombreEmpresaMant = pMant.empresa;
+      }catch(e){}
       let html = manuales.map(({m, dias}) => {    
         let color = dias < 0 ? 'bg-red-50 border-red-300' : (dias <= 30 ? 'bg-yellow-50 border-yellow-300' : 'bg-green-50 border-green-300');    
         let textoDias = dias > 0 ? dias + ' días' : dias === 0 ? 'HOY toca' : Math.abs(dias) + ' días sin mant.';    
@@ -2617,7 +2622,7 @@ if(!render._yaParcheado){
         let totalHist = (m.historialMant||[]).reduce((s,h) => s + (h.costo||0), 0);    
         return `<div class="bg-white p-4 rounded-2xl shadow border">    
           <p class="font-black text-lg">${m.cliente} - ${m.telefono||''} <span class="text-[10px] bg-blue-600 text-white px-2 py-0.5 rounded-full align-middle">CLIENTE NUEVO</span></p>    
-          <p class="text-xs text-gray-500 font-bold">Equipos: ${m.equipos||1} • Manual, no instalado por ClimaServ</p>    
+          <p class="text-xs text-gray-500 font-bold">Equipos: ${m.equipos||1} • Manual, no instalado por ${nombreEmpresaMant}</p>    
           <div class="border ${color} rounded-xl p-3 mt-2">    
             <p class="text-xs font-black">${m.departamento||'-'} ${m.distrito?'- '+m.distrito:''} • ${m.equipos||1} equipo(s)</p>    
             <p class="text-xs font-black">Último: ${m.fechaUltimo||'-'} • Toca: ${m.proximo||'-'} • Cada ${m.frecuencia || 6} meses</p>    
@@ -2640,7 +2645,7 @@ if(!render._yaParcheado){
   };    
   render._yaParcheado = true;    
 }    
-render();    
+render();
 </script>      
 <script type="module">    
 import { doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";    
