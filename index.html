@@ -712,10 +712,10 @@ function getNombreEmpresa(){
   return 'ClimaServ';
 }
     
-function claveUsuario(base){    
-  let u = localStorage.getItem('climaserv_usuario_actual') || 'general';    
-  return base + '_' + u;    
-}    
+function claveUsuario(base){
+  let uid = localStorage.getItem('climaserv_uid') || localStorage.getItem('climaserv_usuario_actual') || 'general';
+  return base + '_' + uid;
+}
 function cargarPerfilEmpresa(){    
   let p = JSON.parse(localStorage.getItem(claveUsuario('climaserv_perfil_empresa')) || '{}');    
   if(document.getElementById('pEmpresa')) document.getElementById('pEmpresa').value = p.empresa || '';    
@@ -744,85 +744,76 @@ function guardarPerfilEmpresa(){
     alert('✅ Mi Empresa guardada');    
   }    
 }    
-async function entrar(){  
-  let correo = document.getElementById('usuarioInput').value.trim().toLowerCase();  
-  let clave = document.getElementById('claveInput').value;  
-  if(!correo || !clave){  
-    document.getElementById('errorClave').innerText = 'Poné correo y contraseña';  
-    return;  
-  }  
-  document.getElementById('errorClave').innerText = 'Entrando...';  
-  let cred;  
-  try{  
-    const { getAuth, signInWithEmailAndPassword } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js");  
-    cred = await signInWithEmailAndPassword(getAuth(), correo, clave);  
-  }catch(e){  
-    console.error(e);  
-    document.getElementById('errorClave').innerText = 'Correo o contraseña incorrectos';  
-    return;  
-  }  
-  if(!cred.user.emailVerified){  
-    document.getElementById('errorClave').innerText = 'Todavía no verificaste tu correo. Revisá tu Gmail y dale click al link de Google.';  
-    return;  
-  }  
-  try{  
-    const { doc, getDoc } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");  
-    const snap = await getDoc(doc(window.db, "usuarios", cred.user.uid));  
-    if(!snap.exists()){  
-      document.getElementById('errorClave').innerText = 'No tenés datos de suscripción, hablá con el admin';  
-      return;  
-    }  
-    let u = snap.data();  
-    let esAdmin = (u.role === 'admin' || u.rol === 'admin' || u.plan === 'admin');  
-    if(esAdmin){  
-      document.getElementById('errorClave').innerText = '👑 Esta cuenta es solo admin. Contactá al administrador.';  
-      return;  
-    }  
-    if(u.suspendido || u.suspended){  
-      document.getElementById('errorClave').innerText = '⛔ Tu cuenta está suspendida. Contactá al administrador.';  
-      return;  
-    }  
-    let venceRaw = u.fechaVence || u.ExpiresDate || null;  
-    let vence = null;  
-    try{  
-      if(venceRaw && venceRaw.toDate) vence = venceRaw.toDate();  
-      else if(venceRaw) vence = new Date(venceRaw);  
-    }catch(e){ vence = null; }  
-    let ahora = new Date();  
-    if(vence && ahora > vence){  
-      document.getElementById('errorClave').innerText = '⏰ Tu periodo terminó el ' + vence.toLocaleDateString('es-ES') + '. Contactá al administrador.';  
-      return;  
-    }  
-    if(vence){  
-      let dias = Math.ceil((vence - ahora) / (1000*60*60*24));  
-      if(dias <= 2) alert('⚠️ Te quedan ' + dias + ' días de tu plan ' + (u.plan || 'prueba'));  
-    }  
-    document.getElementById('errorClave').innerText = '';  
-    localStorage.setItem('climaserv_login','ok');  
-    localStorage.setItem('climaserv_usuario_actual','inst_' + correo);  
-    localStorage.setItem('climaserv_user', u.nombre || u.name || correo);  
-    try{ if(typeof cargarDatosUsuario === 'function') cargarDatosUsuario(); }catch(e){ console.error('cargarDatos:', e); }  
-    try{ if(typeof cargarPerfilEmpresa === 'function') cargarPerfilEmpresa(); }catch(e){ console.error('cargarPerfil:', e); }  
-    document.getElementById('login').style.display = 'none';  
-    document.getElementById('app').classList.remove('hidden');  
-  }catch(e){  
-    console.error(e);  
-    document.getElementById('errorClave').innerText = 'Error cargando datos: ' + (e.code||'') + ' ' + e.message;  
-    return;  
-  }  
-  try{  
-    if(typeof render === 'function') render();  
-  }catch(e){  
-    console.error('Error en render:', e);  
-    alert('Entraste, pero la lista falló: ' + e.message);  
-  }  
-}  
-  let mantenimientosManuales = [];  
-try{  
-  let k = (typeof claveUsuario === 'function') ? claveUsuario('mantenimientosManuales') : 'mantenimientosManuales';  
-  mantenimientosManuales = JSON.parse(localStorage.getItem(k) || localStorage.getItem('mantenimientosManuales') || '[]');  
-}catch(e){ mantenimientosManuales = []; }  
-  
+ async function entrar(){
+  let correo = document.getElementById('usuarioInput').value.trim().toLowerCase();
+  let clave = document.getElementById('claveInput').value;
+  if(!correo || !clave){
+    document.getElementById('errorClave').innerText = 'Poné correo y contraseña';
+    return;
+  }
+  document.getElementById('errorClave').innerText = 'Entrando...';
+  let cred;
+  try{
+    const { getAuth, signInWithEmailAndPassword } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js");
+    cred = await signInWithEmailAndPassword(getAuth(), correo, clave);
+  }catch(e){
+    console.error(e);
+    document.getElementById('errorClave').innerText = 'Correo o contraseña incorrectos';
+    return;
+  }
+  if(!cred.user.emailVerified){
+    document.getElementById('errorClave').innerText = 'Todavía no verificaste tu correo. Revisá tu Gmail y dale click al link de Google.';
+    return;
+  }
+  try{
+    const { doc, getDoc } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+    const snap = await getDoc(doc(window.db, "usuarios", cred.user.uid));
+    if(!snap.exists()){
+      document.getElementById('errorClave').innerText = 'No tenés datos de suscripción, hablá con el admin';
+      return;
+    }
+    let u = snap.data();
+    let esAdmin = (u.role === 'admin' || u.rol === 'admin' || u.plan === 'admin');
+    if(esAdmin){
+      document.getElementById('errorClave').innerText = '👑 Esta cuenta es solo admin. Contactá al administrador.';
+      return;
+    }
+    if(u.suspendido || u.suspended){
+      document.getElementById('errorClave').innerText = '⛔ Tu cuenta está suspendida. Contactá al administrador.';
+      return;
+    }
+    let venceRaw = u.fechaVence || u.ExpiresDate || null;
+    let vence = null;
+    try{
+      if(venceRaw && venceRaw.toDate) vence = venceRaw.toDate();
+      else if(venceRaw) vence = new Date(venceRaw);
+    }catch(e){ vence = null; }
+    if(vence) vence.setHours(23, 59, 59, 999);
+    let ahora = new Date();
+    if(vence && ahora > vence){
+      document.getElementById('errorClave').innerText = '⏰ Tu periodo terminó el ' + vence.toLocaleDateString('es-ES') + '. Contactá al administrador.';
+      return;
+    }
+    if(vence){
+      let dias = Math.ceil((vence - ahora) / (1000*60*60*24));
+      if(dias <= 2) alert('⚠️ Te quedan ' + dias + ' días de tu plan ' + (u.plan || 'prueba'));
+    }
+    document.getElementById('errorClave').innerText = '';
+    localStorage.setItem('climaserv_uid', cred.user.uid);
+    localStorage.setItem('climaserv_login','ok');
+    localStorage.setItem('climaserv_usuario_actual','inst_' + correo);
+    localStorage.setItem('climaserv_user', u.nombre || u.name || correo);
+    try{ if(typeof cargarDatosUsuario === 'function') await cargarDatosUsuario(); }catch(e){ console.error('cargarDatos:', e); }
+    try{ if(typeof cargarPerfilEmpresa === 'function') cargarPerfilEmpresa(); }catch(e){ console.error('cargarPerfil:', e); }
+    document.getElementById('login').style.display = 'none';
+    document.getElementById('app').classList.remove('hidden');
+  }catch(e){
+    console.error(e);
+    document.getElementById('errorClave').innerText = 'Error cargando datos: ' + (e.code||'') + ' ' + e.message;
+    return;
+  }
+  try{ if(typeof render === 'function') render(); }catch(e){ console.error('Error en render:', e); }
+} 
   // Revalidar al abrir la app - pregunta a Firebase si sigue activo    
 async function revalidarAlAbrir(){    
   try{    
