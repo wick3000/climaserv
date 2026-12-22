@@ -899,8 +899,8 @@ let datos=JSON.parse(localStorage.getItem(claveUsuario('climaserv_trabajos'))||'
 let inventario=JSON.parse(localStorage.getItem(claveUsuario('climaserv_inv_5'))||'[]');
 let facturas=JSON.parse(localStorage.getItem(claveUsuario('climaserv_facturas'))||'[]');
 if(facturas.length===0&&inventario.length>0){facturas=[...inventario];}        
-let gastos=JSON.parse(localStorage.getItem('climaserv_gastos')||'[]');        
-let trabajadores=JSON.parse(localStorage.getItem('climaserv_trabs')||'[]');        
+let gastos=JSON.parse(localStorage.getItem(claveUsuario('climaserv_gastos'))||'[]');
+let trabajadores=JSON.parse(localStorage.getItem(claveUsuario('climaserv_trabs'))||'[]');
 let filtro='todos';let filtroMant='todos';let filtroGar='todos';let filtroRuta='pendientes';        
 let datosTemp=null;let editandoCatIndex=-1;let editandoInvIndex=-1;let editandoInvSerieOld='';let pagandoIndex=-1;let mantIndex=-1;        
 let editandoTrabajoIndex=-1;let editandoTrabajoOriginal=null;        
