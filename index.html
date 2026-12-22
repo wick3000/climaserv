@@ -813,30 +813,31 @@ function guardarPerfilEmpresa(){
     return;
   }
   try{ if(typeof render === 'function') render(); }catch(e){ console.error('Error en render:', e); }
-} 
+}
   // Revalidar al abrir la app - pregunta a Firebase si sigue activo    
-async function revalidarAlAbrir(){    
-  try{    
-    const { getAuth, onAuthStateChanged, signOut } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js");    
-    const { doc, getDoc } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");    
-    onAuthStateChanged(getAuth(), async (user)=>{    
-      if(!user) return; // no hay nadie logueado, que se quede en login    
-      const snap = await getDoc(doc(window.db, "usuarios", user.uid));    
-      if(!snap.exists()){ await signOut(getAuth()); return; }    
-      let u = snap.data();    
-      let vence = u.fechaVence && u.fechaVence.toDate ? u.fechaVence.toDate() : (u.fechaVence ? new Date(u.fechaVence) : null);    
-      if(u.suspendido || (vence && new Date() > vence)){    
-        await signOut(getAuth());    
-        localStorage.removeItem('climaserv_login');    
-        document.getElementById('login').style.display = 'flex';    
-        document.getElementById('app').classList.add('hidden');    
-        document.getElementById('errorClave').innerText = '⛔ Tu cuenta está suspendida o vencida. Contactá al administrador.';    
-      }    
-    });    
-  }catch(e){ console.log(e); }    
-}    
-revalidarAlAbrir();    
-     async function cargarDatosUsuario(){
+async function revalidarAlAbrir(){
+  try{
+    const { getAuth, onAuthStateChanged, signOut } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js");
+    const { doc, getDoc } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+    onAuthStateChanged(getAuth(), async (user)=>{
+      if(!user) return;
+      const snap = await getDoc(doc(window.db, "usuarios", user.uid));
+      if(!snap.exists()){ await signOut(getAuth()); return; }
+      let u = snap.data();
+      let vence = u.fechaVence && u.fechaVence.toDate ? u.fechaVence.toDate() : (u.fechaVence ? new Date(u.fechaVence) : null);
+      if(vence) vence.setHours(23, 59, 59, 999);
+      if(u.suspendido || (vence && new Date() > vence)){
+        await signOut(getAuth());
+        localStorage.removeItem('climaserv_login');
+        document.getElementById('login').style.display = 'flex';
+        document.getElementById('app').classList.add('hidden');
+        document.getElementById('errorClave').innerText = '⛔ Tu cuenta está suspendida o vencida. Contactá al administrador.';
+      }
+    });
+  }catch(e){ console.log(e); }
+}
+revalidarAlAbrir();
+    async function cargarDatosUsuario(){
   let uid = localStorage.getItem('climaserv_uid');
   if(uid){
     try{
@@ -860,9 +861,9 @@ revalidarAlAbrir();
   facturas = JSON.parse(localStorage.getItem(claveUsuario('climaserv_facturas')) || '[]');
   gastos = JSON.parse(localStorage.getItem(claveUsuario('climaserv_gastos')) || '[]');
   CATALOGO = JSON.parse(localStorage.getItem(claveUsuario('climaserv_catalogo')) || '[]');
-  try{ mantenimientosManuales = JSON.parse(localStorage.getItem(claveUsuario('mantenimientosManuales')) || '[]'); }catch(e){ mantenimientosManuales = []; }
+  try{ mantenimientosManuales = JSON.parse(localStorage.getItem(claveUsuario('mantenimientosManuales')) || localStorage.getItem('mantenimientosManuales') || '[]'); }catch(e){ mantenimientosManuales = []; }
   if(facturas.length===0 && inventario.length>0){ facturas=[...inventario]; }
-}
+} 
  async function save(){
   try{
     localStorage.setItem(claveUsuario('climaserv_trabajos'), JSON.stringify(datos));
@@ -890,8 +891,9 @@ revalidarAlAbrir();
   }
   cargarPerfilEmpresa();
   render();
-}   
+}
 
+let mantenimientosManuales = [];
 let CATALOGO=JSON.parse(localStorage.getItem('climaserv_catalogo')||'[]');    
 let datos=JSON.parse(localStorage.getItem('climaserv_trabajos')||'[]');        
 let inventario=JSON.parse(localStorage.getItem('climaserv_inv_5')||'[]');        
