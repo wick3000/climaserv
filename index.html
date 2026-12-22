@@ -845,39 +845,62 @@ async function revalidarAlAbrir(){
   }catch(e){ console.log(e); }    
 }    
 revalidarAlAbrir();    
-     
-function cargarDatosUsuario(){  
-  let keyTrab = claveUsuario('climaserv_trabajos');  
-  let keyInv = claveUsuario('climaserv_inv_5');  
-  let keyFac = claveUsuario('climaserv_facturas');  
-  let keyGas = claveUsuario('climaserv_gastos');  
-  
-  datos = JSON.parse(localStorage.getItem(keyTrab) || '[]');  
-  inventario = JSON.parse(localStorage.getItem(keyInv) || '[]');  
-  facturas = JSON.parse(localStorage.getItem(keyFac) || '[]');  
-  gastos = JSON.parse(localStorage.getItem(keyGas) || '[]');  
-  CATALOGO = JSON.parse(localStorage.getItem(claveUsuario('climaserv_catalogo')) || '[]');  
-  
-  // Mantenimientos: busca primero con tu llave de usuario, si no hay, busca con la llave vieja sin usuario  
-  try{  
-    let m1 = localStorage.getItem(claveUsuario('mantenimientosManuales'));  
-    let m2 = localStorage.getItem('mantenimientosManuales');  
-    mantenimientosManuales = JSON.parse(m1 || m2 || '[]');  
-  }catch(e){ mantenimientosManuales = []; }  
-  
-  if(facturas.length===0 && inventario.length>0){ facturas=[...inventario]; }  
-}    
-function save(){    
-  localStorage.setItem(claveUsuario('climaserv_trabajos'),JSON.stringify(datos));    
-  localStorage.setItem(claveUsuario('climaserv_inv_5'),JSON.stringify(inventario));    
-  localStorage.setItem(claveUsuario('climaserv_facturas'),JSON.stringify(facturas));    
-  localStorage.setItem(claveUsuario('climaserv_gastos'),JSON.stringify(gastos));    
-  localStorage.setItem(claveUsuario('climaserv_catalogo'),JSON.stringify(CATALOGO));    
-  localStorage.setItem(claveUsuario('mantenimientosManuales'),JSON.stringify(mantenimientosManuales));    
-  cargarDatosUsuario();    
-  cargarPerfilEmpresa();    
-  render();    
-}  
+     async function cargarDatosUsuario(){
+  let uid = localStorage.getItem('climaserv_uid');
+  if(uid){
+    try{
+      const { doc, getDoc } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+      const snap = await getDoc(doc(window.db, "usuarios", uid, "datos", "app"));
+      if(snap.exists()){
+        let d = snap.data();
+        datos = d.trabajos || [];
+        inventario = d.inventario || [];
+        facturas = d.facturas || [];
+        gastos = d.gastos || [];
+        CATALOGO = d.catalogo || [];
+        mantenimientosManuales = d.mantenimientos || d.mantenimientosManuales || [];
+        if(facturas.length===0 && inventario.length>0){ facturas=[...inventario]; }
+        return;
+      }
+    }catch(e){ console.log('Uso local', e); }
+  }
+  datos = JSON.parse(localStorage.getItem(claveUsuario('climaserv_trabajos')) || '[]');
+  inventario = JSON.parse(localStorage.getItem(claveUsuario('climaserv_inv_5')) || '[]');
+  facturas = JSON.parse(localStorage.getItem(claveUsuario('climaserv_facturas')) || '[]');
+  gastos = JSON.parse(localStorage.getItem(claveUsuario('climaserv_gastos')) || '[]');
+  CATALOGO = JSON.parse(localStorage.getItem(claveUsuario('climaserv_catalogo')) || '[]');
+  try{ mantenimientosManuales = JSON.parse(localStorage.getItem(claveUsuario('mantenimientosManuales')) || '[]'); }catch(e){ mantenimientosManuales = []; }
+  if(facturas.length===0 && inventario.length>0){ facturas=[...inventario]; }
+}
+ async function save(){
+  try{
+    localStorage.setItem(claveUsuario('climaserv_trabajos'), JSON.stringify(datos));
+    localStorage.setItem(claveUsuario('climaserv_inv_5'), JSON.stringify(inventario));
+    localStorage.setItem(claveUsuario('climaserv_facturas'), JSON.stringify(facturas));
+    localStorage.setItem(claveUsuario('climaserv_gastos'), JSON.stringify(gastos));
+    localStorage.setItem(claveUsuario('climaserv_catalogo'), JSON.stringify(CATALOGO));
+    localStorage.setItem(claveUsuario('mantenimientosManuales'), JSON.stringify(mantenimientosManuales));
+  }catch(e){}
+  let uid = localStorage.getItem('climaserv_uid');
+  if(uid){
+    try{
+      const { doc, setDoc } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+      await setDoc(doc(window.db, "usuarios", uid, "datos", "app"), {
+        trabajos: datos,
+        inventario: inventario,
+        facturas: facturas,
+        gastos: gastos,
+        catalogo: CATALOGO,
+        mantenimientos: mantenimientosManuales,
+        mantenimientosManuales: mantenimientosManuales,
+        actualizado: new Date().toISOString()
+      }, { merge: true });
+    }catch(e){ console.log('Error Firebase', e); }
+  }
+  cargarPerfilEmpresa();
+  render();
+}   
+
 let CATALOGO=JSON.parse(localStorage.getItem('climaserv_catalogo')||'[]');    
 let datos=JSON.parse(localStorage.getItem('climaserv_trabajos')||'[]');        
 let inventario=JSON.parse(localStorage.getItem('climaserv_inv_5')||'[]');        
