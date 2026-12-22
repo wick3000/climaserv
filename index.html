@@ -894,10 +894,10 @@ revalidarAlAbrir();
 }
 
 let mantenimientosManuales = [];
-let CATALOGO=JSON.parse(localStorage.getItem('climaserv_catalogo')||'[]');    
-let datos=JSON.parse(localStorage.getItem('climaserv_trabajos')||'[]');        
-let inventario=JSON.parse(localStorage.getItem('climaserv_inv_5')||'[]');        
-let facturas=JSON.parse(localStorage.getItem('climaserv_facturas')||'[]');        
+let CATALOGO=JSON.parse(localStorage.getItem(claveUsuario('climaserv_catalogo'))||'[]');
+let datos=JSON.parse(localStorage.getItem(claveUsuario('climaserv_trabajos'))||'[]');
+let inventario=JSON.parse(localStorage.getItem(claveUsuario('climaserv_inv_5'))||'[]');
+let facturas=JSON.parse(localStorage.getItem(claveUsuario('climaserv_facturas'))||'[]');
 if(facturas.length===0&&inventario.length>0){facturas=[...inventario];}        
 let gastos=JSON.parse(localStorage.getItem('climaserv_gastos')||'[]');        
 let trabajadores=JSON.parse(localStorage.getItem('climaserv_trabs')||'[]');        
